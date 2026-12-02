@@ -233,6 +233,10 @@ Enchaînement : `garde-fou → campagne baseline/candidate (cache § 10) → jur
 
 Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
 
+Le cache conserve la sortie brute et la latence de génération. Le jury réévalue
+chaque sortie avec les contrôles de la campagne courante. Sans consultation du
+cache (mode forcé ou fournisseur stub), les deux compteurs valent zéro.
+
 ## 11. Base vectorielle
 
 Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_failures`, vecteurs bge-m3 de 1 024 dimensions), sinon index en mémoire : même interface, utilisée par le concepteur de tests (dédoublonnage) et par l'analyste (regroupement).

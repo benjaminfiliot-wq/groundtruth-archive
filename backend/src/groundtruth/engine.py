@@ -10,6 +10,7 @@ from time import perf_counter
 import httpx
 
 from . import providers
+from .cache import CampaignCache, cache_key, database_path
 from .checks import CheckResult, evaluate
 from .models import DomainPack, Target
 
@@ -19,6 +20,7 @@ class Repeat:
     output: str
     latency_s: float
     checks: list[CheckResult]
+    cached: bool | None = None
 
     @property
     def passed(self) -> bool:
@@ -41,6 +43,11 @@ class Campaign:
     cases: list[CaseRun]
 
     @property
+    def cache(self) -> dict[str, int]:
+        statuses = [repeat.cached for case in self.cases for repeat in case.repeats]
+        return {"hits": statuses.count(True), "misses": statuses.count(False)}
+
+    @property
     def latency_s(self) -> float:
         return mean((r.latency_s for c in self.cases for r in c.repeats))
 
@@ -48,9 +55,12 @@ class Campaign:
         return {
             "target": self.target,
             "latency_s": self.latency_s,
+            "cache": self.cache,
             "cases": [
                 {"case_id": case.case_id, "rate": float(case.rate), "repeats": [
-                    {**asdict(repeat), "passed": repeat.passed} for repeat in case.repeats
+                    {"output": repeat.output, "latency_s": repeat.latency_s,
+                     "checks": [asdict(check) for check in repeat.checks],
+                     "passed": repeat.passed} for repeat in case.repeats
                 ]}
                 for case in self.cases
             ],
@@ -58,7 +68,7 @@ class Campaign:
 
 
 def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
-                 workers: int = 2, judge: str | None = None) -> Campaign:
+                 workers: int = 2, judge: str | None = None, no_cache=False, db=None) -> Campaign:
     if repeats < 1 or workers < 1:
         raise ValueError("repeats et workers doivent etre positifs")
     tasks = {task.id: task for task in pack.tasks}
@@ -68,19 +78,28 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
         for checks in check_sets.values() for check in checks
     )
     ollama = bool(needs_ollama and providers.ollama_available())
+    cache = CampaignCache(db or database_path()) if not no_cache and target.provider != "stub" else None
 
-    def run_repeat(case):
-        before = perf_counter()
-        output = providers.generate(target, case.task, case.input)
-        latency = perf_counter() - before
+    def run_repeat(work):
+        case, index = work
+        key = cache_key(target, case.task, case.input, index) if cache else None
+        entry = cache.get(key) if cache else None
+        cached = entry is not None if cache else None
+        if entry is None:
+            before = perf_counter()
+            output = providers.generate(target, case.task, case.input)
+            entry = output, perf_counter() - before
+            if cache:
+                entry = cache.put(key, *entry)
+        output, latency = entry
         checks = [
             evaluate(check, output, case, pack, ollama=ollama, judge=judge)
             for check in check_sets[case.id]
         ]
-        return Repeat(output, latency, checks)
+        return Repeat(output, latency, checks, cached)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = pool.map(run_repeat, (case for case in pack.cases for _ in range(repeats)))
+        results = pool.map(run_repeat, ((case, index) for case in pack.cases for index in range(repeats)))
         return Campaign(target.name, [
             CaseRun(case.id, [next(results) for _ in range(repeats)]) for case in pack.cases
         ])
@@ -123,6 +142,7 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
             }),
             "sample_output": sample.output,
             "baseline_output": baseline_sample.output,
+            "candidate_output": sample.output,
         })
 
     regressions = [case for case in cases if case["status"] == "regressed"]
@@ -150,14 +170,18 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
         "critical_regressed": len(critical), "flaky": sum(case["flaky"] for case in cases),
         "baseline_latency_s": baseline.latency_s, "candidate_latency_s": candidate.latency_s,
         "cases": cases,
+        "cache": {key: baseline.cache[key] + candidate.cache[key] for key in ("hits", "misses")},
+        "analysis": None,
     }
 
 
-def compare_targets(pack, baseline, candidate, *, repeats=3, workers=2, judge=None) -> dict:
+def compare_targets(pack, baseline, candidate, *, repeats=3, workers=2, judge=None,
+                    no_cache=False, db=None) -> dict:
+    settings = dict(repeats=repeats, workers=workers, judge=judge, no_cache=no_cache, db=db)
     return compare(
         pack,
-        run_campaign(pack, baseline, repeats=repeats, workers=workers, judge=judge),
-        run_campaign(pack, candidate, repeats=repeats, workers=workers, judge=judge),
+        run_campaign(pack, baseline, **settings),
+        run_campaign(pack, candidate, **settings),
     )
 
 
