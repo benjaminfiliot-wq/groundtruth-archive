@@ -18,12 +18,20 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter
 from opentelemetry.trace import SpanKind, Tracer
-from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Histogram,
+    disable_created_metrics,
+    generate_latest,
+)
 
 PHASE_READ = "lecture"  # évaluation du prompt (prompt_eval_*)
 PHASE_WRITE = "ecriture"  # génération (eval_*)
 DECISIONS = ("PASS", "WARN", "BLOCK")
 
+disable_created_metrics()  # sinon chaque métrique ajoute une série *_created absente du contrat
 REGISTRY = CollectorRegistry()
 TOKENS_PER_SECOND = Histogram(
     "groundtruth_model_tokens_per_second",
