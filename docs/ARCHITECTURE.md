@@ -154,6 +154,8 @@ stub_default:
 ```
 
 `sample_output` = `candidate_output` (compatibilité). `cache` vient du § 10 ; `analysis` est rempli par l'agent analyste de causes (§ 9) quand il a tourné.
+Les comparaisons enrichies incluent `guardrail: [{phase, entry, kind}]` et, après
+analyse, `analysis_summary` contient le résumé utilisé dans le rapport Markdown.
 
 ### 4.2 Banc du détecteur (`groundtruth benchmark`)
 `mutations.yaml` du pack : liste `{id, label: regression|neutral, providers?: [ollama, openai, stub], description?, apply: {...}}` (sans `providers` : toutes les cibles ; une mutation dont le fournisseur de la cible n'est pas listé est ignorée) avec `apply` parmi `drop_prompt_line: <n>`, `replace_prompt: {from, to}`, `swap_model: <modèle>`, `set_option: {clé: valeur}`, `drop_stub_rule: {task, index}`, `noop_whitespace: true`. Pour chaque mutation : campagne candidate, prédiction = décision `BLOCK` (et `WARN` en variante). Sorties : précision, rappel, faux positifs, temps moyen de détection.
@@ -206,6 +208,12 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/benchmarks/{id}` | `{id, status, created_at, finished_at, pack, target, result}` (`result` = sortie JSON du banc, § 4.2) |
 
 `status` ∈ `queued`, `running`, `done`, `error`. Stockage : SQLite (`GROUNDTRUTH_DB`, défaut `data/groundtruth.db`), Postgres en option. CORS autorisé pour `http://localhost:3000`.
+Les campagnes de l'API analysent automatiquement les verdicts WARN et BLOCK.
+`POST /runs` et `POST /benchmarks` acceptent aussi `no_cache: true`.
+`POST /packs/{id}/proposals` accepte un corps facultatif `{n: 5, logs: [...]}`
+et répond `{id, status: "done"}` après écriture du lot. Les journaux, s'ils sont
+fournis, sont déjà anonymisés. La lecture renvoie `[{id, cases}]`, un élément par
+fichier de propositions.
 
 Dans la file de revue, la première raison applicable est retenue dans l'ordre `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Les anciennes campagnes peuvent renvoyer `baseline_output: null` et les anciens avis `created_at: null`. Les champs `block` et `result` du benchmark valent `null` tant qu'aucun résultat n'est disponible.
 
@@ -228,6 +236,14 @@ Graphe LangGraph `groundtruth.agents`. Chaque nœud qui raisonne appelle K2 Hori
 - **Rapporteur** : ajoute le résumé de l'analyse au rapport Markdown, au commentaire de PR et au JSON envoyé aux webhooks (n8n).
 
 Enchaînement : `garde-fou → campagne baseline/candidate (cache § 10) → jury → statistiques → [si WARN/BLOCK] analyste → rapporteur`.
+
+Les agents Ollama utilisent un contexte de 32 768 tokens. Sans Ollama, le
+garde-fou utilise des motifs locaux, le concepteur des scénarios prédéfinis et
+l'analyste regroupe les échecs par tâche et contrôles en échec. La comparaison
+CLI enregistre le verdict et le diff dans SQLite et affiche l'identifiant sur
+stderr pour `agents analyze --run <id>`. Les rapports produits par
+`compare --analyze --out <fichier>` contiennent le résumé utilisé dans les
+commentaires de PR qui republient ce Markdown.
 
 ## 10. Cache de campagne (Warmstart)
 
@@ -256,7 +272,7 @@ Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_fa
 | frontend : tableau de bord | T3 Code | fait : 5 pages branchées sur les routes du contrat (dont `/reviews/queue` et `/benchmarks`, bouton « Lancer le banc », badge « modèle local » via `/health`), mode démo avec les vrais packs, 35 tests Vitest ; `npm run build` et `npm run lint` verts (lancer et tester : `frontend/README.md`). Pas encore essayé contre l'API réelle |
 | infra : compose, Terraform, CI | Hermes via Orca | fait (docker-compose api/frontend/ollama cpu+gpu/webhook, Terraform local + module oci optionnel, CI + porte de régression ; paires de la porte limitées aux cibles stub) |
 | packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait : 35 cas, stub-v1 passe 35/35 ; banc : précision 100 %, 0 faux positif, rappel BLOCK/WARN 100 % |
-| agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | en cours |
+| agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | fait : 41 tests réussis sans Ollama, 1 intégration ignorée quand le service est indisponible. Le client Qdrant est testé en mode local. Commandes dans `backend/README.md`. |
 | suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | en cours |
 | workflow n8n d'alerte | Claude Code | en cours |
 | campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | en cours |

@@ -176,12 +176,13 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
 
 
 def compare_targets(pack, baseline, candidate, *, repeats=3, workers=2, judge=None,
-                    no_cache=False, db=None) -> dict:
+                    no_cache=False, db=None, analyze=False) -> dict:
+    from .agents import compare_with_agents
+
     settings = dict(repeats=repeats, workers=workers, judge=judge, no_cache=no_cache, db=db)
-    return compare(
-        pack,
-        run_campaign(pack, baseline, **settings),
-        run_campaign(pack, candidate, **settings),
+    return compare_with_agents(
+        pack, baseline, candidate, lambda target: run_campaign(pack, target, **settings),
+        compare, analyze=analyze,
     )
 
 

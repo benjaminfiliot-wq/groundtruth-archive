@@ -67,6 +67,12 @@ def test_api(tmp_path, monkeypatch):
             "id": "fictif", "name": "Atelier fictif", "language": "fr", "tasks": 1, "cases": 2,
         }
         assert client.get("/packs/fictif").json()["cases"][0]["id"] == "voyant"
+        assert client.get("/packs/fictif/proposals").json() == []
+        proposal = client.post("/packs/fictif/proposals", json={"n": 2}).json()
+        assert proposal["status"] == "done"
+        batch, = client.get("/packs/fictif/proposals").json()
+        assert batch["id"] == proposal["id"] and len(batch["cases"]) == 2
+        assert len(client.get("/packs/fictif").json()["cases"]) == 2
         assert client.get("/targets").json()[0]["file"] == "targets/baseline.yaml"
         request = {
             "pack": "fictif", "baseline": "targets/baseline.yaml",
@@ -81,6 +87,8 @@ def test_api(tmp_path, monkeypatch):
         run = client.get(f"/runs/{run_id}").json()
         assert run["status"] == "done"
         assert run["verdict"]["decision"] == "BLOCK"
+        assert client.get(f"/runs/{run_id}/analysis").json() == run["verdict"]["analysis"]
+        assert client.get("/runs/absent/analysis").status_code == 404
         assert client.get("/runs").json()[0]["delta"] == -0.5
         report = client.get(f"/runs/{run_id}/report.md")
         assert report.headers["content-type"].startswith("text/markdown")
