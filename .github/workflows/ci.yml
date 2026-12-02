@@ -116,3 +116,28 @@ jobs:
       - name: terraform validate
         working-directory: ${{ matrix.dir }}
         run: terraform validate
+
+  observability:
+    name: Suivi (compose, Prometheus, collecteur OpenTelemetry)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: docker compose config (profil observability)
+        working-directory: infra
+        run: docker compose --profile observability config --quiet
+
+      - name: promtool check config
+        run: |
+          set -o pipefail
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/infra/observability/prometheus.yml:/p.yml:ro" \
+            prom/prometheus:v3.16.0 check config /p.yml
+
+      - name: Valider la configuration du collecteur OpenTelemetry
+        run: |
+          set -o pipefail
+          docker run --rm \
+            -v "$PWD/infra/observability/otel-collector.yaml:/c.yaml:ro" \
+            otel/opentelemetry-collector:0.166.0 validate --config=/c.yaml
