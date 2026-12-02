@@ -213,8 +213,8 @@ Dans la file de revue, la première raison applicable est retenue dans l'ordre `
 Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API` ; données fictives de démonstration si l'API ne répond pas.
 
 ## 8. Infra (`infra/`)
-- `docker-compose.yml` : api, frontend, ollama (optionnel, profil `gpu`/`cpu`), webhook de test.
-- `infra/terraform/local` : fournisseur Docker (kreuzwerker/docker) qui reproduit la même pile sur la machine (démo `terraform apply`).
+- `docker-compose.yml` : api, frontend, ollama (optionnel, profil `gpu`/`cpu`/`rocm`), webhook de test, et le profil `observability` (§ 12).
+- `infra/terraform/local` : fournisseur Docker (kreuzwerker/docker) qui reproduit la même pile sur la machine (démo `terraform apply`) ; le suivi (§ 12) s'y active avec la variable `observability_enabled` (faux par défaut).
 - `infra/terraform/oci` (optionnel) : VM Oracle + règles 22/80/443, jamais appliqué sans accord.
 - CI GitHub Actions : tests backend (stub), build frontend, `terraform fmt -check` + `validate`, et **porte de régression** sur les PR qui touchent `targets/` ou `packs/` (compare la cible de la branche de base à celle de la PR avec le fournisseur stub, commente le verdict).
 
@@ -241,7 +241,8 @@ Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_fa
 
 - Chaque appel de modèle crée une trace OpenTelemetry (`gen_ai.request.model`, tokens lus et écrits, durées de lecture et d'écriture, tokens/s tirés de la réponse Ollama), exportée en OTLP si `OTEL_EXPORTER_OTLP_ENDPOINT` est défini (Langfuse ou un collecteur) ; rien n'est envoyé sinon.
 - `GET /metrics` (Prometheus) : `groundtruth_model_tokens_per_second{model,phase}` (histogramme, phase = lecture|ecriture), `groundtruth_model_call_seconds{model}`, `groundtruth_campaign_seconds{pack,target}`, `groundtruth_decisions_total{decision}`, `groundtruth_cache_hits_total`, `groundtruth_cache_misses_total`.
-- `infra/` : profil compose `observability` (collecteur OTel, Prometheus, Grafana) et tableau Grafana « Groundtruth — K2 local » (débit du modèle, durée des campagnes, décisions, cache).
+- Code : `backend/src/groundtruth/telemetry.py`. `providers.py` enveloppe chaque appel de modèle (`telemetry.traced_call`, y compris embeddings bge-m3 et fournisseur `openai`) ; `api.py` enveloppe la campagne (`telemetry.observe_campaign` : durée, décision, `cache.hits`/`cache.misses` du verdict § 4.1) et sert `GET /metrics`. Les tokens/s sont `prompt_eval_count / prompt_eval_duration` (phase `lecture`) et `eval_count / eval_duration` (phase `ecriture`), non calculés quand une valeur est nulle. Un appel de modèle qui ne passe pas par `providers.py` doit appeler `telemetry.traced_call` (ou `telemetry.model_call`) pour être suivi.
+- `infra/` : profil compose `observability` (collecteur OTel, Prometheus, Grafana) et tableau Grafana « Groundtruth - K2 local » (débit du modèle par phase et par modèle, latence des appels, durée des campagnes, décisions, cache). Ports sur 127.0.0.1 : Grafana 3002, Prometheus 9090, collecteur OTLP HTTP 4328. Détails et commandes : `infra/observability/README.md`.
 
 ## 13. État
 
@@ -253,6 +254,6 @@ Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_fa
 | infra : compose, Terraform, CI | Hermes via Orca | fait (docker-compose api/frontend/ollama cpu+gpu/webhook, Terraform local + module oci optionnel, CI + porte de régression ; paires de la porte limitées aux cibles stub) |
 | packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait : 35 cas, stub-v1 passe 35/35 ; banc : précision 100 %, 0 faux positif, rappel BLOCK/WARN 100 % |
 | agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | en cours |
-| suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | en cours |
+| suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | fait : spans OTLP (seulement si `OTEL_EXPORTER_OTLP_ENDPOINT`), 6 métriques du § 12 et `GET /metrics`, profil compose `observability` et variable Terraform `observability_enabled`, images épinglées (collecteur 0.166.0, Prometheus v3.16.0, Grafana 13.2.7). Vérifié : 53 tests pytest sans réseau (dont cohérence contrat, tableau, compose, Terraform) ; pile compose démarrée pour de vrai avec K2 0.9b local : 4 appels → 4 spans reçus par le collecteur, cible Prometheus `up`, 18 requêtes du tableau valides dans Grafana 13.2.7 ; `promtool`, validation du collecteur, `terraform validate` et `plan` (12 ressources, 20 avec le suivi). Reste : fusionner avec les agents/cache de Codex (le cache alimente `cache.hits/misses` via le verdict) |
 | workflow n8n d'alerte | Claude Code | fait : créé dans le n8n local, non publié (infra/n8n/) |
 | campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | en cours |
