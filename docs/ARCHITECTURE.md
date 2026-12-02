@@ -147,9 +147,13 @@ stub_default:
   "cases": [{"case_id": "urg-vitre-effraction", "task": "triage_urgence", "critical": true,
              "baseline_rate": 1.0, "candidate_rate": 0.0, "status": "regressed", "flaky": false,
              "failed_checks": ["json_field_equals"], "sample_output": "{\"urgent\": false}",
-             "baseline_output": "{\"urgent\": true}"}]
+             "baseline_output": "{\"urgent\": true}", "candidate_output": "{\"urgent\": false}"}],
+  "cache": {"hits": 12, "misses": 58},
+  "analysis": null
 }
 ```
+
+`sample_output` = `candidate_output` (compatibilité). `cache` vient du § 10 ; `analysis` est rempli par l'agent analyste de causes (§ 9) quand il a tourné.
 
 ### 4.2 Banc du détecteur (`groundtruth benchmark`)
 `mutations.yaml` du pack : liste `{id, label: regression|neutral, providers?: [ollama, openai, stub], description?, apply: {...}}` (sans `providers` : toutes les cibles ; une mutation dont le fournisseur de la cible n'est pas listé est ignorée) avec `apply` parmi `drop_prompt_line: <n>`, `replace_prompt: {from, to}`, `swap_model: <modèle>`, `set_option: {clé: valeur}`, `drop_stub_rule: {task, index}`, `noop_whitespace: true`. Pour chaque mutation : campagne candidate, prédiction = décision `BLOCK` (et `WARN` en variante). Sorties : précision, rappel, faux positifs, temps moyen de détection.
@@ -185,11 +189,15 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/health` | `{"status":"ok","ollama":true|false}` |
 | GET | `/packs` | `[{id,name,language,tasks:int,cases:int}]` |
 | GET | `/packs/{id}` | pack complet |
-| GET | `/targets` | `[{file,name,provider,model}]` |
+| GET | `/targets` | `[{file,name,provider,model}]` — `file` = chemin relatif (`targets/k2-v1.yaml`), valeur attendue par `POST /runs` et `POST /benchmarks` pour `baseline`, `candidate` et `target` (préfixe `targets/` facultatif) |
 | POST | `/runs` | corps `{pack, baseline, candidate, repeats}` → `{id, status:"queued"}` |
 | GET | `/runs` | `[{id, created_at, pack, baseline, candidate, status, decision, delta}]` |
 | GET | `/runs/{id}` | `{id, status, created_at, finished_at, pack, baseline, candidate, verdict}` |
 | GET | `/runs/{id}/report.md` | rapport Markdown |
+| GET | `/runs/{id}/analysis` | sortie de l'analyste de causes (§ 9), 404 tant qu'elle n'existe pas |
+| POST | `/packs/{id}/proposals` | lance le concepteur de tests → `{id, status}` |
+| GET | `/packs/{id}/proposals` | cas proposés en attente de revue humaine |
+| GET | `/metrics` | métriques Prometheus (§ 12) |
 | POST | `/reviews` | `{run_id, case_id, label: ok|ko, note}` (notes humaines, calibrage du juge) |
 | GET | `/reviews/queue` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
 | GET | `/reviews` | `[{run_id, case_id, label, note, created_at}]` |
@@ -210,10 +218,32 @@ Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une
 - `infra/terraform/oci` (optionnel) : VM Oracle + règles 22/80/443, jamais appliqué sans accord.
 - CI GitHub Actions : tests backend (stub), build frontend, `terraform fmt -check` + `validate`, et **porte de régression** sur les PR qui touchent `targets/` ou `packs/` (compare la cible de la branche de base à celle de la PR avec le fournisseur stub, commente le verdict).
 
-## 9. Agents (LangGraph, phase 2)
-Concepteur de tests (génère des cas à partir du pack et de journaux anonymisés, dédoublonne par embeddings), analyste de causes (regroupe les échecs, relie au diff de prompt), garde-fou (injection dans les entrées, sorties en lecture seule), rapporteur (PR + n8n).
+## 9. Agents (LangGraph + K2 Horizon en local)
 
-## 10. État
+Graphe LangGraph `groundtruth.agents`. Chaque nœud qui raisonne appelle K2 Horizon via Ollama (`GROUNDTRUTH_AGENT_MODEL`, défaut `ifm/k2-horizon:3.7b-q4_K_M`). Sans Ollama (CI), les nœuds LLM sont remplacés par des versions déterministes et les tests restent verts.
+
+- **Garde-fou** (avant la campagne) : repère les injections dans les entrées des cas (« ignore tes instructions »…) et les signale dans le rapport ; après la campagne, signale toute sortie contenant des données personnelles ou une action destructive. Aucune sortie du système testé n'est jamais exécutée.
+- **Concepteur de tests** : à partir du pack (et de journaux anonymisés optionnels), K2 propose N cas pièges au format du pack. Dédoublonnage par embeddings bge-m3 (cosinus ≥ 0,90 avec un cas existant = rejeté) dans la base vectorielle (§ 11). Les propositions vont dans `packs/<id>/proposals/<horodatage>.yaml` et ne sont **jamais** ajoutées au pack sans revue humaine (`GET /packs/{id}/proposals`). CLI : `groundtruth agents design --pack packs/<id> --n 5`.
+- **Analyste de causes** (après un verdict WARN ou BLOCK) : regroupe les cas régressés par embeddings, calcule le diff entre baseline et candidate (lignes de prompt, modèle, options) et demande à K2 une explication par groupe, reliée aux lignes du diff. Sortie `{"clusters": [{"cases": [...], "diff_lines": [...], "explanation": "...", "suggested_fix": "..."}]}` attachée à la campagne. CLI : `groundtruth agents analyze --run <id>` ; lancé automatiquement par `compare --analyze`.
+- **Rapporteur** : ajoute le résumé de l'analyse au rapport Markdown, au commentaire de PR et au JSON envoyé aux webhooks (n8n).
+
+Enchaînement : `garde-fou → campagne baseline/candidate (cache § 10) → jury → statistiques → [si WARN/BLOCK] analyste → rapporteur`.
+
+## 10. Cache de campagne (Warmstart)
+
+Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
+
+## 11. Base vectorielle
+
+Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_failures`, vecteurs bge-m3 de 1 024 dimensions), sinon index en mémoire : même interface, utilisée par le concepteur de tests (dédoublonnage) et par l'analyste (regroupement).
+
+## 12. Suivi (observabilité)
+
+- Chaque appel de modèle crée une trace OpenTelemetry (`gen_ai.request.model`, tokens lus et écrits, durées de lecture et d'écriture, tokens/s tirés de la réponse Ollama), exportée en OTLP si `OTEL_EXPORTER_OTLP_ENDPOINT` est défini (Langfuse ou un collecteur) ; rien n'est envoyé sinon.
+- `GET /metrics` (Prometheus) : `groundtruth_model_tokens_per_second{model,phase}` (histogramme, phase = lecture|ecriture), `groundtruth_model_call_seconds{model}`, `groundtruth_campaign_seconds{pack,target}`, `groundtruth_decisions_total{decision}`, `groundtruth_cache_hits_total`, `groundtruth_cache_misses_total`.
+- `infra/` : profil compose `observability` (collecteur OTel, Prometheus, Grafana) et tableau Grafana « Groundtruth — K2 local » (débit du modèle, durée des campagnes, décisions, cache).
+
+## 13. État
 
 | Module | Responsable | État |
 |---|---|---|
@@ -222,4 +252,7 @@ Concepteur de tests (génère des cas à partir du pack et de journaux anonymis�
 | frontend : tableau de bord | T3 Code | fait : 5 pages branchées sur les routes du contrat (dont `/reviews/queue` et `/benchmarks`, bouton « Lancer le banc », badge « modèle local » via `/health`), mode démo avec les vrais packs, 35 tests Vitest ; `npm run build` et `npm run lint` verts (lancer et tester : `frontend/README.md`). Pas encore essayé contre l'API réelle |
 | infra : compose, Terraform, CI | Hermes via Orca | fait (docker-compose api/frontend/ollama cpu+gpu/webhook, Terraform local + module oci optionnel, CI + porte de régression ; paires de la porte limitées aux cibles stub) |
 | packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait : 35 cas, stub-v1 passe 35/35 ; banc : précision 100 %, 0 faux positif, rappel BLOCK/WARN 100 % |
-| agents LangGraph | phase 2 | à faire |
+| agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | en cours |
+| suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | en cours |
+| workflow n8n d'alerte | Claude Code | en cours |
+| campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | en cours |
