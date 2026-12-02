@@ -1,0 +1,13 @@
+- id: oubli-reclamation
+  label: regression
+  apply: {drop_stub_rule: {task: classement_email, index: 1}}
+- id: oubli-commande
+  label: regression
+  apply: {drop_stub_rule: {task: classement_email, index: 0}}
+- id: espaces-prompt
+  label: neutral
+  apply: {noop_whitespace: true}
+- id: k2-modele-plus-petit
+  label: regression
+  providers: [ollama, openai]
+  apply: {swap_model: "ifm/k2-horizon:0.9b"}

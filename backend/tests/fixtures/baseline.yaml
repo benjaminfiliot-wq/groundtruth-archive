@@ -1,0 +1,11 @@
+﻿name: Visée fictive
+provider: stub
+model: automate
+system_prompt: Signale les voyants.
+prompts:
+  tri: 'Entrée : {input}'
+stub_rules:
+  tri:
+    - {if_any: [cobalt], then: '{"active": true}'}
+stub_default:
+  tri: '{"active": false}'

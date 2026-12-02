@@ -4,6 +4,8 @@
 
 Système local de détection de régressions pour l'IA : à chaque changement de prompt, de modèle, d'embeddings ou de configuration, Groundtruth rejoue un jeu de tests figé, compare au comportement de référence, **bloque le changement** si la qualité baisse et **alerte l'équipe**. Neutre : chaque métier (niche) est un *Domain Pack* YAML, le cœur ne connaît aucun métier.
 
+> **Tourne avec un modèle local** : K2 Horizon 3.7B (IFM, Apache-2.0) via Ollama, pour le système testé comme pour le juge, plus les embeddings bge-m3. Le mode `stub` ne sert qu'à la CI sans GPU.
+>
 > Projet candidat à l'**ASUS Agent Computer Challenge** (#ASUSAgentComputer #AgenticAI #LocalAI). Tout tourne en local : modèles via Ollama (K2 Horizon, bge-m3), aucune donnée ne quitte la machine.
 
 ## Ce qu'il fait

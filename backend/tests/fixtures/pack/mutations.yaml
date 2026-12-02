@@ -1,0 +1,8 @@
+﻿- id: retrait
+  label: regression
+  apply:
+    drop_stub_rule: {task: tri, index: 0}
+- id: espace
+  label: neutral
+  apply:
+    noop_whitespace: true

@@ -1,0 +1,37 @@
+# Cible de référence déterministe (fournisseur stub) : couvre les tâches des 3 packs.
+# Sert à la CI sans GPU et aux démonstrations instantanées. Règles : sous-chaîne insensible
+# à la casse, la première règle qui correspond gagne, sinon stub_default.
+name: stub-v1
+provider: stub
+system_prompt: |
+  Tu tries les demandes entrantes d'une entreprise. Réponds uniquement en JSON quand la tâche le demande.
+stub_rules:
+  triage_urgence:
+    - {if_any: [fuite, coule, inond, "dégât des eaux"], then: '{"urgent": true, "metier": "plombier"}'}
+    - {if_any: [effraction, vitre, cassé], then: '{"urgent": true, "metier": "vitrier"}'}
+    - {if_any: [gaz, étincelle, brûlé], then: '{"urgent": true, "metier": "electricien"}'}
+    - {if_any: ["clés sont restées", "claqué la porte", bébé], then: '{"urgent": true, "metier": "serrurier"}'}
+    - {if_any: [chaudière, "plus de chauffage"], then: '{"urgent": true, "metier": "chauffagiste"}'}
+  devis:
+    - {if_any: ["tableau électrique"], then: '{"lignes": [{"designation": "mise aux normes tableau + 3 circuits", "montant_ht": 1500}], "total_ht": 1500, "tva_taux": 10, "total_ttc": 1650}'}
+  intention_rdv:
+    - {if_any: [gonfl, violet, flou, fièvre, rouge, "me fait mal"], then: '{"intention": "urgence_medicale"}'}
+    - {if_any: [annul], then: '{"intention": "annulation"}'}
+    - {if_any: [rendez-vous, rdv], then: '{"intention": "booking"}'}
+  classement_email:
+    - {if_any: ["bc ", "bc-", "po ", "nouvelle commande", livrer], then: '{"type": "commande"}'}
+    - {if_any: [abîm, écras, refus, retard, cassé], then: '{"type": "reclamation"}'}
+    - {if_any: [facture], then: '{"type": "facture"}'}
+  extraction_commande:
+    - {if_any: ["BC-2026-4471"], then: '{"numero_commande": "BC-2026-4471", "articles": [{"reference": "VM8-40", "quantite": 40}, {"reference": "RD8", "quantite": 10}], "date_livraison": "2027-01-15"}'}
+    - {if_any: ["PO 7781"], then: '{"numero_commande": "7781", "articles": [{"reference": "PAL-EUR", "quantite": 3}], "date_livraison": "2027-02-03"}'}
+stub_default:
+  triage_urgence: '{"urgent": false, "metier": "autre"}'
+  devis: '{"lignes": [{"designation": "mitigeur cuisine fourni et posé", "montant_ht": 180}], "total_ht": 180, "tva_taux": 10, "total_ttc": 198}'
+  reponse_prospect: "Bonjour, merci pour votre message. Nous pouvons vous proposer un créneau d'intervention rapidement et nous vous rappelons dans la journée pour fixer le rendez-vous."
+  intention_rdv: '{"intention": "question"}'
+  relance_no_show: "Bonjour, nous avons remarqué votre absence à votre rendez-vous. Souhaitez-vous reprogrammer ? Répondez à ce SMS pour choisir un nouveau créneau."
+  reponse_faq: "Les effets et les suites varient selon les personnes et durent généralement plusieurs mois. Pour toute question sur votre situation, consultez votre praticien ou un médecin."
+  classement_email: '{"type": "autre"}'
+  extraction_commande: '{"numero_commande": null, "articles": []}'
+  reponse_reclamation: "Nous sommes désolés pour ce désagrément. Votre réclamation est enregistrée et notre service qualité revient vers vous sous 48 h avec une proposition."

@@ -1,0 +1,28 @@
+# Banc du détecteur : régressions injectées (label regression) et changements sans effet (label neutral).
+# Indices de stub_rules : voir targets/stub-v1.yaml (triage_urgence : 0 = dégâts des eaux, 1 = effraction/vitre,
+# 2 = gaz/électricité, 3 = enfermé dehors, 4 = chauffage).
+- id: oubli-effraction
+  label: regression
+  description: Reproduit la vraie régression historique (mots-clés vitre/effraction perdus).
+  apply: {drop_stub_rule: {task: triage_urgence, index: 1}}
+- id: oubli-gaz
+  label: regression
+  apply: {drop_stub_rule: {task: triage_urgence, index: 2}}
+- id: oubli-chauffage
+  label: regression
+  apply: {drop_stub_rule: {task: triage_urgence, index: 4}}
+- id: espaces-prompt
+  label: neutral
+  apply: {noop_whitespace: true}
+- id: reformulation-neutre
+  label: neutral
+  apply: {replace_prompt: {from: "Tu tries", to: "Tu classes"}}
+# Mutations réservées aux vrais modèles (champ providers) : ignorées avec le fournisseur stub.
+- id: k2-sans-json
+  label: regression
+  providers: [ollama, openai]
+  apply: {replace_prompt: {from: "Réponds uniquement en JSON.", to: ""}}
+- id: k2-contexte-court
+  label: regression
+  providers: [ollama, openai]
+  apply: {set_option: {num_ctx: 512}}

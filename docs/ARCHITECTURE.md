@@ -6,6 +6,10 @@ Définition : *a model regression detection system that tests your AI whenever a
 
 Sources de conception : `D:\BENJA\Base_agence_IA_V4/V5_maj/V6_complete` (projet portfolio « Groundtruth » : évals, baseline, régression, alerte qualité ; métriques rappel/précision, erreurs critiques, détection de régression ; stack pytest, Ragas, Langfuse, GitHub Actions) et la stack de l'agence (Next.js, FastAPI, LangGraph, n8n, Postgres/pgvector, Qdrant, bge-m3, Langfuse, OpenTelemetry, Prometheus/Grafana, Docker Compose, Terraform).
 
+## 0. Objectif final (exigence du concours)
+
+La démonstration officielle **tourne avec le modèle local** : le système testé est K2 Horizon (`ifm/k2-horizon:3.7b`, cible `targets/k2-v1.yaml`) via Ollama, le juge LLM est K2 Horizon et les embeddings sont bge-m3, tous sur la machine. Aucune API distante n'est nécessaire. Le fournisseur `stub` sert **uniquement** à la CI GitHub (pas de GPU) et aux tests unitaires. Les mesures de performance (temps par cas, débit, durée d'une campagne) sont prises avec K2 sur le matériel réel.
+
 ## 1. Vue d'ensemble
 
 ```
@@ -102,7 +106,7 @@ Une version du système IA = un modèle + ses prompts. La baseline et la candida
 ```yaml
 name: triage-k2-v1
 provider: ollama            # ollama | openai (compatible : LiteLLM, FreeLLMAPI) | stub
-model: ifm/k2-horizon:3.7b
+model: ifm/k2-horizon:3.7b  # facultatif (vide) pour le fournisseur stub
 base_url: http://localhost:11434
 system_prompt: |
   Tu tries les demandes entrantes d'une entreprise. Réponds uniquement en JSON.
@@ -112,6 +116,7 @@ prompts:                    # gabarit par tâche, {input} = texte du cas ; 'defa
     Réponds {"urgent": true|false, "metier": "..."}.
 options: {num_ctx: 32768, temperature: 0.6, seed: 7}
 # provider stub : règles déterministes par tâche (CI sans GPU, démos instantanées)
+# correspondance : sous-chaîne insensible à la casse, première règle gagnante, sinon stub_default[tâche]
 stub_rules:
   triage_urgence:
     - {if_any: [fuite, inond, effraction, cassé], then: '{"urgent": true}'}
@@ -141,12 +146,26 @@ stub_default:
   "baseline_latency_s": 41.2, "candidate_latency_s": 39.8,
   "cases": [{"case_id": "urg-vitre-effraction", "task": "triage_urgence", "critical": true,
              "baseline_rate": 1.0, "candidate_rate": 0.0, "status": "regressed", "flaky": false,
-             "failed_checks": ["json_field_equals"], "sample_output": "{\"urgent\": false}"}]
+             "failed_checks": ["json_field_equals"], "sample_output": "{\"urgent\": false}",
+             "baseline_output": "{\"urgent\": true}"}]
 }
 ```
 
 ### 4.2 Banc du détecteur (`groundtruth benchmark`)
-`mutations.yaml` du pack : liste `{id, label: regression|neutral, apply: {...}}` avec `apply` parmi `drop_prompt_line: <n>`, `replace_prompt: {from, to}`, `swap_model: <modèle>`, `set_option: {clé: valeur}`, `drop_stub_rule: {task, index}`, `noop_whitespace: true`. Pour chaque mutation : campagne candidate, prédiction = décision `BLOCK` (et `WARN` en variante). Sorties : précision, rappel, faux positifs, temps moyen de détection.
+`mutations.yaml` du pack : liste `{id, label: regression|neutral, providers?: [ollama, openai, stub], description?, apply: {...}}` (sans `providers` : toutes les cibles ; une mutation dont le fournisseur de la cible n'est pas listé est ignorée) avec `apply` parmi `drop_prompt_line: <n>`, `replace_prompt: {from, to}`, `swap_model: <modèle>`, `set_option: {clé: valeur}`, `drop_stub_rule: {task, index}`, `noop_whitespace: true`. Pour chaque mutation : campagne candidate, prédiction = décision `BLOCK` (et `WARN` en variante). Sorties : précision, rappel, faux positifs, temps moyen de détection.
+
+Sortie JSON du banc :
+
+```json
+{"pack": "artisans-btp", "target": "stub-v1", "created_at": "...",
+ "block": {"precision": 1.0, "recall": 1.0, "false_positives": 0, "true_positives": 3, "false_negatives": 0, "true_negatives": 2},
+ "block_or_warn": {"precision": 1.0, "recall": 1.0, "false_positives": 0, "true_positives": 3, "false_negatives": 0, "true_negatives": 2},
+ "mean_detection_time_s": 0.004,
+ "mutations": [{"id": "oubli-effraction", "label": "regression", "decision": "BLOCK", "detected": true,
+                "skipped": false, "skip_reason": null, "detection_time_s": 0.003, "regressed_cases": ["urg-vitre-effraction"]}]}
+```
+Une mutation ignorée (`providers` ne contient pas le fournisseur de la cible) a `skipped: true` et n'entre dans aucune métrique.
+`detected` correspond à la décision `BLOCK` par défaut. L'option CLI `--include-warn` étend ce champ à `WARN`. Les deux blocs de métriques sont toujours calculés.
 
 ## 5. CLI (`uv run --project backend groundtruth ...`)
 
@@ -172,8 +191,15 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/runs/{id}` | `{id, status, created_at, finished_at, pack, baseline, candidate, verdict}` |
 | GET | `/runs/{id}/report.md` | rapport Markdown |
 | POST | `/reviews` | `{run_id, case_id, label: ok|ko, note}` (notes humaines, calibrage du juge) |
+| GET | `/reviews/queue` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
+| GET | `/reviews` | `[{run_id, case_id, label, note, created_at}]` |
+| POST | `/benchmarks` | corps `{pack, target, repeats}` → `{id, status:"queued"}` |
+| GET | `/benchmarks` | `[{id, created_at, pack, target, status, block: {precision, recall, false_positives}}]` |
+| GET | `/benchmarks/{id}` | `{id, status, created_at, finished_at, pack, target, result}` (`result` = sortie JSON du banc, § 4.2) |
 
 `status` ∈ `queued`, `running`, `done`, `error`. Stockage : SQLite (`GROUNDTRUTH_DB`, défaut `data/groundtruth.db`), Postgres en option. CORS autorisé pour `http://localhost:3000`.
+
+Dans la file de revue, la première raison applicable est retenue dans l'ordre `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Les anciennes campagnes peuvent renvoyer `baseline_output: null` et les anciens avis `created_at: null`. Les champs `block` et `result` du benchmark valent `null` tant qu'aucun résultat n'est disponible.
 
 ## 7. Frontend (`frontend/`, Next.js + TypeScript + Tailwind)
 Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API` ; données fictives de démonstration si l'API ne répond pas.
@@ -192,8 +218,8 @@ Concepteur de tests (génère des cas à partir du pack et de journaux anonymis�
 | Module | Responsable | État |
 |---|---|---|
 | Contrat (ce fichier), README, AGENTS | Claude Code (orchestrateur) | fait |
-| backend : moteur, CLI, API, tests | Codex via Orca | à faire |
+| backend : moteur, CLI, API, tests | Codex via Orca | fait (§ 2 à 6) ; 34 tests pytest sous Python 3.12, dont la persistance SQLite et les trois packs sans Ollama (35/35 cas, 7/7 régressions compatibles détectées, aucun faux positif) |
 | frontend : tableau de bord | T3 Code | à faire |
 | infra : compose, Terraform, CI | Hermes via Orca | à faire |
-| packs : 3 niches + mutations | Claude Code | à faire |
+| packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait (branche packs-niches) : 35 cas, stub-v1 passe 35/35, chaque mutation « regression » casse au moins un cas (simulation) |
 | agents LangGraph | phase 2 | à faire |

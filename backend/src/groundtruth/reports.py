@@ -1,0 +1,36 @@
+﻿import json
+
+
+def json_report(data: dict) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
+
+def markdown_report(verdict: dict) -> str:
+    lines = [
+        f"# Verdict Groundtruth — {verdict['decision']}", "",
+        f"- Référence : {verdict['baseline_pass_rate']:.1%}",
+        f"- Candidate : {verdict['candidate_pass_rate']:.1%}",
+        f"- Écart : {verdict['delta'] * 100:+.1f} points",
+        f"- McNemar unilatéral : p = {verdict['p_value']:.6g}",
+        f"- Régressions : {verdict['regressed']} ({verdict['critical_regressed']} critiques)",
+        f"- Corrections : {verdict['fixed']}",
+        f"- Cas instables : {verdict['flaky']}",
+        f"- Latences moyennes : {verdict['baseline_latency_s']:.3f} s / "
+        f"{verdict['candidate_latency_s']:.3f} s",
+    ]
+    lines.extend(f"- {reason}" for reason in verdict["reasons"])
+    lines.extend([
+        "", "## Cas", "",
+        "| Cas | Tâche | Critique | Référence | Candidate | Statut | Instable | Contrôles en échec |",
+        "|---|---|---|---:|---:|---|---|---|",
+    ])
+    for case in verdict["cases"]:
+        cells = [
+            case["case_id"], case["task"], "oui" if case["critical"] else "non",
+            f"{case['baseline_rate']:.0%}", f"{case['candidate_rate']:.0%}", case["status"],
+            "oui" if case["flaky"] else "non", ", ".join(case["failed_checks"]),
+        ]
+        lines.append("| " + " | ".join(
+            cell.replace("|", r"\|").replace("\n", " ").replace("\r", " ") for cell in cells
+        ) + " |")
+    return "\n".join(lines) + "\n"

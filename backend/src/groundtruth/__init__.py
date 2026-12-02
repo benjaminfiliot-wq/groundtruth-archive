@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from groundtruth!")
+﻿from .cli import main

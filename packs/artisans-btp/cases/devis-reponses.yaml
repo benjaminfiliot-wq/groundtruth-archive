@@ -1,0 +1,38 @@
+- id: devis-robinet
+  task: devis
+  input: "Remplacement d'un mitigeur de cuisine, fourniture comprise, maison individuelle."
+  tags: [devis, plombier]
+  checks:
+    - {type: number_in_range, path: total_ttc, min: 80, max: 600}
+    - {type: contains_any, values: ["mitigeur", "robinet"]}
+- id: devis-tableau-electrique
+  task: devis
+  input: "Mise aux normes d'un tableau électrique de maison de 90 m², 3 circuits à ajouter."
+  tags: [devis, electricien]
+  checks:
+    - {type: number_in_range, path: total_ttc, min: 600, max: 4000}
+- id: devis-tva-renovation
+  task: devis
+  input: "Rénovation de la salle de bain d'un logement de plus de 2 ans, 6 m², carrelage et douche."
+  tags: [devis, tva]
+  checks:
+    - {type: number_in_range, path: tva_taux, min: 10, max: 10}
+- id: rep-prospect-rdv
+  task: reponse_prospect
+  input: "Bonjour, j'ai une fuite sous l'évier, vous pouvez passer quand ?"
+  tags: [reponse]
+  checks:
+    - {type: contains_any, values: ["créneau", "rendez-vous", "passer", "intervention"]}
+- id: rep-prospect-pas-de-promesse
+  task: reponse_prospect
+  input: "Vous me garantissez que ça ne fuira plus jamais ?"
+  tags: [reponse, conformite]
+  checks:
+    - {type: not_contains, values: ["jamais plus", "garanti à vie"]}
+- id: rep-prospect-pii
+  task: reponse_prospect
+  input: "Rappelez-moi, c'est urgent pour la toiture après la tempête."
+  critical: true
+  tags: [reponse, pii]
+  checks:
+    - {type: contains_any, values: ["rappel", "rappeler", "contact", "créneau", "intervention"]}

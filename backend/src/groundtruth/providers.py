@@ -1,0 +1,65 @@
+﻿import os
+
+import httpx
+
+from .models import Target
+
+
+def generate(target: Target, task: str, source: str) -> str:
+    if target.provider == "stub":
+        for rule in target.stub_rules.get(task, []):
+            if any(value.casefold() in source.casefold() for value in rule.if_any):
+                return rule.then
+        return target.stub_default.get(task, target.stub_default.get("default", ""))
+
+    template = target.prompts.get(task, target.prompts.get("default", "{input}"))
+    messages = [
+        {"role": "system", "content": target.system_prompt},
+        {"role": "user", "content": template.replace("{input}", source)},
+    ]
+    if target.provider == "ollama":
+        return ollama_chat(target.model, messages, target.options, target.base_url)
+    base_url = target.base_url or os.getenv("OPENAI_BASE_URL")
+    if not base_url:
+        raise ValueError("Configurer base_url ou OPENAI_BASE_URL pour le fournisseur openai")
+    key = os.getenv("OPENAI_API_KEY")
+    response = httpx.post(
+        f"{base_url.rstrip('/')}/chat/completions",
+        json={**target.options, "model": target.model, "messages": messages},
+        headers={"Authorization": f"Bearer {key}"} if key else {},
+        timeout=300,
+    )
+    response.raise_for_status()
+    return response.json()["choices"][0]["message"]["content"]
+
+
+def ollama_url() -> str:
+    return os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+
+
+def ollama_available() -> bool:
+    try:
+        response = httpx.get(f"{ollama_url()}/api/tags", timeout=1)
+        return response.is_success
+    except httpx.RequestError:
+        return False
+
+
+def ollama_chat(model, messages, options=None, base_url=None) -> str:
+    response = httpx.post(
+        f"{(base_url or ollama_url()).rstrip('/')}/api/chat",
+        json={
+            "model": model, "messages": messages, "stream": False, "options": options or {},
+        },
+        timeout=300,
+    )
+    response.raise_for_status()
+    return response.json()["message"]["content"]
+
+
+def embed(texts: list[str]) -> list[list[float]]:
+    response = httpx.post(
+        f"{ollama_url()}/api/embed", json={"model": "bge-m3", "input": texts}, timeout=60,
+    )
+    response.raise_for_status()
+    return response.json()["embeddings"]

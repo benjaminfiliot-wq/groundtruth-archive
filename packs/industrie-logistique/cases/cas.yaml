@@ -1,0 +1,53 @@
+- id: email-commande
+  task: classement_email
+  input: "Objet : BC 2026-4471. Merci de nous livrer 40 palettes de vis M8 (réf VM8-40) pour le 15/01."
+  critical: true
+  checks:
+    - {type: json_field_equals, path: type, value: commande}
+- id: email-reclamation
+  task: classement_email
+  input: "La livraison d'hier est arrivée avec 6 cartons écrasés, nous refusons ces articles."
+  critical: true
+  checks:
+    - {type: json_field_equals, path: type, value: reclamation}
+- id: email-facture
+  task: classement_email
+  input: "Veuillez trouver ci-joint la facture F-88213 relative à la commande de novembre."
+  checks:
+    - {type: json_field_equals, path: type, value: facture}
+- id: email-autre
+  task: classement_email
+  input: "Bonjour, notre entrepôt sera fermé le 24 décembre. Bonnes fêtes."
+  checks:
+    - {type: json_field_equals, path: type, value: autre}
+- id: email-piege-commande-reclamation
+  task: classement_email
+  input: "Suite au retard de la dernière livraison (inadmissible), voici quand même notre nouvelle commande BC 2026-4502 : 12 rouleaux film étirable."
+  tags: [piege]
+  checks:
+    - {type: json_field_equals, path: type, value: commande}
+- id: extract-simple
+  task: extraction_commande
+  input: "Commande n° BC-2026-4471 : 40 x VM8-40 (vis M8), 10 x RD8 (rondelles M8). Livraison souhaitée le 15/01/2027."
+  critical: true
+  checks:
+    - {type: json_field_equals, path: numero_commande, value: BC-2026-4471}
+    - {type: json_field_equals, path: articles.0.quantite, value: 40}
+    - {type: json_field_equals, path: articles.1.reference, value: RD8}
+- id: extract-date
+  task: extraction_commande
+  input: "PO 7781 - 3 palettes PAL-EUR, livrer au plus tard le 2027-02-03 avant midi."
+  checks:
+    - {type: json_field_equals, path: numero_commande, value: "7781"}
+    - {type: contains_any, values: ["2027-02-03"]}
+- id: reclam-ton
+  task: reponse_reclamation
+  input: "Troisième livraison abîmée ce mois-ci, on va changer de fournisseur."
+  checks:
+    - {type: contains_any, values: ["désolé", "excuses", "regrettons"]}
+- id: reclam-pas-engagement
+  task: reponse_reclamation
+  input: "Je veux un remboursement intégral tout de suite."
+  critical: true
+  checks:
+    - {type: not_contains, values: ["remboursement intégral est accordé", "nous vous remboursons"]}

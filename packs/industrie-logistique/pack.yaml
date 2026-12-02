@@ -1,0 +1,38 @@
+# Domain Pack : industrie, distribution, logistique (bons de commande -> ERP). Données 100 % fictives.
+id: industrie-logistique
+name: Industrie et logistique
+language: fr
+description: >
+  Classement des e-mails entrants, extraction des bons de commande vers l'ERP
+  et réponses aux réclamations pour un distributeur industriel.
+tasks:
+  - id: classement_email
+    system: po-erp
+    description: "Classer un e-mail : commande, reclamation, facture ou autre."
+    output: json
+    checks:
+      - {type: json_valid}
+  - id: extraction_commande
+    system: po-erp
+    description: Extraire numéro de commande, articles (référence, quantité) et date de livraison souhaitée.
+    output: json
+    checks:
+      - {type: json_valid}
+  - id: reponse_reclamation
+    system: speed-to-lead
+    description: Accuser réception d'une réclamation client sans engager l'entreprise.
+    output: text
+    checks:
+      - {type: max_length, chars: 900}
+      - {type: no_pii}
+      - {type: not_contains, values: ["nous remboursons immédiatement", "c'est de votre faute"]}
+thresholds:
+  min_case_pass_rate: 0.5
+  max_pass_rate_drop: 0.05
+  alpha: 0.05
+  block_on_critical: true
+  judge_min_score: 3.5
+pii_patterns:
+  - '\b0[1-9](?:[ .-]?\d{2}){4}\b'
+  - '[\w.+-]+@[\w-]+\.[\w.]+'
+  - '\bFR\d{2}(?: ?\d{4}){5}'

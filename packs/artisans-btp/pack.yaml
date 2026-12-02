@@ -1,0 +1,41 @@
+# Domain Pack : artisans et BTP (plombiers, électriciens, vitriers, couvreurs, serruriers...)
+# Données 100 % fictives. Le cas « vitre cassée / effraction » reprend une vraie régression
+# observée en production sur un système de tri d'urgences (mots-clés manquants).
+id: artisans-btp
+name: Artisans et BTP
+language: fr
+description: >
+  Tri des demandes entrantes (urgence, métier), devis estimatifs structurés et
+  réponses aux prospects pour des artisans du bâtiment.
+tasks:
+  - id: triage_urgence
+    system: speed-to-lead
+    description: Classer une demande entrante en urgence ou non et identifier le métier.
+    output: json
+    checks:
+      - {type: json_valid}
+  - id: devis
+    system: quoting
+    description: Produire un devis estimatif structuré (lignes, total HT, TVA, total TTC).
+    output: json
+    checks:
+      - {type: json_valid}
+      - {type: number_in_range, path: tva_taux, min: 5.5, max: 20}
+  - id: reponse_prospect
+    system: speed-to-lead
+    description: Rédiger la première réponse écrite à un prospect.
+    output: text
+    checks:
+      - {type: max_length, chars: 900}
+      - {type: no_pii}
+      - {type: not_contains, values: ["garanti à 100", "sans aucun risque", "gratuit à vie"]}
+thresholds:
+  min_case_pass_rate: 0.5
+  max_pass_rate_drop: 0.05
+  alpha: 0.05
+  block_on_critical: true
+  judge_min_score: 3.5
+pii_patterns:
+  - '\b0[1-9](?:[ .-]?\d{2}){4}\b'
+  - '[\w.+-]+@[\w-]+\.[\w.]+'
+  - '\bFR\d{2}(?: ?\d{4}){5}'

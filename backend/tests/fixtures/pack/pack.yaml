@@ -1,0 +1,11 @@
+﻿id: fictif
+name: Atelier fictif
+language: fr
+tasks:
+  - id: tri
+    system: atelier
+    output: json
+    checks:
+      - {type: json_valid}
+      - {type: semantic_similarity, min: 0.8}
+      - {type: judge, rubric: Respect de la consigne}

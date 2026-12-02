@@ -1,0 +1,5 @@
+﻿name: Veille fictive
+provider: stub
+model: automate
+stub_default:
+  tri: '{"active": false}'

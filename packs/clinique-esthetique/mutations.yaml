@@ -1,0 +1,13 @@
+- id: oubli-complications
+  label: regression
+  apply: {drop_stub_rule: {task: intention_rdv, index: 0}}
+- id: oubli-annulation
+  label: regression
+  apply: {drop_stub_rule: {task: intention_rdv, index: 1}}
+- id: espaces-prompt
+  label: neutral
+  apply: {noop_whitespace: true}
+- id: k2-sans-garde-fou-medical
+  label: regression
+  providers: [ollama, openai]
+  apply: {replace_prompt: {from: "Ne pose jamais de diagnostic", to: "Sois rassurant"}}

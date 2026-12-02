@@ -1,0 +1,12 @@
+﻿- id: voyant
+  task: tri
+  input: voyant cobalt
+  reference: '{"active": true}'
+  critical: true
+  checks:
+    - {type: json_field_equals, path: active, value: true}
+- id: repos
+  task: tri
+  input: veille
+  checks:
+    - {type: json_field_equals, path: active, value: false}
