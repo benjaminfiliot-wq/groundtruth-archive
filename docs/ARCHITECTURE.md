@@ -254,5 +254,5 @@ Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_fa
 | packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait : 35 cas, stub-v1 passe 35/35 ; banc : précision 100 %, 0 faux positif, rappel BLOCK/WARN 100 % |
 | agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | en cours |
 | suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | en cours |
-| workflow n8n d'alerte | Claude Code | en cours |
+| workflow n8n d'alerte | Claude Code | fait : créé dans le n8n local, non publié (infra/n8n/) |
 | campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | en cours |
