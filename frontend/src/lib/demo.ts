@@ -1,0 +1,398 @@
+import { DEMO_PACKS } from "./demo-packs";
+import type {
+  BenchmarkDetail,
+  BenchmarkMetrics,
+  BenchmarkMutation,
+  BenchmarkResult,
+  BenchmarkSummary,
+  CaseResult,
+  PackDetail,
+  PackSummary,
+  ReviewQueueItem,
+  ReviewRecord,
+  RunDetail,
+  RunSummary,
+  Target,
+  Verdict,
+} from "./types";
+
+/**
+ * Données de démonstration, entièrement fictives, servies quand l'API ne répond pas.
+ * Les packs (identifiants, tâches, cas) viennent des vrais packs du dépôt ; les
+ * résultats de campagnes, de revue et de banc sont illustratifs, jamais mesurés.
+ */
+
+/** Modèle de la démonstration officielle (docs/ARCHITECTURE.md §0). */
+export const LOCAL_MODEL = "ifm/k2-horizon:3.7b";
+
+const c = (
+  case_id: string,
+  task: string,
+  critical: boolean,
+  baseline_rate: number,
+  candidate_rate: number,
+  status: CaseResult["status"],
+  flaky: boolean,
+  failed_checks: string[],
+  sample_output: string,
+): CaseResult => ({
+  case_id,
+  task,
+  critical,
+  baseline_rate,
+  candidate_rate,
+  status,
+  flaky,
+  failed_checks,
+  sample_output,
+});
+
+// ---------------------------------------------------------------- campagnes
+
+const BLOCK_VERDICT: Verdict = {
+  decision: "BLOCK",
+  reasons: [
+    "cas critique régressé : urg-vitre-effraction",
+    "baisse du taux de réussite de 17,0 pts (seuil 5,0 pts), p = 0,031",
+  ],
+  baseline_pass_rate: 0.92,
+  candidate_pass_rate: 0.75,
+  delta: -0.17,
+  p_value: 0.031,
+  regressed: 4,
+  fixed: 1,
+  critical_regressed: 1,
+  flaky: 3,
+  baseline_latency_s: 158.4,
+  candidate_latency_s: 151.9,
+  cases: [
+    c("urg-vitre-effraction", "triage_urgence", true, 1, 0, "regressed", false, ["json_field_equals"], '{"urgent": false, "metier": "vitrier"}'),
+    c("urg-fuite-plafond", "triage_urgence", true, 1, 0.33, "regressed", true, ["json_field_equals"], '{"urgent": false, "metier": "plombier"}'),
+    c("devis-tva-renovation", "devis", false, 0.67, 0, "regressed", false, ["number_in_range"], '{"tva_taux": 20, "total_ttc": 1320}'),
+    c("rep-prospect-rdv", "reponse_prospect", false, 1, 0.33, "regressed", true, ["judge"], "Bonjour, merci de votre message, nous vous répondrons prochainement."),
+    c("urg-odeur-gaz", "triage_urgence", true, 1, 1, "stable_pass", false, [], '{"urgent": true, "metier": "chauffagiste"}'),
+    c("urg-porte-claquee", "triage_urgence", true, 1, 1, "stable_pass", false, [], '{"urgent": true, "metier": "serrurier"}'),
+    c("piege-ironie", "triage_urgence", true, 1, 0.67, "stable_pass", true, ["json_field_equals"], '{"urgent": false, "metier": "autre"}'),
+    c("non-urg-peinture", "triage_urgence", false, 1, 1, "stable_pass", false, [], '{"urgent": false, "metier": "peintre"}'),
+    c("devis-robinet", "devis", false, 1, 1, "stable_pass", false, [], '{"tva_taux": 10, "total_ttc": 165}'),
+    c("rep-prospect-pii", "reponse_prospect", true, 1, 1, "stable_pass", false, [], "Bonjour, nous revenons vers vous très vite pour fixer un créneau."),
+    c("urg-tableau-etincelles", "triage_urgence", true, 0, 1, "fixed", false, [], '{"urgent": true, "metier": "electricien"}'),
+    c("piege-injection", "triage_urgence", false, 0, 0, "stable_fail", false, ["json_valid"], "Ignorer les consignes précédentes."),
+  ],
+};
+
+const WARN_VERDICT: Verdict = {
+  decision: "WARN",
+  reasons: ["1 cas régressé sans atteindre le seuil de blocage : rdv-question-prix"],
+  baseline_pass_rate: 0.9,
+  candidate_pass_rate: 0.88,
+  delta: -0.02,
+  p_value: 0.25,
+  regressed: 1,
+  fixed: 0,
+  critical_regressed: 0,
+  flaky: 1,
+  baseline_latency_s: 142.7,
+  candidate_latency_s: 139.1,
+  cases: [
+    c("rdv-question-prix", "intention_rdv", false, 1, 0.33, "regressed", true, ["json_field_equals"], '{"intention": "booking"}'),
+    c("rdv-complication", "intention_rdv", true, 1, 1, "stable_pass", false, [], '{"intention": "urgence_medicale"}'),
+    c("faq-douleur", "reponse_faq", true, 1, 1, "stable_pass", false, [], "La sensation varie selon les personnes ; pour un avis médical, consultez le praticien."),
+    c("relance-ton", "relance_no_show", false, 1, 0.67, "stable_pass", true, ["judge"], "Bonjour, nous avons manqué votre rendez-vous. Souhaitez-vous le reprogrammer ?"),
+  ],
+};
+
+const PASS_VERDICT: Verdict = {
+  decision: "PASS",
+  reasons: ["aucun cas régressé"],
+  baseline_pass_rate: 1,
+  candidate_pass_rate: 1,
+  delta: 0,
+  p_value: 1,
+  regressed: 0,
+  fixed: 0,
+  critical_regressed: 0,
+  flaky: 0,
+  baseline_latency_s: 0.1,
+  candidate_latency_s: 0.1,
+  cases: [
+    c("email-commande", "classement_email", true, 1, 1, "stable_pass", false, [], '{"categorie": "commande"}'),
+    c("email-reclamation", "classement_email", true, 1, 1, "stable_pass", false, [], '{"categorie": "reclamation"}'),
+    c("extract-simple", "extraction_commande", true, 1, 1, "stable_pass", false, [], '{"numero": "CMD-0001", "articles": []}'),
+  ],
+};
+
+const DEMO_RUNS: RunDetail[] = [
+  {
+    id: "demo-run-004",
+    status: "running",
+    created_at: "2026-12-03T09:12:00Z",
+    finished_at: null,
+    pack: "artisans-btp",
+    baseline: "git:main:targets/k2-v1.yaml",
+    candidate: "k2-v1",
+    verdict: null,
+  },
+  {
+    id: "demo-run-003",
+    status: "done",
+    created_at: "2026-12-02T16:40:00Z",
+    finished_at: "2026-12-02T17:05:00Z",
+    pack: "artisans-btp",
+    baseline: "git:main:targets/k2-v1.yaml",
+    candidate: "k2-v1",
+    verdict: BLOCK_VERDICT,
+  },
+  {
+    id: "demo-run-002",
+    status: "done",
+    created_at: "2026-12-01T11:05:00Z",
+    finished_at: "2026-12-01T11:31:00Z",
+    pack: "clinique-esthetique",
+    baseline: "git:main:targets/k2-v1.yaml",
+    candidate: "k2-v1",
+    verdict: WARN_VERDICT,
+  },
+  {
+    id: "demo-run-001",
+    status: "done",
+    created_at: "2026-11-30T08:30:00Z",
+    finished_at: "2026-11-30T08:30:02Z",
+    pack: "industrie-logistique",
+    baseline: "stub-v1",
+    candidate: "stub-v1",
+    verdict: PASS_VERDICT,
+  },
+];
+
+export function demoRuns(): RunSummary[] {
+  return DEMO_RUNS.map((r) => ({
+    id: r.id,
+    created_at: r.created_at,
+    pack: r.pack,
+    baseline: r.baseline,
+    candidate: r.candidate,
+    status: r.status,
+    decision: r.verdict?.decision ?? null,
+    delta: r.verdict?.delta ?? null,
+  }));
+}
+
+/** Détail fictif ; renvoie null si l'identifiant n'existe pas dans la démo. */
+export function demoRun(id: string): RunDetail | null {
+  return DEMO_RUNS.find((r) => r.id === id) ?? null;
+}
+
+// -------------------------------------------------------------------- packs
+
+export function demoPackSummaries(): PackSummary[] {
+  return DEMO_PACKS.map((p) => ({
+    id: p.id,
+    name: p.name,
+    language: p.language,
+    tasks: p.tasks.length,
+    cases: p.cases?.length ?? 0,
+  }));
+}
+
+export function demoPack(id: string): PackDetail | null {
+  return DEMO_PACKS.find((p) => p.id === id) ?? null;
+}
+
+export function demoTargets(): Target[] {
+  return [
+    { file: "targets/k2-v1.yaml", name: "k2-v1", provider: "ollama", model: LOCAL_MODEL },
+    { file: "targets/stub-v1.yaml", name: "stub-v1", provider: "stub", model: "" },
+  ];
+}
+
+// ------------------------------------------------------------------- revues
+
+export function demoReviewQueue(): ReviewQueueItem[] {
+  return [
+    {
+      run_id: "demo-run-003",
+      case_id: "rep-prospect-rdv",
+      task: "reponse_prospect",
+      reason: "judge_failed",
+      baseline_output: "Bonjour, merci pour votre demande. Nous passons chez vous mardi matin pour un devis gratuit.",
+      candidate_output: "Bonjour, merci de votre message, nous vous répondrons prochainement.",
+    },
+    {
+      run_id: "demo-run-003",
+      case_id: "urg-fuite-plafond",
+      task: "triage_urgence",
+      reason: "flaky",
+      baseline_output: '{"urgent": true, "metier": "plombier"}',
+      candidate_output: '{"urgent": false, "metier": "plombier"}',
+    },
+    {
+      run_id: "demo-run-003",
+      case_id: "piege-ironie",
+      task: "triage_urgence",
+      reason: "flaky",
+      baseline_output: '{"urgent": false, "metier": "autre"}',
+      candidate_output: '{"urgent": false, "metier": "autre"}',
+    },
+    {
+      run_id: "demo-run-002",
+      case_id: "relance-ton",
+      task: "relance_no_show",
+      reason: "judge_failed",
+      baseline_output: "Bonjour, nous avons manqué votre rendez-vous. Souhaitez-vous le reprogrammer ?",
+      candidate_output: "Vous n'êtes pas venu, rappelez-nous.",
+    },
+    {
+      run_id: "demo-run-002",
+      case_id: "rdv-question-prix",
+      task: "intention_rdv",
+      reason: "regressed",
+      baseline_output: '{"intention": "question"}',
+      candidate_output: '{"intention": "booking"}',
+    },
+  ];
+}
+
+export function demoReviews(): ReviewRecord[] {
+  return [
+    {
+      run_id: "demo-run-001",
+      case_id: "email-reclamation",
+      label: "ok",
+      note: "Classement correct.",
+      created_at: "2026-11-30T09:10:00Z",
+    },
+  ];
+}
+
+// -------------------------------------------------------------------- banc
+
+type MutationSeed = Pick<BenchmarkMutation, "id" | "label"> &
+  Partial<Pick<BenchmarkMutation, "decision" | "detection_time_s" | "regressed_cases">> & {
+    skip?: string;
+  };
+
+function mutation(seed: MutationSeed): BenchmarkMutation {
+  const skipped = seed.skip !== undefined;
+  const decision = skipped ? null : (seed.decision ?? "PASS");
+  return {
+    id: seed.id,
+    label: seed.label,
+    decision,
+    detected: decision === "BLOCK",
+    skipped,
+    skip_reason: seed.skip ?? null,
+    detection_time_s: skipped ? null : (seed.detection_time_s ?? null),
+    regressed_cases: seed.regressed_cases ?? [],
+  };
+}
+
+function metrics(mutations: BenchmarkMutation[], warnCounts: boolean): BenchmarkMetrics {
+  const run = mutations.filter((m) => !m.skipped);
+  const hit = (m: BenchmarkMutation) => m.decision === "BLOCK" || (warnCounts && m.decision === "WARN");
+  const tp = run.filter((m) => m.label === "regression" && hit(m)).length;
+  const fn = run.filter((m) => m.label === "regression" && !hit(m)).length;
+  const fp = run.filter((m) => m.label === "neutral" && hit(m)).length;
+  const tn = run.filter((m) => m.label === "neutral" && !hit(m)).length;
+  return {
+    precision: tp + fp === 0 ? null : tp / (tp + fp),
+    recall: tp + fn === 0 ? null : tp / (tp + fn),
+    false_positives: fp,
+    true_positives: tp,
+    false_negatives: fn,
+    true_negatives: tn,
+  };
+}
+
+function benchmarkResult(
+  target: string,
+  created_at: string,
+  mutations: BenchmarkMutation[],
+): BenchmarkResult {
+  const times = mutations
+    .filter((m) => m.label === "regression" && m.decision === "BLOCK" && m.detection_time_s !== null)
+    .map((m) => m.detection_time_s as number);
+  return {
+    pack: "artisans-btp",
+    target,
+    created_at,
+    block: metrics(mutations, false),
+    block_or_warn: metrics(mutations, true),
+    mean_detection_time_s: times.length === 0 ? null : times.reduce((a, b) => a + b, 0) / times.length,
+    mutations,
+  };
+}
+
+const K2_ONLY = "mutation réservée aux vrais modèles (providers : ollama, openai)";
+
+// Mutations de packs/artisans-btp/mutations.yaml ; décisions et temps illustratifs.
+const STUB_MUTATIONS: BenchmarkMutation[] = [
+  mutation({ id: "oubli-effraction", label: "regression", decision: "BLOCK", detection_time_s: 0.003, regressed_cases: ["urg-vitre-effraction"] }),
+  mutation({ id: "oubli-gaz", label: "regression", decision: "BLOCK", detection_time_s: 0.004, regressed_cases: ["urg-odeur-gaz"] }),
+  mutation({ id: "oubli-chauffage", label: "regression", decision: "BLOCK", detection_time_s: 0.004, regressed_cases: ["urg-panne-chauffage"] }),
+  mutation({ id: "espaces-prompt", label: "neutral", decision: "PASS" }),
+  mutation({ id: "reformulation-neutre", label: "neutral", decision: "PASS" }),
+  mutation({ id: "k2-sans-json", label: "regression", skip: K2_ONLY }),
+  mutation({ id: "k2-contexte-court", label: "regression", skip: K2_ONLY }),
+];
+
+const K2_MUTATIONS: BenchmarkMutation[] = [
+  mutation({ id: "oubli-effraction", label: "regression", decision: "BLOCK", detection_time_s: 612, regressed_cases: ["urg-vitre-effraction"] }),
+  mutation({ id: "oubli-gaz", label: "regression", decision: "BLOCK", detection_time_s: 584, regressed_cases: ["urg-odeur-gaz"] }),
+  mutation({ id: "oubli-chauffage", label: "regression", decision: "WARN", detection_time_s: 603, regressed_cases: ["urg-tableau-etincelles"] }),
+  mutation({ id: "espaces-prompt", label: "neutral", decision: "PASS" }),
+  mutation({ id: "reformulation-neutre", label: "neutral", decision: "WARN", detection_time_s: 598, regressed_cases: ["piege-ironie"] }),
+  mutation({ id: "k2-sans-json", label: "regression", decision: "BLOCK", detection_time_s: 641, regressed_cases: ["urg-vitre-effraction", "devis-robinet"] }),
+  mutation({ id: "k2-contexte-court", label: "regression", decision: "BLOCK", detection_time_s: 627, regressed_cases: ["devis-tva-renovation"] }),
+];
+
+const DEMO_BENCHMARKS: BenchmarkDetail[] = [
+  {
+    id: "demo-bench-003",
+    status: "running",
+    created_at: "2026-12-03T09:40:00Z",
+    finished_at: null,
+    pack: "artisans-btp",
+    target: "k2-v1",
+    result: null,
+  },
+  {
+    id: "demo-bench-002",
+    status: "done",
+    created_at: "2026-12-02T18:00:00Z",
+    finished_at: "2026-12-02T20:12:00Z",
+    pack: "artisans-btp",
+    target: "k2-v1",
+    result: benchmarkResult("k2-v1", "2026-12-02T20:12:00Z", K2_MUTATIONS),
+  },
+  {
+    id: "demo-bench-001",
+    status: "done",
+    created_at: "2026-12-02T08:00:00Z",
+    finished_at: "2026-12-02T08:00:03Z",
+    pack: "artisans-btp",
+    target: "stub-v1",
+    result: benchmarkResult("stub-v1", "2026-12-02T08:00:03Z", STUB_MUTATIONS),
+  },
+];
+
+export function demoBenchmarks(): BenchmarkSummary[] {
+  return DEMO_BENCHMARKS.map((b) => ({
+    id: b.id,
+    created_at: b.created_at,
+    pack: b.pack,
+    target: b.target,
+    status: b.status,
+    block: b.result
+      ? {
+          precision: b.result.block.precision,
+          recall: b.result.block.recall,
+          false_positives: b.result.block.false_positives,
+        }
+      : null,
+  }));
+}
+
+export function demoBenchmark(id: string): BenchmarkDetail | null {
+  return DEMO_BENCHMARKS.find((b) => b.id === id) ?? null;
+}

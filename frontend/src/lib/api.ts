@@ -1,0 +1,103 @@
+import type {
+  BenchmarkDetail,
+  BenchmarkRequest,
+  BenchmarkSummary,
+  Health,
+  PackDetail,
+  PackSummary,
+  ReviewInput,
+  ReviewQueueItem,
+  ReviewRecord,
+  RunCreated,
+  RunDetail,
+  RunRequest,
+  RunSummary,
+  Target,
+} from "./types";
+
+export const DEFAULT_API_URL = "http://127.0.0.1:8100";
+export const REQUEST_TIMEOUT_MS = 4000;
+
+export function apiBaseUrl(): string {
+  const url = process.env.NEXT_PUBLIC_GROUNDTRUTH_API;
+  return (url && url.trim() !== "" ? url.trim() : DEFAULT_API_URL).replace(/\/+$/, "");
+}
+
+/** Erreur d'appel à l'API : `status` vaut 0 quand l'API ne répond pas du tout. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const url = `${apiBaseUrl()}${path}`;
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      headers: { Accept: "application/json", ...init?.headers },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "erreur réseau";
+    throw new ApiError(`API injoignable (${url}) : ${reason}`, 0);
+  }
+  if (!response.ok) {
+    throw new ApiError(`${init?.method ?? "GET"} ${path} : HTTP ${response.status}`, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+const seg = encodeURIComponent;
+
+export const api = {
+  health: () => request<Health>("/health"),
+  packs: () => request<PackSummary[]>("/packs"),
+  pack: (id: string) => request<PackDetail>(`/packs/${seg(id)}`),
+  targets: () => request<Target[]>("/targets"),
+  runs: () => request<RunSummary[]>("/runs"),
+  run: (id: string) => request<RunDetail>(`/runs/${seg(id)}`),
+  createRun: (body: RunRequest) =>
+    request<RunCreated>("/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  reportUrl: (id: string) => `${apiBaseUrl()}/runs/${seg(id)}/report.md`,
+  postReview: (review: ReviewInput) =>
+    request<unknown>("/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(review),
+    }),
+  reviewQueue: () => request<ReviewQueueItem[]>("/reviews/queue"),
+  reviews: () => request<ReviewRecord[]>("/reviews"),
+  benchmarks: () => request<BenchmarkSummary[]>("/benchmarks"),
+  benchmark: (id: string) => request<BenchmarkDetail>(`/benchmarks/${seg(id)}`),
+  createBenchmark: (body: BenchmarkRequest) =>
+    request<RunCreated>("/benchmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+};
+
+export interface Loaded<T> {
+  data: T;
+  /** true si l'API n'a pas répondu et que `data` vient des données fictives. */
+  demo: boolean;
+}
+
+/** Appelle l'API ; en cas d'échec renvoie le repli fictif (jamais d'exception). */
+export async function loadOrDemo<T>(call: () => Promise<T>, fallback: () => T): Promise<Loaded<T>> {
+  try {
+    return { data: await call(), demo: false };
+  } catch {
+    return { data: fallback(), demo: true };
+  }
+}
