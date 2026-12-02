@@ -22,3 +22,13 @@ output "network_name" {
   description = "Nom du réseau Docker créé."
   value       = docker_network.groundtruth.name
 }
+
+output "grafana_url" {
+  description = "URL locale de Grafana (tableau Groundtruth - K2 local), vide si le suivi est désactivé."
+  value       = var.observability_enabled ? "http://127.0.0.1:${var.grafana_port}" : ""
+}
+
+output "prometheus_url" {
+  description = "URL locale de Prometheus, vide si le suivi est désactivé."
+  value       = var.observability_enabled ? "http://127.0.0.1:${var.prometheus_port}" : ""
+}
