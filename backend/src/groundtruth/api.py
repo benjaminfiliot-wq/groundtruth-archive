@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from . import providers
+from . import providers, telemetry
 from .benchmark import benchmark
 from .engine import alert, compare_targets
 from .models import load_pack, load_target
@@ -141,7 +141,10 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
         try:
             with connect() as connection:
                 connection.execute("UPDATE runs SET status = 'running' WHERE id = ?", (run_id,))
-            verdict = compare_targets(pack, baseline, candidate, repeats=request.repeats)
+            verdict = telemetry.observe_campaign(
+                pack.id, candidate.name, compare_targets, pack, baseline, candidate,
+                repeats=request.repeats,
+            )
             with connect() as connection:
                 connection.execute(
                     """UPDATE runs SET status = 'done', finished_at = ?, decision = ?,
@@ -161,6 +164,10 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
     @app.get("/health")
     def health():
         return {"status": "ok", "ollama": providers.ollama_available()}
+
+    @app.get("/metrics")
+    def metrics():
+        return telemetry.metrics_response()
 
     @app.get("/packs")
     def list_packs():

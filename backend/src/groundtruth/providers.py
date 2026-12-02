@@ -2,6 +2,7 @@
 
 import httpx
 
+from . import telemetry
 from .models import Target
 
 
@@ -23,14 +24,13 @@ def generate(target: Target, task: str, source: str) -> str:
     if not base_url:
         raise ValueError("Configurer base_url ou OPENAI_BASE_URL pour le fournisseur openai")
     key = os.getenv("OPENAI_API_KEY")
-    response = httpx.post(
+    data = telemetry.traced_call(target.model, lambda: httpx.post(
         f"{base_url.rstrip('/')}/chat/completions",
         json={**target.options, "model": target.model, "messages": messages},
         headers={"Authorization": f"Bearer {key}"} if key else {},
         timeout=300,
-    )
-    response.raise_for_status()
-    return response.json()["choices"][0]["message"]["content"]
+    ), system="openai")
+    return data["choices"][0]["message"]["content"]
 
 
 def ollama_url() -> str:
@@ -46,20 +46,17 @@ def ollama_available() -> bool:
 
 
 def ollama_chat(model, messages, options=None, base_url=None) -> str:
-    response = httpx.post(
+    data = telemetry.traced_call(model, lambda: httpx.post(
         f"{(base_url or ollama_url()).rstrip('/')}/api/chat",
         json={
             "model": model, "messages": messages, "stream": False, "options": options or {},
         },
         timeout=300,
-    )
-    response.raise_for_status()
-    return response.json()["message"]["content"]
+    ))
+    return data["message"]["content"]
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    response = httpx.post(
+    return telemetry.traced_call("bge-m3", lambda: httpx.post(
         f"{ollama_url()}/api/embed", json={"model": "bge-m3", "input": texts}, timeout=60,
-    )
-    response.raise_for_status()
-    return response.json()["embeddings"]
+    ), operation="embeddings")["embeddings"]
