@@ -1,0 +1,106 @@
+x-groundtruth-network: &network
+  networks: [groundtruth]
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/backend.Dockerfile
+    image: groundtruth-api:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GROUNDTRUTH_DB: ${GROUNDTRUTH_DB:-/data/groundtruth.db}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      GROUNDTRUTH_WEBHOOKS: ${GROUNDTRUTH_WEBHOOKS:-http://webhook:8910/webhook}
+    ports:
+      - "127.0.0.1:8100:8000"
+    volumes:
+      - api-data:/data
+      - ../packs:/app/packs:ro
+      - ../targets:/app/targets:ro
+    # Ollama installé sur la machine (Windows/macOS) : OLLAMA_BASE_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [groundtruth]
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+    image: groundtruth-frontend:local
+    environment:
+      NEXT_PUBLIC_GROUNDTRUTH_API: ${NEXT_PUBLIC_GROUNDTRUTH_API:-http://127.0.0.1:8100}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    networks: [groundtruth]
+
+  # Même conteneur logique "ollama" (nom DNS stable pour api), mais deux
+  # définitions : une pour CPU, une pour GPU, sélectionnées par profil.
+  # Un seul profil doit être actif à la fois (COMPOSE_PROFILES=cpu|gpu|rocm),
+  # ou aucun si Ollama tourne déjà sur la machine (voir OLLAMA_BASE_URL).
+  ollama-cpu:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.19}
+    container_name: ollama
+    profiles: [cpu]
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    networks: [groundtruth]
+
+  ollama-gpu:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.19}
+    container_name: ollama
+    profiles: [gpu]
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    networks: [groundtruth]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Cartes AMD (Radeon AI PRO R9700, etc.) sous Linux : ROCm.
+  ollama-rocm:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.19}-rocm
+    container_name: ollama
+    profiles: [rocm]
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add: [video]
+    networks: [groundtruth]
+
+  # Récepteur de webhook minimal pour tester les alertes (POST /webhook),
+  # équivalent jetable à n8n en local. Journalise en mémoire/fichier.
+  webhook:
+    build:
+      context: ./docker/webhook
+    image: groundtruth-webhook-test:local
+    ports:
+      - "127.0.0.1:8910:8910"
+    volumes:
+      - webhook-data:/data
+    networks: [groundtruth]
+
+networks:
+  groundtruth:
+    name: groundtruth
+
+volumes:
+  api-data:
+  ollama-data:
+  webhook-data:

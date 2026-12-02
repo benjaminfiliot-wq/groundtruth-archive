@@ -3,7 +3,7 @@
 name: k2-v1
 provider: ollama
 model: ifm/k2-horizon:3.7b
-base_url: http://localhost:11434
+# base_url absent : OLLAMA_BASE_URL (défaut http://localhost:11434) ; en conteneur http://ollama:11434
 system_prompt: |
   Tu tries les demandes entrantes d'une entreprise et tu aides son équipe.
   Réponds uniquement en JSON quand la tâche demande du JSON, sans texte autour.

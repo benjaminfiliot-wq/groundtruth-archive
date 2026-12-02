@@ -220,6 +220,6 @@ Concepteur de tests (génère des cas à partir du pack et de journaux anonymis�
 | Contrat (ce fichier), README, AGENTS | Claude Code (orchestrateur) | fait |
 | backend : moteur, CLI, API, tests | Codex via Orca | fait (§ 2 à 6) ; 34 tests pytest sous Python 3.12, dont la persistance SQLite et les trois packs sans Ollama (35/35 cas, 7/7 régressions compatibles détectées, aucun faux positif) |
 | frontend : tableau de bord | T3 Code | à faire |
-| infra : compose, Terraform, CI | Hermes via Orca | à faire |
-| packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait (branche packs-niches) : 35 cas, stub-v1 passe 35/35, chaque mutation « regression » casse au moins un cas (simulation) |
+| infra : compose, Terraform, CI | Hermes via Orca | fait (docker-compose api/frontend/ollama cpu+gpu/webhook, Terraform local + module oci optionnel, CI + porte de régression ; paires de la porte limitées aux cibles stub) |
+| packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait : 35 cas, stub-v1 passe 35/35 ; banc : précision 100 %, 0 faux positif, rappel BLOCK/WARN 100 % |
 | agents LangGraph | phase 2 | à faire |

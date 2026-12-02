@@ -1,0 +1,11 @@
+# Copier en terraform.tfvars (ignoré par git) pour personnaliser le déploiement local.
+# Valeurs de démonstration uniquement.
+
+api_port      = 8100
+frontend_port = 3000
+webhook_port  = 8910
+ollama_port   = 11434
+ollama_gpu    = false
+
+groundtruth_db                = "/data/groundtruth.db"
+ollama_image_tag              = "0.40.19"

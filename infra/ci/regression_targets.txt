@@ -1,0 +1,9 @@
+# Paires pack/cible testées par la porte de régression (.github/workflows/regression-gate.yml).
+# Format : <dossier_du_pack> <fichier_cible>, une paire par ligne, commentaires avec #.
+#
+# La CI GitHub n'a ni GPU ni Ollama : seules les cibles du fournisseur stub y sont comparées.
+# Les cibles K2 Horizon (targets/k2-*.yaml) sont comparées en local, sur la machine
+# (groundtruth compare ... ou bouton du tableau de bord).
+packs/artisans-btp targets/stub-v1.yaml
+packs/clinique-esthetique targets/stub-v1.yaml
+packs/industrie-logistique targets/stub-v1.yaml

@@ -1,0 +1,17 @@
+# Copier en terraform.tfvars (ignoré par git). Toutes les valeurs ci-dessous
+# sont fictives — ne jamais committer de vrais OCID, clés ou empreintes.
+# Rappel (AGENTS.md / docs/ARCHITECTURE.md §8) : ce module ne doit être
+# appliqué qu'après accord explicite, jamais depuis la CI.
+
+tenancy_ocid      = "ocid1.tenancy.oc1..exempleFictifAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+user_ocid         = "ocid1.user.oc1..exempleFictifAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+fingerprint       = "aa:bb:cc:dd:00:11:22:33:44:55:66:77:88:99:aa:bb"
+private_key_path  = "~/.oci/groundtruth_demo_api_key.pem"
+region            = "eu-paris-1"
+compartment_ocid  = "ocid1.compartment.oc1..exempleFictifAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+instance_display_name = "groundtruth-demo"
+instance_shape         = "VM.Standard.E2.1.Micro"
+
+ssh_public_key    = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexempleFictifDeClePubliqueXXXXXXXXXXXXXXXX demo@groundtruth"
+ssh_allowed_cidr  = "0.0.0.0/0"
