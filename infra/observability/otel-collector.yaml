@@ -1,0 +1,26 @@
+# Collecteur OpenTelemetry de Groundtruth (docs/ARCHITECTURE.md § 12).
+# Reçoit les traces OTLP de l'API (un span par appel de modèle) et les journalise.
+# Pour les envoyer aussi vers Langfuse, ajouter un exporteur `otlphttp/langfuse`
+# (endpoint et en-tête d'autorisation lus dans l'environnement, jamais dans ce fichier)
+# et le lister dans `service.pipelines.traces.exporters`.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]
