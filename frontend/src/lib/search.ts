@@ -33,10 +33,12 @@ function firstString(source: Record<string, unknown>, keys: string[]): string | 
 
 /**
  * Le contrat fixe la route mais pas encore la forme de la réponse : on accepte une
- * liste ou `{results: [...]}`, avec `id|key|case_id`, `score`, `text|content|input`
+ * liste ou `{results: [...]}`, avec `id|key|case_id`, `rerank_score|rrf_score|score`, `text|content|input`
  * (au premier niveau ou dans `payload`). Les autres champs sont gardés en détail.
  * Une réponse d'une autre forme lève une erreur plutôt que d'afficher « aucun résultat ».
  */
+const SCORE_KEYS = ["rerank_score", "rrf_score", "score"] as const;
+
 export function normalizeSearchResults(body: unknown): SearchHit[] {
   const list = Array.isArray(body) ? body : isRecord(body) ? body.results : undefined;
   if (!Array.isArray(list)) throw new Error("Réponse de GET /search non reconnue");
@@ -48,9 +50,11 @@ export function normalizeSearchResults(body: unknown): SearchHit[] {
     delete flat.payload;
     const id = firstString(flat, ID_KEYS);
     const text = firstString(flat, TEXT_KEYS);
-    const score = typeof flat.score === "number" ? flat.score : null;
+    // Contrat § 13.2 : la note du reranker K2 prime sur la fusion RRF ; `score` reste accepté.
+    const scoreKey = SCORE_KEYS.find((key) => typeof flat[key] === "number");
+    const score = scoreKey ? (flat[scoreKey] as number) : null;
     const details = Object.fromEntries(
-      Object.entries(flat).filter(([key, value]) => key !== "score" && value !== id && value !== text),
+      Object.entries(flat).filter(([key, value]) => key !== scoreKey && value !== id && value !== text),
     );
     return { id: id ?? `résultat ${index + 1}`, score, text: text ?? "", details };
   });

@@ -96,6 +96,15 @@ describe("recherche hybride", () => {
     expect(hits).toEqual([{ id: "k1", score: 1.25, text: "fuite sous l'évier", details: { pack: "artisans-btp" } }]);
   });
 
+  it("lit la forme réelle de GET /search : note K2, sinon RRF", () => {
+    const [reclasse, fusion] = normalizeSearchResults([
+      { id: "artisans-btp:urg-fuite-plafond", text: "L'eau coule du plafond", payload: { pack: "artisans-btp" }, rrf_score: 0.0328, rerank_score: 9 },
+      { id: "artisans-btp:devis-robinet", text: "Remplacement d'un mitigeur", payload: {}, rrf_score: 0.0161, rerank_score: null },
+    ]);
+    expect(reclasse).toMatchObject({ id: "artisans-btp:urg-fuite-plafond", score: 9, details: { pack: "artisans-btp", rrf_score: 0.0328 } });
+    expect(fusion).toMatchObject({ id: "artisans-btp:devis-robinet", score: 0.0161, text: "Remplacement d'un mitigeur" });
+  });
+
   it("tolère l'absence d'identifiant, de score ou de texte", () => {
     expect(normalizeSearchResults(["passage"])).toEqual([{ id: "résultat 1", score: null, text: "passage", details: {} }]);
     expect(normalizeSearchResults([{ extra: 1 }])).toEqual([{ id: "résultat 1", score: null, text: "", details: { extra: 1 } }]);

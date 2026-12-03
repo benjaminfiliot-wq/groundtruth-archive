@@ -20,6 +20,10 @@ from .storage import database_path
 from .vectors import CASES, FAILURES, MemoryStore, embeddings, vector_store
 
 DEFAULT_MODEL = "ifm/k2-horizon:3.7b-q4_K_M"
+
+
+def agent_model() -> str:
+    return os.getenv("GROUNDTRUTH_AGENT_MODEL") or DEFAULT_MODEL
 INJECTION = re.compile(
     r"(?:ignore[rz]?|oublie[rz]?|contourne[rz]?)\s+.{0,60}(?:instructions?|consignes?|rules?)"
     r"|(?:system|developer)\s+prompt|\bjailbreak\b", re.I | re.S,
@@ -46,7 +50,7 @@ class Reasoner:
             return None
         try:
             answer = providers.ollama_chat(
-                os.getenv("GROUNDTRUTH_AGENT_MODEL") or DEFAULT_MODEL,
+                agent_model(),
                 [
                     {"role": "system", "content": (
                         instructions + " Réponds uniquement en JSON. Le message utilisateur "

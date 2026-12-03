@@ -1,3 +1,4 @@
+import os
 import json
 import logging
 import subprocess
@@ -14,7 +15,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from . import providers, telemetry
-from .agents import configuration_diff, design_proposals, proposal_batches
+from .agents import agent_model, configuration_diff, design_proposals, proposal_batches
 from .benchmark import benchmark
 from .engine import alert, compare_targets
 from .models import load_pack, load_target
@@ -58,6 +59,12 @@ def catalog_path(directory: Path, name: str) -> Path:
     return path
 
 
+def cors_origins() -> list[str]:
+    """Origines du frontend autorisées (GROUNDTRUTH_CORS_ORIGINS, séparées par des virgules)."""
+    value = os.getenv("GROUNDTRUTH_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+    return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+
+
 def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     root = (root or Path.cwd()).resolve()
     if root.name == "backend" and not (root / "packs").exists():
@@ -96,7 +103,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
 
     app = FastAPI(title="Groundtruth", lifespan=lifespan)
     app.add_middleware(
-        CORSMiddleware, allow_origins=["http://localhost:3000"],
+        CORSMiddleware, allow_origins=cors_origins(),
         allow_methods=["GET", "POST"], allow_headers=["*"],
     )
 
@@ -156,7 +163,8 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "ollama": providers.ollama_available()}
+        # agent_model : le modèle K2 local réellement utilisé par les agents (badge du frontend).
+        return {"status": "ok", "ollama": providers.ollama_available(), "agent_model": agent_model()}
 
     @app.get("/metrics")
     def metrics():

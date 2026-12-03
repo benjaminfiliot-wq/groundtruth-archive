@@ -61,7 +61,9 @@ def test_api(tmp_path, monkeypatch):
         shutil.copyfile(FIXTURES / name, targets / name)
     db = tmp_path / "database.sqlite"
     with TestClient(create_app(tmp_path, db)) as client:
-        assert client.get("/health").json() == {"status": "ok", "ollama": False}
+        assert client.get("/health").json() == {
+            "status": "ok", "ollama": False, "agent_model": "ifm/k2-horizon:3.7b-q4_K_M",
+        }
         summary = client.get("/packs").json()[0]
         assert summary == {
             "id": "fictif", "name": "Atelier fictif", "language": "fr", "tasks": 1, "cases": 2,
@@ -205,3 +207,12 @@ def test_think_transmis_et_dans_la_cle_de_cache(monkeypatch):
     assert providers.helper_think() is False
     monkeypatch.setenv("GROUNDTRUTH_AGENT_THINK", "low")
     assert providers.helper_think() == "low"
+
+
+def test_origines_cors_reglables(monkeypatch):
+    from groundtruth.api import cors_origins
+
+    monkeypatch.delenv("GROUNDTRUTH_CORS_ORIGINS", raising=False)
+    assert cors_origins() == ["http://localhost:3000", "http://127.0.0.1:3000"]
+    monkeypatch.setenv("GROUNDTRUTH_CORS_ORIGINS", "https://groundtruth.localhost/, http://localhost:3199")
+    assert cors_origins() == ["https://groundtruth.localhost", "http://localhost:3199"]

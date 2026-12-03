@@ -31,7 +31,7 @@ export function ModelBadge() {
         className="ml-auto inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900"
       >
         <span aria-hidden="true" className="size-2 rounded-full bg-emerald-600" />
-        modèle local : <span className="font-mono">{LOCAL_MODEL}</span>
+        modèle local : <span className="font-mono">{health.agent_model ?? LOCAL_MODEL}</span>
       </span>
     );
   }

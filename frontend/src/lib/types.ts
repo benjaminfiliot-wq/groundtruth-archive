@@ -12,6 +12,8 @@ export type ReviewLabel = "ok" | "ko";
 export interface Health {
   status: string;
   ollama: boolean;
+  /** Modèle K2 des agents, si l'API le donne (sinon LOCAL_MODEL). */
+  agent_model?: string;
 }
 
 /** GET /packs */
