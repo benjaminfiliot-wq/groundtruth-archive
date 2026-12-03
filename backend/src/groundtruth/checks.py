@@ -106,7 +106,7 @@ def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
                         "rubric": check.rubric, "input": case.input,
                         "output": output, "reference": case.reference,
                     }, ensure_ascii=False)},
-                ])
+                ], {"num_predict": 512}, think=providers.helper_think())
                 score = parse_output(raw)["score"]
                 passed = (
                     type(score) in (int, float) and 1 <= score <= 5

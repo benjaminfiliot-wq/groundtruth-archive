@@ -38,9 +38,9 @@ def test_design_filters_semantic_duplicates(pack, tmp_path, monkeypatch):
         {"id": "proposition", "task": task, "input": "Scénario fictif inédit"},
     ]
 
-    def chat(model, messages, options):
+    def chat(model, messages, options, think=None):
         assert model == "modele-fictif"
-        assert options == {"num_ctx": 32768}
+        assert options == {"num_ctx": 32768, "num_predict": 2048} and think is False
         assert "Journal fictif" in messages[1]["content"]
         return json.dumps({"cases": items})
 
@@ -71,7 +71,7 @@ def test_analyst_clusters_and_cites_diff(monkeypatch):
     separate = [0.0, 1.0] + [0.0] * (DIMENSIONS - 2)
     monkeypatch.setattr(providers, "embed", lambda texts: [vector, vector, separate])
 
-    def chat(model, messages, options):
+    def chat(model, messages, options, think=None):
         data = json.loads(messages[1]["content"])
         if "clusters" in data:
             return '{"summary":"Deux groupes de régressions."}'

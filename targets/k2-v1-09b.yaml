@@ -6,6 +6,10 @@ name: k2-v1-09b
 provider: ollama
 model: ifm/k2-horizon:0.9b
 # base_url absent : OLLAMA_BASE_URL (défaut http://localhost:11434) ; en conteneur http://ollama:11434
+# Réflexion coupée (think: false) : même réponse JSON en ~16 tokens au lieu de ~250 à 4 700.
+# Sur cette machine sans GPU dédié, c'est la seule façon de faire tenir une campagne en quelques heures.
+# Comparer think: true contre think: false est une campagne Groundtruth comme une autre.
+think: false
 system_prompt: |
   Tu tries les demandes entrantes d'une entreprise et tu aides son équipe.
   Réponds uniquement en JSON quand la tâche demande du JSON, sans texte autour.

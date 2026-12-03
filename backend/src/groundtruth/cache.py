@@ -21,7 +21,7 @@ def cache_key(target, task, source, repeat):
         render_prompt(target, task, source),
         {key: value for key, value in target.options.items() if key != "seed"},
         source, repeat,
-    )
+    ) + ((target.think,) if target.think is not None else ())
     payload = json.dumps(parts, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

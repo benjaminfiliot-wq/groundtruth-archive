@@ -23,7 +23,7 @@ def generate(target: Target, task: str, source: str) -> str:
         {"role": "user", "content": render_prompt(target, task, source)},
     ]
     if target.provider == "ollama":
-        return ollama_chat(target.model, messages, target.options, target.base_url)
+        return ollama_chat(target.model, messages, target.options, target.base_url, think=target.think)
     base_url = target.base_url or os.getenv("OPENAI_BASE_URL")
     if not base_url:
         raise ValueError("Configurer base_url ou OPENAI_BASE_URL pour le fournisseur openai")
@@ -57,12 +57,23 @@ def ollama_available() -> bool:
         return False
 
 
-def ollama_chat(model, messages, options=None, base_url=None) -> str:
+def helper_think() -> bool | str:
+    """Mode réflexion de K2 quand il sert de juge ou d'agent (GROUNDTRUTH_AGENT_THINK, défaut false).
+
+    K2 réfléchit avant de répondre : sans plafond, un seul appel du garde-fou a produit
+    plus de 4 700 tokens (~15 min sur cette machine). Couper la réflexion donne la même
+    réponse JSON en quelques dizaines de tokens."""
+    value = os.getenv("GROUNDTRUTH_AGENT_THINK", "false").strip().lower()
+    return {"true": True, "false": False}.get(value, value)
+
+
+def ollama_chat(model, messages, options=None, base_url=None, think=None) -> str:
+    body = {"model": model, "messages": messages, "stream": False, "options": options or {}}
+    if think is not None:
+        body["think"] = think
     data = telemetry.traced_call(model, lambda: httpx.post(
         f"{(base_url or ollama_url()).rstrip('/')}/api/chat",
-        json={
-            "model": model, "messages": messages, "stream": False, "options": options or {},
-        },
+        json=body,
         timeout=model_timeout(),
     ))
     return data["message"]["content"]

@@ -178,3 +178,30 @@ def test_model_timeout_reglable(monkeypatch):
     assert providers.model_timeout() == 900
     monkeypatch.setenv("GROUNDTRUTH_MODEL_TIMEOUT", "120")
     assert providers.model_timeout() == 120
+
+
+def test_think_transmis_et_dans_la_cle_de_cache(monkeypatch):
+    from groundtruth import cache, providers
+    from groundtruth.models import Target
+
+    corps = []
+
+    class Reponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": "{}"}, "eval_count": 1, "eval_duration": 1}
+
+    monkeypatch.setattr(providers.httpx, "post", lambda url, json, timeout: corps.append(json) or Reponse())
+    monkeypatch.setattr(providers.telemetry, "traced_call", lambda model, call, **kw: call().json())
+    cible = Target(name="k", provider="ollama", model="m", think=False)
+    providers.generate(cible, "t", "x")
+    assert corps[-1]["think"] is False
+    providers.generate(cible.model_copy(update={"think": None}), "t", "x")
+    assert "think" not in corps[-1]
+    assert cache.cache_key(cible, "t", "x", 0) != cache.cache_key(cible.model_copy(update={"think": True}), "t", "x", 0)
+    monkeypatch.delenv("GROUNDTRUTH_AGENT_THINK", raising=False)
+    assert providers.helper_think() is False
+    monkeypatch.setenv("GROUNDTRUTH_AGENT_THINK", "low")
+    assert providers.helper_think() == "low"

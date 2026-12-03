@@ -53,7 +53,8 @@ class Reasoner:
                     )},
                     {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
                 ],
-                {"num_ctx": 32768},
+                {"num_ctx": 32768, "num_predict": 2048},
+                think=providers.helper_think(),
             ).strip()
         except (httpx.HTTPError, KeyError, TypeError, ValueError):
             self.enabled = False
@@ -106,7 +107,7 @@ def guardrail(pack, entries, *, phase, reasoner):
 
 
 def configuration_diff(baseline: Target, candidate: Target) -> list[str]:
-    fields = {"provider", "model", "options", "stub_rules", "stub_default"}
+    fields = {"provider", "model", "options", "think", "stub_rules", "stub_default"}
 
     def lines(target):
         config = yaml.safe_dump(

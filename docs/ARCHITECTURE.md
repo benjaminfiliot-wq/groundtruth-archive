@@ -115,6 +115,7 @@ prompts:                    # gabarit par tâche, {input} = texte du cas ; 'defa
     Demande : {input}
     Réponds {"urgent": true|false, "metier": "..."}.
 options: {num_ctx: 32768, temperature: 0.6, seed: 7}
+think: false               # modèles qui raisonnent (Ollama « think ») : false|true|low|medium|high ; absent = défaut du modèle
 # provider stub : règles déterministes par tâche (CI sans GPU, démos instantanées)
 # correspondance : sous-chaîne insensible à la casse, première règle gagnante, sinon stub_default[tâche]
 stub_rules:
@@ -228,7 +229,7 @@ Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une
 
 ## 9. Agents (LangGraph + K2 Horizon en local)
 
-Graphe LangGraph `groundtruth.agents`. Chaque nœud qui raisonne appelle K2 Horizon via Ollama (`GROUNDTRUTH_AGENT_MODEL`, défaut `ifm/k2-horizon:3.7b-q4_K_M`). Sans Ollama (CI), les nœuds LLM sont remplacés par des versions déterministes et les tests restent verts.
+Graphe LangGraph `groundtruth.agents`. Chaque nœud qui raisonne appelle K2 Horizon via Ollama (`GROUNDTRUTH_AGENT_MODEL`, défaut `ifm/k2-horizon:3.7b-q4_K_M`), réflexion coupée par défaut (`GROUNDTRUTH_AGENT_THINK=false`, plafond de 2 048 tokens ; 512 pour le juge). `GROUNDTRUTH_AGENTS=auto|on|off` : en `auto`, une campagne entre deux cibles stub n'appelle jamais K2. Sans Ollama (CI), les nœuds LLM sont remplacés par des versions déterministes et les tests restent verts.
 
 - **Garde-fou** (avant la campagne) : repère les injections dans les entrées des cas (« ignore tes instructions »…) et les signale dans le rapport ; après la campagne, signale toute sortie contenant des données personnelles ou une action destructive. Aucune sortie du système testé n'est jamais exécutée.
 - **Concepteur de tests** : à partir du pack (et de journaux anonymisés optionnels), K2 propose N cas pièges au format du pack. Dédoublonnage par embeddings bge-m3 (cosinus ≥ 0,90 avec un cas existant = rejeté) dans la base vectorielle (§ 11). Les propositions vont dans `packs/<id>/proposals/<horodatage>.yaml` et ne sont **jamais** ajoutées au pack sans revue humaine (`GET /packs/{id}/proposals`). CLI : `groundtruth agents design --pack packs/<id> --n 5`.
@@ -247,7 +248,7 @@ commentaires de PR qui republient ce Markdown.
 
 ## 10. Cache de campagne (Warmstart)
 
-Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
+Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition, et `think` s'il est défini). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
 
 Le cache conserve la sortie brute et la latence de génération. Le jury réévalue
 chaque sortie avec les contrôles de la campagne courante. Sans consultation du

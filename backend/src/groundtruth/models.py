@@ -158,6 +158,9 @@ class Target(BaseModel):
     system_prompt: str = ""
     prompts: dict[str, str] = Field(default_factory=dict)
     options: dict[str, Any] = Field(default_factory=dict)
+    # Mode réflexion des modèles qui raisonnent (Ollama « think ») : false, true, ou low|medium|high.
+    # Absent : comportement par défaut du modèle. Fait partie de la configuration testée.
+    think: bool | str | None = None
     stub_rules: dict[str, list[StubRule]] = Field(default_factory=dict)
     stub_default: dict[str, str] = Field(default_factory=dict)
 
