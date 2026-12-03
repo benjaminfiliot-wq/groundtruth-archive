@@ -1,4 +1,4 @@
-# Cible locale réelle : K2 Horizon 3.7B (IFM, Apache-2.0) via Ollama, sur la machine.
+# Hors démo : trop lent sur cette machine. Cible historique K2 Horizon 3.7B q8.
 # Le modèle raisonne toujours avant de répondre : prévoir un grand contexte (num_ctx).
 name: k2-v1
 provider: ollama

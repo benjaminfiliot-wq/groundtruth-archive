@@ -1,4 +1,4 @@
-﻿# Backend Groundtruth
+# Backend Groundtruth
 
 Depuis la racine du dépôt, avec Python 3.12 et uv.
 
@@ -38,7 +38,7 @@ uv run --project backend --python 3.12 --locked groundtruth benchmark --pack bac
 
 La comparaison d'exemple produit `BLOCK` et renvoie le code 1. Le benchmark renvoie les métriques `block` et `block_or_warn`. L'option `--include-warn` inclut les `WARN` dans le champ `detected` de chaque mutation. La mutation `drop_prompt_line` numérote les lignes à partir de 1 et s'applique au prompt système et aux gabarits de tâche.
 
-Les contrôles sémantiques utilisent `bge-m3`. Pour activer le juge dans la CLI, ajoutez `--judge ifm/k2-horizon:3.7b`. Une répétition dont tous les contrôles sont sautés réussit par absence d'échec. Le détail de chaque contrôle sauté contient `passed: null`.
+Les contrôles sémantiques utilisent `bge-m3`. Pour activer le juge dans la CLI, ajoutez `--judge ifm/k2-horizon:0.9b`. Une répétition dont tous les contrôles sont sautés réussit par absence d'échec. Le détail de chaque contrôle sauté contient `passed: null`.
 
 Les paramètres de service sont définis dans l'environnement du processus. Le fichier `.env.example` liste les variables disponibles.
 
@@ -59,7 +59,7 @@ avec un répertoire `packs/` accessible en écriture pour utiliser le POST.
 
 Les générations hors stub alimentent le cache Warmstart. `--no-cache` force le
 recalcul et laisse le cache intact. Le test d'intégration utilise
-`GROUNDTRUTH_AGENT_MODEL` (par défaut `ifm/k2-horizon:3.7b-q4_K_M`) et `bge-m3`
+`GROUNDTRUTH_AGENT_MODEL` (par défaut `ifm/k2-horizon:0.9b`) et `bge-m3`
 via Ollama. Définissez `GROUNDTRUTH_QDRANT_URL` pour utiliser Qdrant à la place
 de l'index en mémoire.
 
@@ -73,7 +73,7 @@ autre instance Ollama. La télémétrie de la bibliothèque Ragas est désactiv�
 
 ```powershell
 uv sync --project backend --python 3.12 --locked --extra ragas
-uv run --project backend --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1.yaml --judge ifm/k2-horizon:3.7b --repeats 1 --workers 1
+uv run --project backend --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1-09b.yaml --judge ifm/k2-horizon:0.9b --repeats 1 --workers 1
 ```
 
 Les contrôles sont sautés (`passed: null`) avec une cible stub, sans modèle de

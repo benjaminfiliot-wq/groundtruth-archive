@@ -9,6 +9,19 @@ from groundtruth.checks import evaluate
 from groundtruth.models import Check, Target
 
 
+def test_default_roles_use_09b_budgets():
+    budgets = {
+        "target": (8192, 512, 120), "guardrail": (8192, 512, 60),
+        "judge": (8192, 128, 45), "analyst": (16384, 768, 120),
+        "designer": (16384, 1024, 120), "reranker": (8192, 256, 60),
+        "ragas": (16384, 512, 90),
+    }
+    for role, expected in budgets.items():
+        profile = k2.resolve_profile(role)
+        assert profile.model == "ifm/k2-horizon:0.9b"
+        assert (profile.options["num_ctx"], profile.options["num_predict"], profile.timeout_s) == expected
+
+
 def test_roles_and_overrides(monkeypatch):
     q4, tiny, q8 = (k2.K2_VARIANTS[key].model for key in ("q4", "0.9b", "q8"))
     monkeypatch.setenv("GROUNDTRUTH_AGENT_MODEL", q8)

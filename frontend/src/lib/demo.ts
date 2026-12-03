@@ -26,7 +26,7 @@ import type {
  */
 
 /** Modèle de la démonstration officielle (docs/ARCHITECTURE.md §0). */
-export const LOCAL_MODEL = "ifm/k2-horizon:3.7b";
+export const LOCAL_MODEL = "ifm/k2-horizon:0.9b";
 
 const c = (
   case_id: string,
@@ -165,8 +165,8 @@ const DEMO_RUNS: RunDetail[] = [
     created_at: "2026-12-03T09:12:00Z",
     finished_at: null,
     pack: "artisans-btp",
-    baseline: "git:main:targets/k2-v1.yaml",
-    candidate: "k2-v1",
+    baseline: "targets/k2-v1-09b.yaml",
+    candidate: "targets/k2-v2-09b.yaml",
     verdict: null,
   },
   {
@@ -176,8 +176,8 @@ const DEMO_RUNS: RunDetail[] = [
     created_at: "2026-12-02T16:40:00Z",
     finished_at: "2026-12-02T17:05:00Z",
     pack: "artisans-btp",
-    baseline: "git:main:targets/k2-v1.yaml",
-    candidate: "k2-v1",
+    baseline: "targets/k2-v1-09b.yaml",
+    candidate: "targets/k2-v2-09b.yaml",
     verdict: BLOCK_VERDICT,
   },
   {
@@ -187,8 +187,8 @@ const DEMO_RUNS: RunDetail[] = [
     created_at: "2026-12-01T11:05:00Z",
     finished_at: "2026-12-01T11:31:00Z",
     pack: "clinique-esthetique",
-    baseline: "git:main:targets/k2-v1.yaml",
-    candidate: "k2-v1",
+    baseline: "targets/k2-v1-09b.yaml",
+    candidate: "targets/k2-v2-09b.yaml",
     verdict: WARN_VERDICT,
   },
   {
@@ -242,7 +242,8 @@ export function demoPack(id: string): PackDetail | null {
 
 export function demoTargets(): Target[] {
   return [
-    { file: "targets/k2-v1.yaml", name: "k2-v1", provider: "ollama", model: LOCAL_MODEL },
+    { file: "targets/k2-v1-09b.yaml", name: "k2-v1-09b", provider: "ollama", model: LOCAL_MODEL },
+    { file: "targets/k2-v2-09b.yaml", name: "k2-v2-09b", provider: "ollama", model: LOCAL_MODEL },
     { file: "targets/stub-v1.yaml", name: "stub-v1", provider: "stub", model: "" },
   ];
 }
@@ -426,7 +427,7 @@ const DEMO_BENCHMARKS: BenchmarkDetail[] = [
     created_at: "2026-12-03T09:40:00Z",
     finished_at: null,
     pack: "artisans-btp",
-    target: "k2-v1",
+    target: "k2-v1-09b",
     result: null,
   },
   {
@@ -435,8 +436,8 @@ const DEMO_BENCHMARKS: BenchmarkDetail[] = [
     created_at: "2026-12-02T18:00:00Z",
     finished_at: "2026-12-02T20:12:00Z",
     pack: "artisans-btp",
-    target: "k2-v1",
-    result: benchmarkResult("k2-v1", "2026-12-02T20:12:00Z", K2_MUTATIONS),
+    target: "k2-v1-09b",
+    result: benchmarkResult("k2-v1-09b", "2026-12-02T20:12:00Z", K2_MUTATIONS),
   },
   {
     id: "demo-bench-001",
@@ -473,7 +474,7 @@ export function demoBenchmark(id: string): BenchmarkDetail | null {
 // ---------------------------------------------------------------- K2 Horizon
 
 const k2Role = (num_ctx: number, max_output_tokens: number, timeout_s: number): K2RoleSettings => ({
-  variant: "q4",
+  variant: "0.9b",
   transport: "ollama_chat",
   think: false,
   reasoning_effort: null,
@@ -493,28 +494,28 @@ export function demoK2Status(): K2Status {
     ollama: { tags: "ok", ps: "ok" },
     variants: [
       {
-        id: "q8", model: LOCAL_MODEL, installed: true, loaded: false,
+        id: "q8", model: "ifm/k2-horizon:3.7b", installed: true, loaded: false,
         digest: "sha256:demo-q8", loaded_num_ctx: null, reference_write_tps: 5.9,
         throughput: { read: idle, write: idle },
       },
       {
-        id: "q4", model: `${LOCAL_MODEL}-q4_K_M`, installed: true, loaded: true,
-        digest: "sha256:demo-q4", loaded_num_ctx: 16384, reference_write_tps: 9.9,
-        throughput: { read: { samples: 12, mean_tps: 21.4 }, write: { samples: 12, mean_tps: 9.7 } },
+        id: "q4", model: "ifm/k2-horizon:3.7b-q4_K_M", installed: true, loaded: false,
+        digest: "sha256:demo-q4", loaded_num_ctx: null, reference_write_tps: 9.9,
+        throughput: { read: idle, write: idle },
       },
       {
-        id: "0.9b", model: "ifm/k2-horizon:0.9b", installed: false, loaded: false,
-        digest: null, loaded_num_ctx: null, reference_write_tps: 25.5,
-        throughput: { read: idle, write: idle },
+        id: "0.9b", model: LOCAL_MODEL, installed: true, loaded: true,
+        digest: "sha256:demo-09b", loaded_num_ctx: 16384, reference_write_tps: 25.5,
+        throughput: { read: { samples: 12, mean_tps: 207.4 }, write: { samples: 12, mean_tps: 24.7 } },
       },
     ],
     roles: {
-      guardrail: k2Role(8192, 512, 120),
-      judge: { ...k2Role(8192, 128, 90), threshold: 3.5 },
-      analyst: k2Role(16384, 768, 240),
-      designer: k2Role(16384, 1024, 240),
-      reranker: k2Role(8192, 256, 120),
-      ragas: { ...k2Role(16384, 512, 180), transport: "openai_chat", reasoning_effort: "none" },
+      guardrail: k2Role(8192, 512, 60),
+      judge: { ...k2Role(8192, 128, 45), threshold: 3.5 },
+      analyst: k2Role(16384, 768, 120),
+      designer: k2Role(16384, 1024, 120),
+      reranker: k2Role(8192, 256, 60),
+      ragas: { ...k2Role(16384, 512, 90), transport: "openai_chat", reasoning_effort: "none" },
     },
   };
 }

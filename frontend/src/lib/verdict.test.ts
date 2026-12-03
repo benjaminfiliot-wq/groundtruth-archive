@@ -182,10 +182,10 @@ describe("données de démo : packs réels", () => {
     expect(summaries.reduce((n, p) => n + p.cases, 0)).toBe(35);
   });
 
-  it("proposent les cibles stub-v1 et k2-v1 (K2 Horizon local)", () => {
+  it("proposent les cibles stub-v1 et les deux configurations K2 Horizon locales", () => {
     const targets = demoTargets();
-    expect(targets.map((t) => t.name).sort()).toEqual(["k2-v1", "stub-v1"]);
-    expect(targets.find((t) => t.name === "k2-v1")).toMatchObject({ provider: "ollama", model: LOCAL_MODEL });
-    expect(LOCAL_MODEL).toBe("ifm/k2-horizon:3.7b");
+    expect(targets.map((t) => t.name).sort()).toEqual(["k2-v1-09b", "k2-v2-09b", "stub-v1"]);
+    expect(targets.find((t) => t.name === "k2-v1-09b")).toMatchObject({ provider: "ollama", model: LOCAL_MODEL });
+    expect(LOCAL_MODEL).toBe("ifm/k2-horizon:0.9b");
   });
 });

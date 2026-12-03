@@ -19,7 +19,7 @@ from .retrieval import Document, failure_documents, failure_text, search_documen
 from .storage import database_path
 from .vectors import CASES, FAILURES, MemoryStore, embeddings, vector_store
 
-DEFAULT_MODEL = k2.K2_VARIANTS["q4"].model
+DEFAULT_MODEL = k2.K2_VARIANTS[k2.DEFAULT_VARIANT].model
 
 
 def agent_model() -> str:

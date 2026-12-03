@@ -184,8 +184,8 @@ describe("rendu de l'état", () => {
     demo.roles.judge = { ...demo.roles.judge!, status: "validated" };
     demo.roles.designer = { ...demo.roles.designer!, status: "disabled" };
     const full = text(render(demo));
-    expect(full).toMatch(/Juge q4 Ollama \/api\/chat coupée 8\s192 128 90 s validé 3,5/);
-    expect(full).toMatch(/Concepteur de tests q4 Ollama \/api\/chat coupée 16\s384 1\s024 240 s désactivé sans objet/);
+    expect(full).toMatch(/Juge 0\.9b Ollama \/api\/chat coupée 8\s192 128 45 s validé 3,5/);
+    expect(full).toMatch(/Concepteur de tests 0\.9b Ollama \/api\/chat coupée 16\s384 1\s024 120 s désactivé sans objet/);
     expect(full).toContain("reasoning_effort : none");
     expect(full).not.toContain("réglages non fournis");
   });

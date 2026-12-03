@@ -1,14 +1,10 @@
-# Variante 0.9B de K2 : ~25 tokens/s sur cette machine (contre ~10 pour le 3.7B q4).
-# Groundtruth compare k2-v1-q4 (baseline) et k2-v1-09b (candidate) : le modèle rapide régresse-t-il ?
+# Référence officielle de la démo : comparer cette configuration à k2-v2-09b.
 # Cible locale réelle : K2 Horizon 0.9B (IFM, Apache-2.0) via Ollama, sur la machine.
-# Le modèle raisonne toujours avant de répondre : prévoir un grand contexte (num_ctx).
 name: k2-v1-09b
 provider: ollama
 model: ifm/k2-horizon:0.9b
 # base_url absent : OLLAMA_BASE_URL (défaut http://localhost:11434) ; en conteneur http://ollama:11434
-# Réflexion coupée (think: false) : même réponse JSON en ~16 tokens au lieu de ~250 à 4 700.
-# Sur cette machine sans GPU dédié, c'est la seule façon de faire tenir une campagne en quelques heures.
-# Comparer think: true contre think: false est une campagne Groundtruth comme une autre.
+# Réflexion désactivée pour limiter la latence.
 think: false
 system_prompt: |
   Tu tries les demandes entrantes d'une entreprise et tu aides son équipe.

@@ -41,7 +41,8 @@ LEGACY_MODELS = {
     "judge": ("GROUNDTRUTH_JUDGE_MODEL",),
     "ragas": ("GROUNDTRUTH_JUDGE_MODEL",),
 }
-K2_ROLE_VARIANTS = dict.fromkeys(LEGACY_MODELS, "q4")
+DEFAULT_VARIANT = "0.9b"
+K2_ROLE_VARIANTS = dict.fromkeys(LEGACY_MODELS, DEFAULT_VARIANT)
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,7 @@ def role_model(role, explicit=None):
         for key in LEGACY_MODELS[role]:
             if value := os.getenv(key):
                 return value
-    return K2_VARIANTS[K2_ROLE_VARIANTS.get(role, "q4")].model
+    return K2_VARIANTS[K2_ROLE_VARIANTS.get(role, DEFAULT_VARIANT)].model
 
 
 def resolve_profile(role, *, model=None, base_url=None, options=None, think=None,
@@ -275,7 +276,7 @@ def inventory() -> dict:
         model = role_model(role)
         if not is_k2(model):
             disabled = True
-            model = K2_VARIANTS["q4"].model
+            model = K2_VARIANTS[DEFAULT_VARIANT].model
         profile = resolve_profile(role, model=model)
         validation = validated_settings(role, profile)
         installed_digest = (tags or {}).get(profile.model.casefold(), {}).get("digest")

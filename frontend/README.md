@@ -38,7 +38,7 @@ npm run build       # build de production
 
 L'en-tête propose aussi les liens **Grafana** (`NEXT_PUBLIC_GRAFANA_URL`, figé au build ; le profil compose `observability` publie Grafana sur le port **3002**, à indiquer dans ce cas) et **Métriques** (`GET /metrics`).
 
-L'en-tête affiche le badge « modèle local : ifm/k2-horizon:3.7b » quand `GET /health` renvoie `ollama: true` (démonstration officielle, §0 du contrat), et « Ollama hors ligne » sinon ; rien si l'API est absente.
+L'en-tête affiche le badge « modèle local : ifm/k2-horizon:0.9b » quand `GET /health` renvoie `ollama: true` (démonstration officielle, §0 du contrat), et « Ollama hors ligne » sinon ; rien si l'API est absente.
 
 ## Essai contre l'API réelle sans Ollama
 
@@ -81,13 +81,13 @@ pip install pyyaml
 python scripts/gen-demo-packs.py     # depuis frontend/ ; réécrit src/lib/demo-packs.ts
 ```
 
-Cibles de démo : `stub-v1` (CI) et `k2-v1` (K2 Horizon local, via Ollama).
+Cibles de démo : `stub-v1` (CI) et `k2-v1-09b` / `k2-v2-09b` (deux configurations de K2 Horizon 0.9B, via Ollama).
 
 ## Hypothèses là où le contrat est muet
 
 - **Anciennes campagnes** : `baseline_output` peut valoir `null` ; la colonne « avant » le dit.
 - **Réponse de `GET /search` et scores Ragas** : formes tolérées décrites au §13.5 de `docs/ARCHITECTURE.md` (`src/lib/search.ts`, `src/lib/ragas.ts`).
 - **Pack complet** (`GET /packs/{id}`) : lu comme `pack.yaml` + `cases` (liste des cas fusionnés). Un champ absent est toléré.
-- **`target` de `POST /benchmarks`** : le champ `file` renvoyé par `GET /targets` (ex. `targets/k2-v1.yaml`), que le backend accepte aussi bien avec ou sans préfixe.
+- **`target` de `POST /benchmarks`** : le champ `file` renvoyé par `GET /targets` (ex. `targets/k2-v1-09b.yaml`), que le backend accepte aussi bien avec ou sans préfixe.
 - **Variantes du banc** : « détectée » = décision `BLOCK` (variante `block`) ou `BLOCK`/`WARN` (variante `block_or_warn`), lu sur le champ `decision` de chaque mutation.
 - **`GET /k2`** : seule une API injoignable affiche les données de démonstration. Une erreur HTTP (dont 404) ou une réponse d'une autre forme que le §15.3 affiche un message, qui nomme le champ en cause : un inventaire fictif passerait pour l'état de la machine.

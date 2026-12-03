@@ -5,7 +5,7 @@ Lis d'abord `README.md` puis `docs/ARCHITECTURE.md` : c'est le contrat. Ne chang
 ## Périmètre
 - Travaille uniquement dans le dossier qui t'est attribué (`backend/`, `frontend/`, `infra/`, `packs/`). Ne modifie pas le travail des autres.
 - Données : **uniquement fictives**. Aucun vrai nom, téléphone, e-mail, adresse ni donnée client. Aucun secret dans le dépôt (`.env` ignoré, fournir `.env.example`).
-- Local d'abord : les modèles passent par Ollama (`http://localhost:11434`), modèle `ifm/k2-horizon:3.7b`, embeddings `bge-m3`. Pas d'API payante.
+- Local d'abord : les modèles passent par Ollama (`http://localhost:11434`), modèle `ifm/k2-horizon:0.9b`, embeddings `bge-m3`. Pas d'API payante.
 - Tout doit fonctionner **sans** Ollama en CI : prévoir le fournisseur `stub` et sauter proprement (pas d'échec) les contrôles qui demandent un service absent.
 
 ## Qualité
