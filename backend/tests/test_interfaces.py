@@ -216,3 +216,9 @@ def test_origines_cors_reglables(monkeypatch):
     assert cors_origins() == ["http://localhost:3000", "http://127.0.0.1:3000"]
     monkeypatch.setenv("GROUNDTRUTH_CORS_ORIGINS", "https://groundtruth.localhost/, http://localhost:3199")
     assert cors_origins() == ["https://groundtruth.localhost", "http://localhost:3199"]
+
+
+def test_markdown_garde_les_apostrophes():
+    from groundtruth.reports import markdown_text
+
+    assert markdown_text("l'application <b> & #1") == "l'application &lt;b&gt; &amp; \#1"

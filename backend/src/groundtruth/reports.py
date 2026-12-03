@@ -8,7 +8,8 @@ def json_report(data: dict) -> str:
 
 
 def markdown_text(value: str) -> str:
-    return re.sub(r"([\\`*_{}\[\]#|!~])", r"\\\1", escape(" ".join(value.split())))
+    # quote=False : une apostrophe reste une apostrophe (sinon « &#x27; », puis « &\#x27; » une fois échappé).
+    return re.sub(r"([\\`*_{}\[\]#|!~])", r"\\\1", escape(" ".join(value.split()), quote=False))
 
 
 def markdown_report(verdict: dict) -> str:
