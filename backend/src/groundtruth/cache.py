@@ -15,10 +15,10 @@ def database_path(root: Path | None = None) -> Path:
     return Path(os.getenv("GROUNDTRUTH_DB", root / "data" / "groundtruth.db"))
 
 
-def cache_key(target, task, source, repeat):
+def cache_key(target, task, source, repeat, context=()):
     parts = (
         target.provider, target.model, target.system_prompt,
-        render_prompt(target, task, source),
+        render_prompt(target, task, source, context),
         {key: value for key, value in target.options.items() if key != "seed"},
         source, repeat,
     ) + ((target.think,) if target.think is not None else ())

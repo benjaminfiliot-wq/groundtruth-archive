@@ -45,3 +45,33 @@ recalcul et laisse le cache intact. Le test d'intégration utilise
 `GROUNDTRUTH_AGENT_MODEL` (par défaut `ifm/k2-horizon:3.7b-q4_K_M`) et `bge-m3`
 via Ollama. Définissez `GROUNDTRUTH_QDRANT_URL` pour utiliser Qdrant à la place
 de l'index en mémoire.
+
+## Évaluation Ragas
+
+Installez l'option `ragas` et choisissez un modèle de juge local via
+`GROUNDTRUTH_JUDGE_MODEL` ou l'option CLI `--judge`. La variable a priorité
+pour Ragas. Le juge K2 Horizon et les embeddings `bge-m3` passent par
+`http://localhost:11434/v1` par défaut. `OLLAMA_BASE_URL` permet de viser une
+autre instance Ollama. La télémétrie de la bibliothèque Ragas est désactivée.
+
+```powershell
+uv sync --project backend --python 3.12 --locked --extra ragas
+uv run --project backend --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1.yaml --judge ifm/k2-horizon:3.7b --repeats 1 --workers 1
+```
+
+Les contrôles sont sautés (`passed: null`) avec une cible stub, sans modèle de
+juge configuré ou si Ollama ou le modèle requis est indisponible. `context`
+contient les passages ordonnés. `{context}` insère ces passages dans le prompt.
+Si le gabarit contient `{context}`, `options.top_k` limite le nombre de passages
+transmis et évalués. `reference` est nécessaire à la précision du contexte.
+La sortie JSON de `run` expose le score numérique des contrôles Ragas calculés.
+
+Pour tester hors Ollama sous PowerShell, utilisez une adresse locale inactive.
+Avec l'option `ragas`, les tests d'intégration de ses métriques exécutent la
+bibliothèque avec des réponses HTTP simulées.
+
+```powershell
+Set-Location backend
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --locked --extra ragas pytest -q
+```

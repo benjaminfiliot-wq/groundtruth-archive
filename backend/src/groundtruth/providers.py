@@ -1,36 +1,60 @@
 ﻿import os
 
+import re
+from collections.abc import Sequence
+
 import httpx
 
 from . import telemetry
 from .models import Target
 
 
-def render_prompt(target: Target, task: str, source: str) -> str:
-    template = target.prompts.get(task, target.prompts.get("default", "{input}"))
-    return template.replace("{input}", source)
+def prompt_template(target: Target, task: str) -> str:
+    return target.prompts.get(task, target.prompts.get("default", "{input}"))
 
 
-def generate(target: Target, task: str, source: str) -> str:
+def visible_context(target: Target, task: str, context: Sequence[str]) -> list[str]:
+    if "{context}" not in prompt_template(target, task):
+        return []
+    # context_top_k : nombre de passages transmis. Nom distinct de top_k, qui est un
+    # réglage d'échantillonnage d'Ollama et partirait sinon au modèle.
+    top_k = target.options.get("context_top_k")
+    if top_k is not None and (type(top_k) is not int or top_k < 0):
+        raise ValueError("context_top_k doit être un entier positif ou nul")
+    return list(context[:top_k])
+
+
+def render_prompt(target: Target, task: str, source: str, context: Sequence[str] = ()) -> str:
+    values = {"input": source, "context": "\n\n---\n\n".join(visible_context(target, task, context))}
+    return re.sub(r"\{(input|context)\}", lambda match: values[match[1]], prompt_template(target, task))
+
+
+def generate(target: Target, task: str, source: str, context: Sequence[str] = ()) -> str:
+    prompt = render_prompt(target, task, source, context)
     if target.provider == "stub":
         for rule in target.stub_rules.get(task, []):
-            if any(value.casefold() in source.casefold() for value in rule.if_any):
+            if (
+                any(value.casefold() in source.casefold() for value in rule.if_any)
+                and (rule.if_prompt_contains is None or rule.if_prompt_contains in prompt)
+            ):
                 return rule.then
         return target.stub_default.get(task, target.stub_default.get("default", ""))
 
     messages = [
         {"role": "system", "content": target.system_prompt},
-        {"role": "user", "content": render_prompt(target, task, source)},
+        {"role": "user", "content": prompt},
     ]
+    options = target.options.copy()
+    options.pop("context_top_k", None)
     if target.provider == "ollama":
-        return ollama_chat(target.model, messages, target.options, target.base_url, think=target.think)
+        return ollama_chat(target.model, messages, options, target.base_url, think=target.think)
     base_url = target.base_url or os.getenv("OPENAI_BASE_URL")
     if not base_url:
         raise ValueError("Configurer base_url ou OPENAI_BASE_URL pour le fournisseur openai")
     key = os.getenv("OPENAI_API_KEY")
     data = telemetry.traced_call(target.model, lambda: httpx.post(
         f"{base_url.rstrip('/')}/chat/completions",
-        json={**target.options, "model": target.model, "messages": messages},
+        json={**options, "model": target.model, "messages": messages},
         headers={"Authorization": f"Bearer {key}"} if key else {},
         timeout=model_timeout(),
     ), system="openai")

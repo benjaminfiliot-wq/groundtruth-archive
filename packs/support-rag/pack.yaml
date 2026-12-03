@@ -1,0 +1,11 @@
+id: support-rag
+name: Support Rivélo
+language: fr
+description: Support documentaire pour Rivélo, un logiciel fictif de gestion de tableaux.
+tasks:
+  - id: support_documentaire
+    system: rag
+    description: Répondre aux questions en s’appuyant sur les passages fournis.
+    output: text
+    checks:
+      - {type: max_length, chars: 420}

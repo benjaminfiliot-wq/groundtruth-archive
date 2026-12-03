@@ -1,7 +1,7 @@
 ﻿import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from fractions import Fraction
 from math import comb
 from statistics import mean
@@ -12,7 +12,7 @@ import httpx
 from . import providers
 from .cache import CampaignCache, cache_key, database_path
 from .checks import CheckResult, evaluate
-from .models import DomainPack, Target
+from .models import RAGAS_CHECKS, DomainPack, Target
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ class Campaign:
             "cases": [
                 {"case_id": case.case_id, "rate": float(case.rate), "repeats": [
                     {"output": repeat.output, "latency_s": repeat.latency_s,
-                     "checks": [asdict(check) for check in repeat.checks],
+                     "checks": [check.as_json() for check in repeat.checks],
                      "passed": repeat.passed} for repeat in case.repeats
                 ]}
                 for case in self.cases
@@ -73,8 +73,10 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
         raise ValueError("repeats et workers doivent etre positifs")
     tasks = {task.id: task for task in pack.tasks}
     check_sets = {case.id: tasks[case.task].checks + case.checks for case in pack.cases}
+    ragas_judge = (os.getenv("GROUNDTRUTH_JUDGE_MODEL") or judge) if target.provider != "stub" else None
     needs_ollama = any(
         check.type == "semantic_similarity" or (check.type == "judge" and judge)
+        or (check.type in RAGAS_CHECKS and ragas_judge)
         for checks in check_sets.values() for check in checks
     )
     ollama = bool(needs_ollama and providers.ollama_available())
@@ -82,18 +84,24 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
 
     def run_repeat(work):
         case, index = work
-        key = cache_key(target, case.task, case.input, index) if cache else None
+        key = cache_key(target, case.task, case.input, index, case.context) if cache else None
         entry = cache.get(key) if cache else None
         cached = entry is not None if cache else None
         if entry is None:
             before = perf_counter()
-            output = providers.generate(target, case.task, case.input)
+            output = providers.generate(target, case.task, case.input, case.context)
             entry = output, perf_counter() - before
             if cache:
                 entry = cache.put(key, *entry)
         output, latency = entry
+        evaluated_case = case.model_copy(update={
+            "context": providers.visible_context(target, case.task, case.context),
+        })
         checks = [
-            evaluate(check, output, case, pack, ollama=ollama, judge=judge)
+            evaluate(
+                check, output, evaluated_case, pack, ollama=ollama,
+                judge=ragas_judge if check.type in RAGAS_CHECKS else judge,
+            )
             for check in check_sets[case.id]
         ]
         return Repeat(output, latency, checks, cached)

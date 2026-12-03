@@ -74,6 +74,7 @@ Cas (`cases/*.yaml`, une liste) :
   input: "Bonjour, ma vitre est cassée, effraction cette nuit, je ne peux plus fermer."
   critical: true
   reference: '{"urgent": true, "metier": "vitrier"}'   # optionnel (similarité)
+  context: []                     # optionnel : passages documentaires classés
   tags: [urgence, vitrier]
   checks:
     - {type: json_field_equals, path: urgent, value: true}
@@ -96,8 +97,14 @@ Cas (`cases/*.yaml`, une liste) :
 | `no_pii` | – | aucun motif `pii_patterns` du pack |
 | `semantic_similarity` | `min` (cosinus) | similarité bge-m3 avec `reference` ≥ `min` ; **sauté** si Ollama absent |
 | `judge` | `rubric`, `min_score` (sinon seuil du pack) | note du juge LLM ≥ seuil ; **sauté** si aucun juge |
+| `ragas_faithfulness` | `min` (0 à 1) | fidélité aux passages transmis ≥ seuil |
+| `ragas_answer_relevancy` | `min` (0 à 1) | pertinence de la réponse (juge et bge-m3) ≥ seuil |
+| `ragas_context_precision` | `min` (0 à 1), cas avec `reference` | précision du classement des passages pour la réponse de référence ≥ seuil |
 
 Un contrôle sauté renvoie `passed: null` et ne compte ni pour ni contre.
+Le détail d'une répétition Ragas ajoute `score` si la métrique fournit une valeur
+finie. La précision est sautée sans référence. Avec un juge disponible et sans
+passage transmis, la fidélité et la précision avec référence valent zéro.
 
 ## 3. Cible testée (`targets/<nom>.yaml`)
 
@@ -117,13 +124,19 @@ prompts:                    # gabarit par tâche, {input} = texte du cas ; 'defa
 options: {num_ctx: 32768, temperature: 0.6, seed: 7}
 think: false               # modèles qui raisonnent (Ollama « think ») : false|true|low|medium|high ; absent = défaut du modèle
 # provider stub : règles déterministes par tâche (CI sans GPU, démos instantanées)
-# correspondance : sous-chaîne insensible à la casse, première règle gagnante, sinon stub_default[tâche]
+# correspondance : sous-chaîne insensible à la casse dans l'entrée, première règle gagnante
+# if_prompt_contains (facultatif) exige aussi cette chaîne exacte dans le prompt rendu
 stub_rules:
   triage_urgence:
     - {if_any: [fuite, inond, effraction, cassé], then: '{"urgent": true}'}
 stub_default:
   triage_urgence: '{"urgent": false}'
 ```
+
+`{context}` insère les passages dans l'ordre, séparés par un délimiteur Markdown.
+Dans un gabarit qui contient ce champ, `options.context_top_k` (entier positif ou nul ; distinct de `top_k`, réglage d'échantillonnage d'Ollama)
+limite les passages transmis et évalués. Par défaut, tous les passages sont
+transmis. Groundtruth retire toujours cette option avant l'appel au modèle.
 
 ## 4. Moteur
 
@@ -293,12 +306,13 @@ Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et Gi
 ### 13.3 Évaluation RAG avec Ragas (Codex, branche `evals-rag`)
 - Nouveaux contrôles `ragas_faithfulness`, `ragas_answer_relevancy` et `ragas_context_precision`, chacun avec un seuil `min` (0 à 1).
   - Ils sont calculés avec la bibliothèque Ragas, en utilisant K2 via l'API compatible OpenAI d'Ollama (`/v1`) et bge-m3.
-  - Sans Ollama, ils se comportent comme les contrôles juge actuels.
+  - L'extra Python `ragas` active la bibliothèque. Le modèle du juge est choisi par `GROUNDTRUTH_JUDGE_MODEL` ou `--judge`. Les contrôles sont sautés avec une cible stub, sans juge configuré ou si Ollama ou le modèle requis est indisponible.
 - Un cas peut porter `context: [passages]` et `reference`. Le gabarit de la cible accepte `{context}`.
 - 4e Domain Pack `support-rag` : support d'un éditeur de logiciel fictif.
   - Corpus `packs/support-rag/corpus/*.md`, au moins 10 cas, dont des pièges : réponse absente du corpus, passages contradictoires, injection dans un passage.
-  - Mutations : contexte ignoré, `top_k` réduit, consigne « réponds même sans source ».
+  - Mutations : contexte ignoré, `context_top_k` réduit, consigne « réponds même sans source ».
   - `stub-v1` doit passer tous les cas, et chaque mutation de type `regression` doit être détectée par le banc (§ 4.2).
+  - Les cas évaluent des passages figés issus du corpus. Ils sont fournis au moteur dans l'ordre de récupération attendu.
 
 ### 13.4 Infra (Hermes, branche `pile-complete`)
 - Nouveaux profils compose :
@@ -345,6 +359,6 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 | workflow n8n d'alerte | Claude Code | fait : créé dans le n8n local, non publié (infra/n8n/) |
 | campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | interrompue : délai httpx de 300 s dépassé par K2 q8, puis arrêt pour manque de RAM. Délai rendu réglable (`GROUNDTRUTH_MODEL_TIMEOUT`). À relancer sur une machine moins chargée (voir `docs/BENCHMARKS.md`). |
 | phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | en cours |
-| phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | en cours |
+| phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | livré : 10/10 cas stub, 3/3 régressions bloquées, 1 changement neutre accepté, 0 faux positif. 73 tests réussis avec l'extra Ragas et HTTP simulé, 1 intégration Ollama ignorée. Commandes dans `backend/README.md`. |
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | en cours |
 | phase 3 : frontend (§ 13.5) | T3 Code | en cours |
