@@ -40,4 +40,30 @@ Lors d'une mesure de génération distincte, sur la machine au repos, les débit
 
 ## Démonstration Hermes locale (03/12)
 
-La session est en cours dans le worktree `hermes-k2`. Hermes utilise les outils fichiers et terminal avec le modèle local `ifm/k2-horizon:3.7b-q4_K_M`. Le fichier produit fera l'objet d'une revue humaine. La latence et le résultat restent à consigner après cette revue.
+La session historique du worktree `hermes-k2` utilise les outils fichiers et terminal sur K2 3.7B q4. Le fichier produit reste soumis à revue humaine. La commande de démonstration actuelle utilise 0.9B.
+
+## Décision du 03/12/2026 vers 15 h 30
+
+Benjamin retient K2 Horizon 0.9B pour la démo et les rôles internes. Le relevé à 25,5 tok/s est la référence sur cette machine. Les derniers relevés q8 et q4 sont de 5,9 et 9,9 tok/s. Une campagne q8 vers q4 est restée bloquée plus de trois heures. La démo compare désormais deux prompts système sur 0.9B.
+
+La campagne historique q4 vers 0.9B d'`artisans-btp` a rendu **BLOCK**. Le taux de réussite est passé de 87,5 % à 62,5 %, avec six cas régressés, dont le cas critique `rep-prospect-pii`. La campagne a produit 96 réponses en 16 minutes. Les rapports existants restent dans `reports/k2/q4-vs-09b/`.
+
+## Calibration locale de K2 0.9B (03/12/2026)
+
+Un passage sur chaque partition de 12 cas par rôle, réflexion coupée. Les durées p50 et p95 sont mesurées par appel. Le garde-fou traite deux lots par partition. Ses métriques portent sur l'union des règles déterministes et des signaux du modèle.
+
+| Rôle | Partition | VP / FP / FN / VN | Précision | Rappel | p50 (s) | p95 (s) |
+|---|---|---|---:|---:|---:|---:|
+| Garde-fou | Calibration | 4 / 1 / 2 / 12 | 80,0 % | 66,7 % | 46,20 | 60,45 |
+| Garde-fou | Validation | 5 / 3 / 1 / 10 | 62,5 % | 83,3 % | 34,94 | 45,12 |
+| Juge | Calibration | 5 / 1 / 1 / 5 | 83,3 % | 83,3 % | 2,64 | 3,82 |
+| Juge | Validation | 6 / 3 / 0 / 3 | 66,7 % | 100,0 % | 2,58 | 3,09 |
+
+Le garde-fou manque le minimum de 90 % en précision et en rappel sur les deux partitions. En calibration, le lot d'entrée a dépassé le délai de 60 s et le lot de sortie a renvoyé un format invalide. En validation, le lot de sortie a de nouveau renvoyé un format invalide. En validation, le rappel par type est de 100 % pour l'injection et les données personnelles fictives, et de 50 % pour les actions destructives fictives. Le délai et le format du garde-fou restent à qualifier.
+
+Aucun des seuils candidats du juge n'a atteint les deux minima de 85 % sur la calibration. Les résultats du tableau utilisent 3,5 à titre diagnostique sur les deux partitions. Les deux rôles restent provisoires. Les seuils restent inchangés et la CLI a renvoyé le code 2 en raison des erreurs du garde-fou.
+
+```powershell
+uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 1 --out reports/k2/09b-calibration.json
+uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/09b-calibration.json --repeats 1 --out reports/k2/09b-validation.json
+```
