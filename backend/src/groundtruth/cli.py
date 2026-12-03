@@ -47,6 +47,10 @@ def main(argv: list[str] | None = None) -> int:
     calibrate.add_argument("--repeats", type=positive, default=1)
     calibrate.add_argument("--thresholds-from", type=Path)
     calibrate.add_argument("--out", type=Path, required=True)
+    embed_guard = k2_commands.add_parser("embed-guard")
+    embed_guard.add_argument("--profile", type=Path, required=True)
+    embed_guard.add_argument("--out", type=Path, required=True)
+    embed_guard.add_argument("--compare-k2", action="store_true")
     summarize = k2_commands.add_parser("summarize")
     summarize.add_argument("--reports", type=Path, required=True)
     summarize.add_argument("--benchmarks", type=Path, required=True)
@@ -146,6 +150,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run_k2_command(args):
+    if args.k2_command == "embed-guard":
+        from .embed_guard_eval import run
+
+        run(args.profile, args.out, compare_k2=args.compare_k2)
+        return 0
     if args.k2_command == "summarize":
         rows = k2_reports.collect_reports(args.reports)
         k2_reports.update_benchmarks(args.benchmarks, rows)

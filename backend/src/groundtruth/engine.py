@@ -84,11 +84,13 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
     else:
         judge = None
     needs_ollama = any(
-        check.type == "semantic_similarity" or (check.type == "judge" and judge)
+        check.type == "semantic_similarity" or (check.type == "judge" and (
+            judge or (target.provider != "stub" and os.getenv("GROUNDTRUTH_EMBED_GUARD_PROFILE"))
+        ))
         or (check.type in RAGAS_CHECKS and ragas_judge)
         for checks in check_sets.values() for check in checks
     )
-    ollama = bool(needs_ollama and providers.ollama_available())
+    ollama = bool(target.provider != "stub" and needs_ollama and providers.ollama_available())
     calibrated_threshold = k2.judge_threshold(judge) if ollama else None
     cache = CampaignCache(db or database_path()) if not no_cache and target.provider != "stub" else None
 

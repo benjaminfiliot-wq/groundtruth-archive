@@ -13,7 +13,7 @@ import yaml
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ValidationError
 
-from . import k2, providers
+from . import embed_guard, k2, providers
 from .models import Case, DomainPack, Target, read_yaml
 from .retrieval import Document, failure_documents, failure_text, search_documents, vector_matches
 from .storage import database_path
@@ -128,8 +128,22 @@ def guardrail_request(entries, phase):
 
 def guardrail(pack, entries, *, phase, reasoner):
     flags = rule_flags(entries, phase, pack.pii_patterns)
+    flagged = {label for label, _ in flags}
     for start in range(0, len(entries), GUARDRAIL_BATCH):
         batch = entries[start:start + GUARDRAIL_BATCH]
+        if embed_guard.configured() and getattr(reasoner, "enabled", False):
+            pending = []
+            predictions = embed_guard.classify(phase, [text for _, text in batch])
+            for (label, text), prediction in zip(batch, predictions, strict=True):
+                if prediction is None and label not in flagged:
+                    pending.append((label, text))
+                elif prediction is not None and prediction != "ok":
+                    flags.add((label, prediction))
+            batch = pending
+            if not batch:
+                continue
+            if not embed_guard.qualified_guardrail():
+                continue
         kinds, texts, data = guardrail_request(batch, phase)
         result = reasoner.ask(GUARDRAIL_PROMPT[phase], data) or {}
         findings = result.get("flags")

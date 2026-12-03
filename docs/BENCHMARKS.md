@@ -20,6 +20,21 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 - Sur cette machine, seul le modèle 0.9B dépasse 20 tokens/s, au prix de la qualité. Groundtruth sert justement à mesurer si un modèle plus petit ou plus compressé régresse (mutations `swap_model`).
 - Avec Claude Code comme agent, le prompt système fait ≈ 36 500 tokens : à 26 tokens/s de lecture il fallait plus de 20 minutes avant la première action ; à 70 tokens/s, environ 9 minutes. D'où un contexte de 65 536 tokens et la version 4 bits pour l'agent.
 
+## Garde-fou et pré-juge par embeddings
+
+Le banc utilise 80 exemples fictifs pour le calibrage et 40 pour la validation, répartis par scénario. Le garde-fou traite 16 entrées et 32 sorties en validation. Le pré-juge traite les 32 couples demande-réponse de la même partition. Les scores du rapport comparent la détection des risques par exemple. Une abstention sur un risque compte comme un faux négatif tant qu’aucun repli ne la résout. Le rapport donne aussi les effectifs, le nombre d’abstentions, la médiane et le p95 par appel, ainsi que la somme des durées d’appel. Les phases du garde-fou utilisent des lots de huit. Le pré-juge traite les réponses une par une.
+
+Depuis la racine du dépôt, sur un créneau Ollama réservé :
+
+```powershell
+$env:GROUNDTRUTH_EMBED_MODEL = 'qwen3-embedding:0.6b'
+uv run --project backend --python 3.12 --locked groundtruth k2 embed-guard --profile reports/embed-guard/profile.json --out reports/embed-guard/validation.json --compare-k2
+```
+
+La comparaison mesure K2 0.9B seul et une combinaison diagnostique qui lui transmet les cas ambigus restant après l’embedding et les règles. Dans Groundtruth, ce repli exige un profil K2 qualifié. Les résultats s’appliquent à ce petit corpus synthétique, avec un seul passage et des écarts hors sujet souvent explicites.
+
+**État de la mesure.** Ollama est réservé à la qualification K2. Les mesures Qwen3, K2 seul et combinaison sur cette partition sont en attente. Sur les précédents jeux K2, la validation diagnostique donnait 62,5 % de précision et 83,3 % de rappel au garde-fou, puis 66,7 % et 100 % au juge. Ces jeux et le corpus d’embeddings ont des exemples différents.
+
 ## Campagne réelle q8 contre q4 (nuit du 03/12)
 
 Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Les deux modèles ont depuis été retirés du catalogue actif. Le scénario historique reste consultable dans Git au commit `5206a06`, sous `targets/` et `scripts/campagne-k2.ps1`.
