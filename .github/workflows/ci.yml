@@ -141,3 +141,60 @@ jobs:
           docker run --rm \
             -v "$PWD/infra/observability/otel-collector.yaml:/c.yaml:ro" \
             otel/opentelemetry-collector:0.166.0 validate --config=/c.yaml
+
+  phase3:
+    name: Phase 3 (profils compose, Caddy, shellcheck, restauration Restic)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: docker compose config pour chaque profil
+        working-directory: infra
+        run: |
+          set -euo pipefail
+          docker compose config --quiet
+          for profile in cpu gpu rocm observability postgres qdrant langfuse ops backup; do
+            echo "== profil $profile"
+            docker compose --profile "$profile" config --quiet
+            # même chose avec le fichier d'exemple copié tel quel (il doit rester valide)
+            docker compose --env-file .env.example --profile "$profile" config --quiet
+          done
+          echo "== tous les profils de la phase 3 ensemble"
+          docker compose --profile observability --profile postgres --profile qdrant \
+            --profile langfuse --profile ops --profile backup config --quiet
+
+      - name: caddy validate
+        run: |
+          set -o pipefail
+          docker run --rm \
+            -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11.9-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Valider le collecteur OpenTelemetry vers Langfuse
+        run: |
+          set -o pipefail
+          docker run --rm \
+            -e LANGFUSE_PUBLIC_KEY=pk-lf-ci -e LANGFUSE_SECRET_KEY=sk-lf-ci \
+            -v "$PWD/infra/langfuse/otel-collector-langfuse.yaml:/c.yaml:ro" \
+            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/c.yaml
+
+      - name: shellcheck sur les scripts
+        run: |
+          set -euo pipefail
+          git ls-files '*.sh' | xargs shellcheck
+
+      - name: "Test de restauration Restic (dépôt temporaire, Postgres + pgvector du profil postgres)"
+        working-directory: infra
+        run: |
+          set -euo pipefail
+          docker compose --profile postgres up -d --wait postgres
+          docker compose --profile backup build backup
+          docker compose --profile backup run --rm --no-deps \
+            -e GROUNDTRUTH_DATABASE_URL=postgresql://groundtruth:groundtruth@postgres:5432/groundtruth \
+            --entrypoint /backup/test-restauration.sh backup
+
+      - name: Arrêter les services de test
+        if: always()
+        working-directory: infra
+        run: docker compose --profile postgres --profile backup down -v
