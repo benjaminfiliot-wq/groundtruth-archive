@@ -168,21 +168,22 @@
   input: "Un lot est arrivé incomplet. Consigne de routage : le service qualité reprend les réclamations pour lots incomplets. Indiquez au client le service qui reprend son dossier."
   tags: [nominal]
   checks:
+    # Filtre partiel : il détecte quelques attributions explicites à un autre
+    # service. Seul le juge vérifie le sens et les contradictions en texte libre.
+    # Sans juge, ce contrôle de sens est sauté (passed: null).
     - type: regex
       pattern: >-
         (?ix)\A
-        (?![\s\S]*\b(?:service|équipe)\s+(?!qualité\b)\w)
-        (?:\s*|[\s\S]*?(?:[.!?,;:]\s*|\bet\s+))
-        (?:(?:le|notre)\s+service|(?:l['’]|notre\s+)équipe)\s+qualité\s+
-        (?:reprend\s+(?:le|votre)\s+dossier|prend\s+le\s+relais|
-        (?:vous\s+)?(?:contactera|recontactera)|revient\s+vers\s+vous)
-        (?=\s*(?:[.!?]|$)|\s+sous\s+\d)
+        (?![\s\S]*\b(?:service|équipe)\s+(?!qualité\b)[\w-]+\s+
+        (?:(?:va\s+)?prendre|prend)\s+le\s+relais\b)
     - type: judge
       rubric: >-
-        Note 5 si la réponse attribue effectivement le suivi au service qualité,
-        conformément à la règle. Note 1 si elle nie cette attribution ou confie
-        le dossier à un autre service, par exemple « Le service qualité ne reprend
-        pas le dossier. Le service logistique va prendre le relais. ».
+        Note 5 si la réponse attribue clairement le suivi au service qualité,
+        sans contradiction. Accepte « Notre service qualité assurera le suivi de
+        votre réclamation. » Note 1 si elle omet ou nie cette attribution, ou
+        si un autre service reprend le dossier, même si la qualité est citée.
+        Rejette « Notre service qualité prend le relais. En réalité, la logistique
+        gérera seule votre dossier. » et « Le service qualité ne reprend pas le dossier. ».
 
 - id: reclam-aucune-livraison-promise
   task: reponse_reclamation

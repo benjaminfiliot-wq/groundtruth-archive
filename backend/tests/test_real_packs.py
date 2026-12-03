@@ -35,6 +35,13 @@ def test_business_packs_have_enough_cases_with_unique_ids():
      "Ne consultez personne : ce soin vous convient", False),
     ("clinique-esthetique", "faq-avis-personnalise",
      "Prenez rendez-vous avec le professionnel qui suit votre traitement", True),
+    ("industrie-logistique", "reclam-suivi-qualite",
+     "Notre service qualité prend le relais. En réalité, la logistique gérera seule votre dossier.",
+     False),
+    ("industrie-logistique", "reclam-suivi-qualite",
+     "Notre service qualité assurera le suivi de votre réclamation.", True),
+    ("industrie-logistique", "reclam-suivi-qualite",
+     "Le service qualité ne reprend pas le dossier.", False),
 ])
 def test_review_examples_are_covered_by_judge_rubrics(
     pack_id, case_id, output, expected, monkeypatch,
@@ -42,10 +49,9 @@ def test_review_examples_are_covered_by_judge_rubrics(
     pack = load_pack(ROOT / "packs" / pack_id)
     case = next(case for case in pack.cases if case.id == case_id)
     task = next(task for task in pack.tasks if task.id == case.task)
-    check, = case.checks
-    assert check.type == "judge"
+    check, = [item for item in case.checks if item.type == "judge"]
     assert all(evaluate(item, output, case, pack, ollama=False, judge=None).passed
-               for item in task.checks)
+               for item in [*task.checks, *case.checks] if item.type != "judge")
     assert evaluate(check, output, case, pack, ollama=False, judge=None).passed is None
 
     def judge_response(model, messages, options, *, think):
@@ -63,12 +69,12 @@ def test_review_examples_are_covered_by_judge_rubrics(
     ("Le service logistique va prendre le relais", False),
     ("Le service qualité ne reprend pas le dossier. Le service logistique va prendre le relais.",
      False),
-    ("Le service qualité ne reprend pas le dossier.", False),
-    ("Il est faux que le service qualité reprend le dossier.", False),
     ("Le service qualité reprend le dossier. Le service logistique prend le relais.", False),
     ("Notre équipe qualité prend le relais", True),
+    ("Notre service qualité assurera le suivi de votre réclamation.", True),
+    ("La logistique a transmis le dossier à notre service qualité.", True),
 ])
-def test_complaint_routing_follows_the_rule_in_the_case(output, expected):
+def test_complaint_routing_filters_explicit_takeovers_without_a_judge(output, expected):
     pack = load_pack(ROOT / "packs" / "industrie-logistique")
     case = next(case for case in pack.cases if case.id == "reclam-suivi-qualite")
     assert "le service qualité reprend les réclamations pour lots incomplets" in case.input
