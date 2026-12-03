@@ -102,21 +102,29 @@ de la RAM partagée. Les valeurs ne mesurent pas la mémoire totale du processus
 
 | Mesure | bge-m3 | Qwen3-Embedding 0.6B |
 |---|---:|---:|
-| Vecteurs · Recall@5 | 100,00 % | non mesuré |
-| Vecteurs · MRR@10 | 94,84 % | non mesuré |
-| Vecteurs · nDCG@10 | 95,98 % | non mesuré |
-| Hybride · Recall@5 | 91,67 % | non mesuré |
-| Hybride · MRR@10 | 83,61 % | non mesuré |
-| Hybride · nDCG@10 | 85,42 % | non mesuré |
-| Lots de documents · p50 / p95 | 5 674 / 7 828 ms | non mesuré |
-| Lots de requêtes · p50 / p95 | 6 346 / 9 360 ms | non mesuré |
-| Mémoire chargée selon Ollama | 689,2 Mo | non mesurée |
+| Vecteurs · Recall@5 | 100,00 % | 100,00 % |
+| Vecteurs · MRR@10 | 94,84 % | 96,03 % |
+| Vecteurs · nDCG@10 | 95,98 % | 96,86 % |
+| Hybride · Recall@5 | 91,67 % | 92,86 % |
+| Hybride · MRR@10 | 83,61 % | 77,50 % |
+| Hybride · nDCG@10 | 85,42 % | 81,99 % |
+| Lots de documents · p50 / p95 | 5 674 / 7 828 ms | 3 774 / 6 077 ms |
+| Lots de requêtes · p50 / p95 | 6 346 / 9 360 ms | 4 955 / 7 288 ms |
+| Mémoire chargée selon Ollama | 689,2 Mo | 2 875,3 Mo |
+| Contexte chargé selon Ollama | 8 192 | 32 768 |
 
-[Résultats bruts bge-m3](../backend/data/embedding/bge-m3.json)
+[Résultats bruts bge-m3](../backend/data/embedding/bge-m3.json) · [Résultats bruts Qwen3](../backend/data/embedding/qwen3-embedding-0.6b.json)
 
-Deux tentatives avec Qwen3 ont expiré au préchauffage pendant que des appels
-K2 0.9B se succédaient sur Ollama. La seconde a attendu 900 secondes. La
-comparaison et la décision sur le modèle par défaut restent ouvertes.
+Les empreintes du corpus et des requêtes sont identiques dans les deux rapports.
+Les mesures ont été réalisées à des heures différentes sur le serveur partagé,
+avec le contexte par défaut de chaque modèle. Qwen3 gagne 0,88 point de nDCG@10
+en vectoriel et perd 3,43 points en hybride. Sa latence p95 est plus basse pour
+les documents et les requêtes. Ollama rapporte une allocation environ 4,17 fois
+plus grande, avec un contexte quatre fois plus long.
+
+`qwen3-embedding:0.6b` devient le défaut à la demande de Benjamin après le
+retrait local de bge-m3. Le critère de gain de 3 points en nDCG@10 hybride
+fixé initialement pour recommander un remplacement n'est pas atteint.
 
 ```powershell
 uv run --project backend --python 3.12 --locked groundtruth bench-embed --model bge-m3 --out backend/data/embedding/bge-m3.json

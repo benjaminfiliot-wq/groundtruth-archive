@@ -4,15 +4,15 @@
 
 Système local de détection de régressions pour l'IA : à chaque changement de prompt, de modèle, d'embeddings ou de configuration, Groundtruth rejoue un jeu de tests figé, compare au comportement de référence, **bloque le changement** si la qualité baisse et **alerte l'équipe**. Neutre : chaque métier (niche) est un *Domain Pack* YAML, le cœur ne connaît aucun métier.
 
-> **Tourne avec un modèle local**. K2 Horizon 0.9B (IFM, Apache-2.0) est le défaut de tous les rôles K2, dont le système testé et le juge. Ollama sert aussi les embeddings bge-m3. Le mode `stub` sert aux tests et à la CI sans GPU.
+> **Tourne avec un modèle local**. K2 Horizon 0.9B (IFM, Apache-2.0) est le défaut de tous les rôles K2, dont le système testé et le juge. Ollama sert aussi Qwen3-Embedding 0.6B. Le mode `stub` sert aux tests et à la CI sans GPU.
 >
-> Projet candidat à l'**ASUS Agent Computer Challenge** (#ASUSAgentComputer #AgenticAI #LocalAI). Tout tourne en local : modèles via Ollama (K2 Horizon, bge-m3), aucune donnée ne quitte la machine.
+> Projet candidat à l'**ASUS Agent Computer Challenge** (#ASUSAgentComputer #AgenticAI #LocalAI). Tout tourne en local : modèles via Ollama (K2 Horizon, Qwen3-Embedding), aucune donnée ne quitte la machine.
 
 ## Ce qu'il fait
 
 1. **Domain Packs** : une niche = un dossier YAML (tâches, cas de test, contrôles, seuils, règles de données personnelles). Packs fournis : artisans/BTP, clinique esthétique, industrie/logistique.
 2. **Campagne** : exécute la version de référence et la version candidate du système testé sur tous les cas, plusieurs fois (le bruit des modèles est mesuré, pas ignoré).
-3. **Jury** : contrôles déterministes + similarité d'embeddings (bge-m3) + juge LLM local (K2 Horizon), calibré sur des notes humaines.
+3. **Jury** : contrôles déterministes + similarité d'embeddings (Qwen3-Embedding) + juge LLM local (K2 Horizon), calibré sur des notes humaines.
 4. **Statistiques** : test de McNemar exact sur les cas appariés, détection des cas instables (flaky), seuils par pack.
 5. **Verdict** : `PASS`, `WARN` ou `BLOCK`, rapport Markdown/JSON, commentaire de pull request, alerte n8n/webhook.
 6. **Agents** (LangGraph) : concepteur de tests, analyste de causes, garde-fou anti-injection.

@@ -23,6 +23,11 @@ QWEN = "qwen3-embedding:0.6b"
 VECTOR = [1.0] + [0.0] * (DIMENSIONS - 1)
 
 
+def test_default_embedding_model(monkeypatch):
+    monkeypatch.delenv("GROUNDTRUTH_EMBED_MODEL", raising=False)
+    assert providers.embedding_model() == QWEN
+
+
 def test_model_separates_cache_and_retrieval_collections(monkeypatch, baseline):
     requests = []
 

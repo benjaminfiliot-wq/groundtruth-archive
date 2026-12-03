@@ -107,7 +107,7 @@ def ollama_chat(model, messages, options=None, base_url=None, think=None, *, jso
 
 
 LEGACY_EMBED_MODEL = "bge-m3"
-DEFAULT_EMBED_MODEL = LEGACY_EMBED_MODEL
+DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
 RETRIEVAL_TASK = "Given a search query, retrieve relevant Groundtruth cases or regressions."
 
 
