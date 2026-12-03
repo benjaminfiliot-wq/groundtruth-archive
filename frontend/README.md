@@ -42,6 +42,22 @@ L'en-tête affiche le badge « modèle local : ifm/k2-horizon:3.7b » quand `GET
 
 ## Essai contre l'API réelle sans Ollama
 
+Depuis la racine du dépôt, avec Node.js 22, Python 3.12 et uv :
+
+```bash
+uv sync --project backend --locked
+cd frontend
+npm ci
+npx playwright install chromium
+npm run e2e
+```
+
+Sur Linux, utiliser `npx playwright install --with-deps chromium` pour installer aussi les bibliothèques système. Le test démarre FastAPI sur le port 18100 et Next.js en mode production sur le port 13000. Il utilise un catalogue temporaire limité à `artisans-btp` et `stub-v1`, une base SQLite jetable et une URL Ollama sur un port fermé.
+
+Le parcours lance la campagne via `POST /runs` après l'ouverture de l'accueil, puis vérifie le verdict, le téléchargement de `report.md` dans Chromium, la file de revue vide, la recherche et la page K2. Le test vérifie le nom et le contenu du fichier sauvegardé. En cas d'échec, la capture et la trace sont disponibles dans `frontend/test-results/` et dans l'artefact GitHub Actions `demo-playwright`.
+
+### Essai manuel
+
 Depuis la racine du dépôt (PowerShell). `OLLAMA_BASE_URL` pointe volontairement vers un port fermé : les agents passent en version déterministe et aucune campagne K2 en cours n'est gênée.
 
 ```powershell

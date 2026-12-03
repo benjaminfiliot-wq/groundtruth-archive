@@ -1,0 +1,56 @@
+name: Démo de bout en bout
+
+on:
+  push:
+    branches: [main]
+    paths: &demo_paths
+      - "backend/**"
+      - "frontend/**"
+      - "packs/artisans-btp/**"
+      - "targets/stub-v1.yaml"
+      - ".github/workflows/e2e-demo.yml"
+  pull_request:
+    paths: *demo_paths
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    name: Démo Chromium (FastAPI + Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/playwright
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          python-version-file: backend/.python-version
+          enable-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Mettre Chromium en cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Installer Chromium et ses dépendances système
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Tester le parcours de démo
+        working-directory: frontend
+        run: npm run e2e
+      - name: Publier les captures et traces Playwright en cas d’échec
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: demo-playwright
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

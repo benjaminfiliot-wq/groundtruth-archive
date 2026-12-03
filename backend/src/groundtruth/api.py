@@ -321,7 +321,11 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         verdict = get_run(run_id)["verdict"]
         if verdict is None:
             raise HTTPException(409, "Rapport indisponible")
-        return PlainTextResponse(markdown_report(verdict), media_type="text/markdown")
+        return PlainTextResponse(
+            markdown_report(verdict),
+            media_type="text/markdown",
+            headers={"Content-Disposition": 'attachment; filename="report.md"'},
+        )
 
     @app.post("/reviews", dependencies=[Depends(require_post_token)])
     def create_review(review: ReviewRequest):
