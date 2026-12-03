@@ -377,7 +377,8 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | fait, **sans démarrer Langfuse** (RAM, campagne K2). Vérifié : `docker compose config` vert pour chacun des 9 profils (avec et sans `.env.example`) ; `caddy validate` et `caddy fmt` ; collecteur Langfuse validé (`otelcol-contrib validate`) ; shellcheck sans avertissement sur les 3 scripts ; `terraform fmt -check` et `validate` verts, `plan` : 12 ressources par défaut (inchangé), 55 avec tout activé, précondition qui refuse Langfuse sans secrets et la sauvegarde sans mot de passe ; images toutes épinglées (versions existantes vérifiées au registre). Essais réels brefs puis arrêtés (projet compose isolé, volumes supprimés) : postgres (pgvector 0.8.7 activé à l'init), qdrant 1.20.3 (`/healthz`), Caddy (`tls internal`, préflight CORS de l'API) ; sauvegarde Restic de bout en bout (pg_dump + `data/` + forget/prune) et **test de restauration** `infra/backup/test-restauration.sh` (dépôt temporaire, 3 sauvegardes, `restic check`, fichiers, SQLite et Postgres avec colonne `vector` identiques) vert dans l'image de sauvegarde, avec et sans Postgres, ainsi que les étapes de `restauration.md` rejouées à la lettre. Tests : 15 tests de cohérence `backend/tests/test_infra_phase3.py` (14 réussis, 1 sauté sans restic sous Windows) ; suite backend `-m "not ollama"` : 76 réussis, 1 sauté (après fusion de main). Non vérifié : démarrage réel de Langfuse v3 (ClickHouse 26.3 avec Langfuse 3.227.1, chemin OTLP `/api/public/otel/v1/traces`), Uptime Kuma, frontend reconstruit avec une autre URL d'API. Commandes : `infra/README.md`. |
 | phase 3 : frontend (§ 13.5) | T3 Code | fait : page campagne (sorties baseline/candidate côte à côte, analyse des causes avec repli sur `GET /runs/{id}/analysis`, badge cache, scores Ragas), `/packs/[id]/proposals` en lecture seule (« revue humaine requise »), `/search`, liens Grafana et `/metrics` ; 70 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Essayé dans le navigateur contre l'API réelle avec des cibles stub et Ollama désactivé : verdict BLOCK, analyse déterministe, propositions, `GET /search` en 404 ; badge cache non nul et scores Ragas vérifiés avec des valeurs fictives injectées dans une base jetable. Reste : essai avec `/search` et les contrôles Ragas réels une fois leurs branches fusionnées (commandes : `frontend/README.md`) |
 | vérification croisée phase 3 (Claude Code) | Claude Code | faite le 03/12 sur main : 96 tests backend hors ligne + 2 Postgres réels (pgvector 0.8.7/pg17 en conteneur jetable), campagne BLOCK et recherche `gt_cases`/`gt_failures` de bout en bout sur Postgres, 71 tests Vitest, lint, typecheck et build, 8 profils compose valides, CI verte. Essai dans le navigateur contre l'API réelle : campagne, packs, revue humaine, recherche. Corrigés : reranker et juge Ragas sans réflexion ni plafond, erreurs de programmation avalées par le juge et le reranker, CORS figé à `localhost:3000`, scores de recherche ignorés par le frontend (`rrf_score`/`rerank_score`), badge de modèle figé, test K2 réel lancé par un `pytest` nu. Ragas réel avec K2 0.9B : fidélité 1,0 / 0,0 |
-| phase 4 : contrat K2 (§ 15) | Codex, revue Claude Code | rédigé, en attente de revue. Diff Git vérifié. Suite backend existante hors Ollama : 99 réussis, 3 sautés, 1 désélectionné. |
+| phase 4 : contrat K2 (§ 15) | Codex, revue Claude Code | approuvé par Claude Code le 03/12 avec corrections de calendrier, de compatibilité des cibles et de démonstration Hermes. |
+| phase 4 : backend K2 (§ 15.1 à 15.4) | Codex | profil, banc, API et synthèse livrés. Vérifié hors Ollama : 121 réussis, 3 sautés, 2 désélectionnés. Les deux jeux sont inclus dans le paquet Python. Calibration réelle et essais sur le serveur partagé en attente. |
 
 ## 15. K2 Horizon au cœur de Groundtruth
 
@@ -407,12 +408,14 @@ Réflexion coupée par défaut. `/api/chat` envoie `think: false`, `options.num_
 
 Priorité de résolution, du plus précis au défaut :
 
-- Cibles : `Target.model`, `Target.base_url`, `Target.think` et réglages explicites de `Target.options`. Les plafonds du tableau servent de défaut et bornent les demandes de génération. Une demande explicite hors limites est une erreur de configuration. Le contexte natif explicite reste accepté jusqu'à 32 768, comme dans les cibles existantes. `context_top_k` reste interne au moteur.
+- Cibles : `Target.model`, `Target.base_url`, `Target.think` et réglages explicites de `Target.options`. Le plafond du tableau s'applique uniquement si la cible omet `num_predict` (ou `max_tokens` via `/v1`). Préserver la valeur explicite, y compris les valeurs spéciales d'Ollama. Le contexte natif explicite reste accepté jusqu'à 32 768, comme dans les cibles existantes. `context_top_k` reste interne au moteur.
 - Assistants : choix explicite `--judge` pour `judge` et `ragas`, puis `GROUNDTRUTH_K2_<ROLE>_MODEL` (rôle en majuscules, sauf `target`), puis les réglages historiques. Pour `judge` et `ragas`, lire `GROUNDTRUTH_JUDGE_MODEL`. Pour `reranker`, lire `GROUNDTRUTH_RERANKER_MODEL`, puis `GROUNDTRUTH_AGENT_MODEL`. Les trois agents lisent `GROUNDTRUTH_AGENT_MODEL`. Ragas hérite du juge résolu en l'absence de réglage propre. La résolution du juge ne change pas les conditions d'activation existantes.
 - `OLLAMA_BASE_URL` définit le serveur commun (défaut `http://localhost:11434`). Le profil K2 utilise un serveur Ollama local, y compris via le réseau privé du compose local. `GROUNDTRUTH_MODEL_TIMEOUT` surcharge le délai HTTP du tableau en secondes, avec une valeur finie strictement positive.
 - `GROUNDTRUTH_AGENT_THINK=false|true|low|medium|high` reste une surcharge explicite des assistants. Sur `/v1`, `true` conserve le comportement de réflexion du serveur, `false` devient `none` et les niveaux sont transmis tels quels. Identifier les réglages hors calibration dans les rapports.
 
-Pour K2, un tag hors registre donne une erreur explicite. Les cibles des autres familles gardent leur résolution actuelle. Une variante absente ne déclenche ni téléchargement ni substitution silencieuse. Une cible K2 indisponible met la campagne en erreur. Les contrôles juge et Ragas indisponibles restent sautés (`passed: null`). Les agents et le reranker gardent leurs replis déterministes. Une réponse de juge invalide vaut échec. La CI avec des cibles stub n'envoie aucun appel K2. La clé de cache K2 (§ 10) inclut les réglages résolus, le transport et le serveur, avec une version de clé propre au profil. Les anciennes entrées K2 sont ignorées.
+Pour K2, un tag hors registre donne une erreur explicite. Les cibles des autres familles gardent leur résolution actuelle. Une variante absente ne déclenche ni téléchargement ni substitution silencieuse. Une cible K2 indisponible met la campagne en erreur. Les contrôles juge et Ragas indisponibles restent sautés (`passed: null`). Les agents et le reranker gardent leurs replis déterministes. Une réponse de juge invalide vaut échec. La CI avec des cibles stub n'envoie aucun appel K2.
+
+Conserver la clé historique (§ 10) pour les cibles natives dont le profil ne change pas la requête sur `http://localhost:11434`. Quand un réglage implicite devient explicite, utiliser une clé versionnée avec les réglages résolus. Les fichiers K2 actuels omettent `num_predict` : le défaut de 512 tokens borne désormais la génération et peut tronquer une réponse longue. Leur cache est recalculé pour cette raison. La clé change aussi si le profil normalise le tag ou corrige un risque de collision historique entre serveurs ou transports.
 
 ### 15.2 Mesurer et calibrer avant de choisir
 
@@ -479,10 +482,10 @@ Remplacer atomiquement le bloc entre `<!-- k2:begin -->` et `<!-- k2:end -->` da
 
 ### 15.5 Hermes, tests et livraison
 
-Hermes documente dans `docs/BENCHMARKS.md` la version du client, le serveur, le tag, la commande, le contexte chargé si connu et la latence observée. La démo consiste à proposer un cas fictif et son assertion en JSON sur un pack existant, avec revue humaine. Utiliser une session sans outils d'écriture. La compatibilité du client se vérifie après la campagne partagée, avec une seule consigne courte.
+La démonstration Hermes est déjà en cours dans le worktree dédié `hermes-k2`, avec les outils fichiers et terminal, sur K2 3.7B q4. Le scénario produit un fichier à relire humainement avant de retenir le cas ou son assertion. Cette session suffit. Reporter dans `docs/BENCHMARKS.md` les observations disponibles après cette revue, dont la version du client, le tag, le contexte et la latence si mesurés.
 
 ```powershell
-hermes chat --provider custom --base-url http://127.0.0.1:11434/v1 -m ifm/k2-horizon:0.9b --reasoning none
+hermes chat --provider custom --base-url http://127.0.0.1:11434/v1 -m ifm/k2-horizon:3.7b-q4_K_M --reasoning none
 ```
 
 Hermes appelle Ollama directement, hors du processus Groundtruth. La commande reprend un tag du registre et la politique de réflexion du profil. Les mesures de la session vont dans le compte rendu de démo.
@@ -494,7 +497,9 @@ Hermes appelle Ollama directement, hors du processus Groundtruth. La commande re
 - `backend/tests/test_k2_ollama.py` : marque `ollama` opt-in. Inventaire puis deux appels courts en 0.9b, un par transport, avec réflexion coupée. Saut explicite si le service ou le tag manque. Les jeux complets se rejouent via la CLI. Les tests de CI simulent les trois variantes et les réponses HTTP.
 
 ```powershell
-uv run --project backend --extra ragas pytest backend/tests -m "not ollama"
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama"
+Remove-Item Env:OLLAMA_BASE_URL
 uv run --project backend --extra ragas pytest backend/tests/test_k2_ollama.py -m ollama
 uv run --project backend uvicorn groundtruth.api:app --host 127.0.0.1 --port 8100
 npm --prefix frontend test
@@ -505,12 +510,11 @@ npm --prefix frontend run build
 
 | Date cible | Responsable | Livrable |
 |---|---|---|
-| 03/12 | Codex puis Claude Code | PR brouillon du contrat. Attendre la relecture avant de coder. |
-| 04/12 après accord | Codex et T3 Code | Profil, adaptateurs, API et banc hors ligne côté backend. Page et tests de contrat côté frontend en parallèle. |
-| 05/12, selon disponibilité d'Ollama | Codex, Hermes sur K2 | Calibration réelle et synthèse des rapports existants. Démo Hermes courte après les mesures prioritaires. |
+| 03/12 | Codex et T3 Code | Contrat approuvé. Profil, adaptateurs, API, collecte et banc hors ligne côté backend dès le 03/12. Page et tests de contrat côté frontend en parallèle. |
+| Dès la fin de la campagne partagée | Codex et Claude Code | Calibration réelle, puis synthèse. Revue humaine du fichier de la session Hermes existante sur q4. |
 | 05/12 avant clôture | Claude Code | Revue, fusion, contre-vérification navigateur/API et compte rendu local. |
 
-Tant que la campagne partagée tourne, réserver Ollama à cette campagne. Prioriser les rapports existants et la vérification hors ligne si le créneau du 05/12 manque. Publier les profils encore provisoires et les mesures manquantes. Ne jamais redémarrer ni arrêter Ollama pour la phase 4. Données fictives, aucun secret, aucune API payante.
+Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appel réel à Ollama pendant sa vérification. Publier les profils encore provisoires et les mesures manquantes si le créneau manque. Ne jamais redémarrer ni arrêter Ollama pour la phase 4. Données fictives, aucun secret, aucune API payante.
 
 ## 16. Orchestration n8n (phase 4)
 
