@@ -366,7 +366,7 @@ Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Play
 
 | Module | Responsable | État |
 |---|---|---|
-| garde-fou et pré-juge par embeddings (§ 17) | Codex | Classifieur, corpus et banc livrés. Suite backend hors Ollama : 129 réussis, 7 sautés, 2 désélectionnés. Mesure Ollama en attente du créneau partagé. |
+| garde-fou et pré-juge par embeddings (§ 17) | Codex | Mesure locale Qwen3 0.6B et K2 0.9B publiée dans [BENCHMARKS](BENCHMARKS.md). Les deux phases du garde-fou sont qualifiées sur le jeu synthétique. Le pré-juge reste provisoire. Suite backend hors Ollama : 136 réussis, 7 sautés, 2 désélectionnés. |
 | Contrat (ce fichier), README, AGENTS | Claude Code (orchestrateur) | fait |
 | backend : moteur, CLI, API, tests | Codex via Orca | fait (§ 2 à 6) ; 34 tests pytest sous Python 3.12, dont la persistance SQLite et les trois packs sans Ollama (35/35 cas, 7/7 régressions compatibles détectées, aucun faux positif) |
 | frontend : tableau de bord | T3 Code | fait : 5 pages branchées sur les routes du contrat (dont `/reviews/queue` et `/benchmarks`, bouton « Lancer le banc », badge « modèle local » via `/health`), mode démo avec les vrais packs, 35 tests Vitest ; `npm run build` et `npm run lint` verts (lancer et tester : `frontend/README.md`). |

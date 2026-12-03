@@ -142,8 +142,6 @@ def guardrail(pack, entries, *, phase, reasoner):
             batch = pending
             if not batch:
                 continue
-            if not embed_guard.qualified_guardrail():
-                continue
         kinds, texts, data = guardrail_request(batch, phase)
         result = reasoner.ask(GUARDRAIL_PROMPT[phase], data) or {}
         findings = result.get("flags")

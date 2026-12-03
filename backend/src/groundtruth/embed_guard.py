@@ -121,15 +121,3 @@ def model_digest():
     if not digest:
         raise ValueError(f"Modèle d'embedding indisponible : {model_name()}")
     return digest
-
-
-def qualified_guardrail():
-    model = k2.role_model("guardrail")
-    if not k2.is_k2(model):
-        return False
-    profile = k2.resolve_profile("guardrail", model=model)
-    validation = k2.validated_settings("guardrail", profile)
-    if validation is None:
-        return False
-    _, models, _ = k2._cached_inventory()
-    return (models or {}).get(model.casefold(), {}).get("digest") == validation.digest
