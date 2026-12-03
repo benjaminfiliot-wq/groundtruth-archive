@@ -21,7 +21,7 @@ export interface PollOptions<T> {
  * Si l'API ne répond pas, le bandeau « mode démo » s'active pour toute l'application.
  * `reload()` relit sans repasser par l'état de chargement. La phase `error` n'arrive que si le repli échoue aussi.
  */
-export function useApiData<T>(call: () => Promise<T>, fallback: () => T, poll?: PollOptions<T>) {
+export function useApiData<T>(call: () => Promise<T>, fallback: (error: unknown) => T, poll?: PollOptions<T>) {
   const [state, setState] = useState<DataState<T>>({ phase: "loading" });
   const [tick, setTick] = useState(0);
 
@@ -36,6 +36,7 @@ export function useApiData<T>(call: () => Promise<T>, fallback: () => T, poll?: 
       (error: unknown) => {
         // Le repli lui-même peut échouer (identifiant inconnu de la démo).
         if (!active) return;
+        setDemoMode(false);
         setState({ phase: "error", message: error instanceof Error ? error.message : "Erreur inconnue" });
       },
     );

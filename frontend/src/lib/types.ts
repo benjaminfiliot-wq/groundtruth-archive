@@ -5,6 +5,7 @@
 
 export type Decision = "PASS" | "WARN" | "BLOCK";
 export type RunStatus = "queued" | "running" | "done" | "error";
+export type RunTrigger = "manuel" | "n8n-nuit" | "n8n-relance" | "ci";
 export type CaseStatus = "stable_pass" | "stable_fail" | "regressed" | "fixed";
 export type ReviewLabel = "ok" | "ko";
 
@@ -97,12 +98,23 @@ export interface RunCreated {
 export interface RunSummary {
   id: string;
   created_at: string;
+  finished_at: string | null;
+  trigger: RunTrigger;
   pack: string;
   baseline: string;
   candidate: string;
   status: RunStatus;
   decision: Decision | null;
   delta: number | null;
+}
+
+/** GET /orchestration/status */
+export interface OrchestrationStatus {
+  api: "ok";
+  ollama: boolean;
+  queue: { queued: number; running: number };
+  last_run: { id: string; decision: Decision | null; finished_at: string } | null;
+  reviews_pending: number;
 }
 
 /** §4.1 : un cas du verdict */
@@ -172,6 +184,7 @@ export interface RunDetail {
   status: RunStatus;
   created_at: string;
   finished_at: string | null;
+  trigger: RunTrigger;
   pack: string;
   baseline: string;
   candidate: string;

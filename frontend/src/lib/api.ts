@@ -6,6 +6,7 @@ import type {
   BenchmarkRequest,
   BenchmarkSummary,
   Health,
+  OrchestrationStatus,
   PackDetail,
   PackSummary,
   ProposalBatch,
@@ -15,6 +16,7 @@ import type {
   RunCreated,
   RunDetail,
   RunRequest,
+  RunStatus,
   RunSummary,
   SearchHit,
   Target,
@@ -63,13 +65,23 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_
 
 const seg = encodeURIComponent;
 
+function withQuery(path: string, values: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  return query.size ? `${path}?${query}` : path;
+}
+
 export const api = {
   health: () => request<Health>("/health"),
   k2: async () => parseK2Status(await request<unknown>("/k2")),
   packs: () => request<PackSummary[]>("/packs"),
   pack: (id: string) => request<PackDetail>(`/packs/${seg(id)}`),
   targets: () => request<Target[]>("/targets"),
-  runs: () => request<RunSummary[]>("/runs"),
+  orchestrationStatus: () => request<OrchestrationStatus>("/orchestration/status"),
+  runs: ({ status, since, limit }: { status?: RunStatus[]; since?: string; limit?: number } = {}) =>
+    request<RunSummary[]>(withQuery("/runs", { status: status?.join(",") || undefined, since, limit })),
   run: (id: string) => request<RunDetail>(`/runs/${seg(id)}`),
   createRun: (body: RunRequest) =>
     request<RunCreated>("/runs", {
@@ -99,7 +111,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(review),
     }),
-  reviewQueue: () => request<ReviewQueueItem[]>("/reviews/queue"),
+  reviewQueue: (limit?: number) => request<ReviewQueueItem[]>(withQuery("/reviews/queue", { limit })),
   reviews: () => request<ReviewRecord[]>("/reviews"),
   benchmarks: () => request<BenchmarkSummary[]>("/benchmarks"),
   benchmark: (id: string) => request<BenchmarkDetail>(`/benchmarks/${seg(id)}`),
@@ -117,11 +129,11 @@ export interface Loaded<T> {
   demo: boolean;
 }
 
-/** Appelle l'API ; en cas d'échec renvoie le repli fictif (jamais d'exception). */
-export async function loadOrDemo<T>(call: () => Promise<T>, fallback: () => T): Promise<Loaded<T>> {
+/** Appelle l'API et laisse le repli décider comment traiter un échec. */
+export async function loadOrDemo<T>(call: () => Promise<T>, fallback: (error: unknown) => T): Promise<Loaded<T>> {
   try {
     return { data: await call(), demo: false };
-  } catch {
-    return { data: fallback(), demo: true };
+  } catch (error) {
+    return { data: fallback(error), demo: true };
   }
 }

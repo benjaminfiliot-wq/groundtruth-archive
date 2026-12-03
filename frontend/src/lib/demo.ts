@@ -160,6 +160,7 @@ const PASS_VERDICT: Verdict = {
 const DEMO_RUNS: RunDetail[] = [
   {
     id: "demo-run-004",
+    trigger: "n8n-relance",
     status: "running",
     created_at: "2026-12-03T09:12:00Z",
     finished_at: null,
@@ -170,6 +171,7 @@ const DEMO_RUNS: RunDetail[] = [
   },
   {
     id: "demo-run-003",
+    trigger: "n8n-nuit",
     status: "done",
     created_at: "2026-12-02T16:40:00Z",
     finished_at: "2026-12-02T17:05:00Z",
@@ -180,6 +182,7 @@ const DEMO_RUNS: RunDetail[] = [
   },
   {
     id: "demo-run-002",
+    trigger: "manuel",
     status: "done",
     created_at: "2026-12-01T11:05:00Z",
     finished_at: "2026-12-01T11:31:00Z",
@@ -190,6 +193,7 @@ const DEMO_RUNS: RunDetail[] = [
   },
   {
     id: "demo-run-001",
+    trigger: "ci",
     status: "done",
     created_at: "2026-11-30T08:30:00Z",
     finished_at: "2026-11-30T08:30:02Z",
@@ -204,6 +208,8 @@ export function demoRuns(): RunSummary[] {
   return DEMO_RUNS.map((r) => ({
     id: r.id,
     created_at: r.created_at,
+    finished_at: r.finished_at,
+    trigger: r.trigger,
     pack: r.pack,
     baseline: r.baseline,
     candidate: r.candidate,
