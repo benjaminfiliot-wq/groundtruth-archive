@@ -17,6 +17,8 @@ services:
       # Traces OTLP : vide = rien n'est envoyé. Avec le profil observability :
       # OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      # Origines du frontend autorisées en direct (sans Caddy) ; Caddy gère la sienne (profil ops).
+      GROUNDTRUTH_CORS_ORIGINS: ${GROUNDTRUTH_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,https://groundtruth.localhost:8443}
     ports:
       - "127.0.0.1:8100:8000"
     volumes:

@@ -9,7 +9,7 @@
 # Variables d'environnement lues par Caddy (valeurs par défaut ci-dessous) :
 #   GT_DOMAIN         domaine de base                    (groundtruth.localhost)
 #   GT_PUBLIC_ORIGIN  origine du frontend vue du navigateur (https://groundtruth.localhost:8443),
-#                     autorisée en CORS sur l'API (le backend n'autorise que http://localhost:3000)
+#                     autorisée en CORS sur l'API par Caddy (le backend lit aussi GROUNDTRUTH_CORS_ORIGINS)
 {
 	# Le port publié (8443) diffère de 443 : une redirection HTTP -> HTTPS pointerait au mauvais endroit.
 	auto_https disable_redirects
