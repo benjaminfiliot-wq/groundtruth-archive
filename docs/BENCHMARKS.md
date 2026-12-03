@@ -19,3 +19,7 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 - Atteindre 20 tokens/s ou plus avec K2 3.7B demande une mémoire plus rapide : une carte graphique dédiée (RTX 5060 Ti 16 Go ≈ 448 Go/s, RTX 5080 ≈ 960 Go/s, Radeon AI PRO R9700 32 Go ≈ 640 Go/s), soit 10 à 25 fois la bande passante de cette machine.
 - Sur cette machine, seul le modèle 0.9B dépasse 20 tokens/s, au prix de la qualité. Groundtruth sert justement à mesurer si un modèle plus petit ou plus compressé régresse (mutations `swap_model`).
 - Avec Claude Code comme agent, le prompt système fait ≈ 36 500 tokens : à 26 tokens/s de lecture il fallait plus de 20 minutes avant la première action ; à 70 tokens/s, environ 9 minutes. D'où un contexte de 65 536 tokens et la version 4 bits pour l'agent.
+
+## Campagne réelle q8 contre q4 (nuit du 03/12)
+
+Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Il faut la relancer sur une machine moins chargée. C'est un argument de plus pour du matériel dédié.

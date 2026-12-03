@@ -165,3 +165,12 @@ def test_review_schema_migration(tmp_path):
             "run_id": "fictif", "case_id": "voyant", "label": "ok", "note": "",
             "created_at": None,
         }]
+
+
+def test_model_timeout_reglable(monkeypatch):
+    from groundtruth import providers
+
+    monkeypatch.delenv("GROUNDTRUTH_MODEL_TIMEOUT", raising=False)
+    assert providers.model_timeout() == 900
+    monkeypatch.setenv("GROUNDTRUTH_MODEL_TIMEOUT", "120")
+    assert providers.model_timeout() == 120

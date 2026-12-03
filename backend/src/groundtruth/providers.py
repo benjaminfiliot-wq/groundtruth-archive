@@ -32,9 +32,17 @@ def generate(target: Target, task: str, source: str) -> str:
         f"{base_url.rstrip('/')}/chat/completions",
         json={**target.options, "model": target.model, "messages": messages},
         headers={"Authorization": f"Bearer {key}"} if key else {},
-        timeout=300,
+        timeout=model_timeout(),
     ), system="openai")
     return data["choices"][0]["message"]["content"]
+
+
+def model_timeout() -> float:
+    """Délai d'un appel de modèle en secondes (GROUNDTRUTH_MODEL_TIMEOUT, défaut 900).
+
+    Sur une machine sans GPU dédié, K2 3.7B en 8 bits écrit ~5-7 tokens/s : une
+    réponse longue dépasse vite 300 s, d'où un défaut large et réglable."""
+    return float(os.getenv("GROUNDTRUTH_MODEL_TIMEOUT", "900"))
 
 
 def ollama_url() -> str:
@@ -55,7 +63,7 @@ def ollama_chat(model, messages, options=None, base_url=None) -> str:
         json={
             "model": model, "messages": messages, "stream": False, "options": options or {},
         },
-        timeout=300,
+        timeout=model_timeout(),
     ))
     return data["message"]["content"]
 
