@@ -72,16 +72,17 @@ def test_calibration_replay_uses_frozen_judge_threshold(monkeypatch, tmp_path, c
 
 
 def test_errors_are_preserved_and_absence_skips(monkeypatch):
-    model = k2.K2_VARIANTS["q4"].model
+    model = k2.K2_VARIANTS["0.9b"].model
 
     def unavailable(*_args):
         raise httpx.ReadTimeout("fictif")
 
     monkeypatch.setattr(k2, "chat", unavailable)
-    report = k2_eval.evaluate_role("guardrail", ("q4", "q8"), split="calibration", repeats=1,
+    report = k2_eval.evaluate_role("guardrail", ("0.9b",), split="calibration", repeats=1,
                                    installed={model.casefold(): {"digest": "fictif"}})
-    error, skipped = report["results"]
+    error, = report["results"]
     assert error["status"] == "error" and error["errors"] == 12
     assert error["latency_s"]["count"] == 2
-    assert skipped["status"] == "skipped"
+    absent = k2_eval.evaluate_role("guardrail", ("0.9b",), split="calibration", repeats=1, installed={})
+    assert absent["results"][0]["status"] == "skipped"
     assert k2_eval.selected_variant(report["results"], "guardrail") is None

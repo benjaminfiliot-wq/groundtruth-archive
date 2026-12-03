@@ -11,7 +11,7 @@ from groundtruth.models import Target
 from conftest import FIXTURES
 
 OLLAMA_RESPONSE = {
-    "model": "ifm/k2-horizon:3.7b",
+    "model": "ifm/k2-horizon:0.9b",
     "message": {"role": "assistant", "content": '{"urgent": true}'},
     "prompt_eval_count": 200,
     "prompt_eval_duration": 500_000_000,  # 0,5 s -> 400 tokens/s
@@ -54,7 +54,7 @@ def test_tokens_per_second_ignore_les_champs_inexploitables():
 
 
 def test_appel_ollama_cree_un_span_et_des_metriques(spans, ollama):
-    model = "ifm/k2-horizon:3.7b"
+    model = "ifm/k2-horizon:0.9b"
     before = {
         "read": sample("groundtruth_model_tokens_per_second_sum", model=model, phase="lecture"),
         "write": sample("groundtruth_model_tokens_per_second_sum", model=model, phase="ecriture"),

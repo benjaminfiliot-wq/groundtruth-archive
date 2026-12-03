@@ -487,22 +487,11 @@ const k2Role = (num_ctx: number, max_output_tokens: number, timeout_s: number): 
 
 /** État fictif de GET /k2 : budgets de départ du §15.1 ; empreintes et débits observés inventés. */
 export function demoK2Status(): K2Status {
-  const idle = { samples: 0, mean_tps: null };
   return {
     schema_version: 1,
     observed_at: "2026-12-03T12:00:00Z",
     ollama: { tags: "ok", ps: "ok" },
     variants: [
-      {
-        id: "q8", model: "ifm/k2-horizon:3.7b", installed: true, loaded: false,
-        digest: "sha256:demo-q8", loaded_num_ctx: null, reference_write_tps: 5.9,
-        throughput: { read: idle, write: idle },
-      },
-      {
-        id: "q4", model: "ifm/k2-horizon:3.7b-q4_K_M", installed: true, loaded: false,
-        digest: "sha256:demo-q4", loaded_num_ctx: null, reference_write_tps: 9.9,
-        throughput: { read: idle, write: idle },
-      },
       {
         id: "0.9b", model: LOCAL_MODEL, installed: true, loaded: true,
         digest: "sha256:demo-09b", loaded_num_ctx: 16384, reference_write_tps: 25.5,

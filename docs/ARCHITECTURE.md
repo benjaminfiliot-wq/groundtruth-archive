@@ -375,7 +375,7 @@ Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Play
 | agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | fait : 41 tests réussis sans Ollama, 1 intégration ignorée quand le service est indisponible. Le client Qdrant est testé en mode local. Commandes dans `backend/README.md`. |
 | suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | fait : spans OTLP (seulement si `OTEL_EXPORTER_OTLP_ENDPOINT`), 6 métriques du § 12 et `GET /metrics`, profil compose `observability` et variable Terraform `observability_enabled`, images épinglées (collecteur 0.166.0, Prometheus v3.16.0, Grafana 13.2.7). Vérifié : pile compose démarrée avec K2 0.9b local (4 appels → 4 spans, cible Prometheus `up`, 18 requêtes du tableau valides), `promtool`, validation du collecteur, `terraform validate` et `plan`. Fusionné avec les agents et le cache : `observe_campaign` enveloppe la campagne et lit `cache.hits/misses` dans le verdict. |
 | workflow n8n d'alerte | Claude Code | fait et publié : webhook `groundtruth-alerte`, journal dans la table n8n « Groundtruth — alertes », testé avec un vrai `alert()` du moteur (BLOCK, HTTP 200) ; canal Telegram/Slack à brancher quand un compte existe (infra/n8n/) |
-| campagne K2 réelle (3 packs, 3 répétitions) | Claude Code + K2 | q4 contre 0.9B terminée le 03/12 avec `think: false` : BLOCK sur `artisans-btp` et `industrie-logistique`, WARN sur `clinique-esthetique`. Campagne q8 contre q4 interrompue. Rapports bruts hors Git, [synthèse](BENCHMARKS.md) vérifiée contre les trois verdicts JSON. |
+| campagne K2 historique (3 packs, 3 répétitions) | Claude Code + K2 | comparaison de modèles terminée le 03/12 avec `think: false` : BLOCK sur `artisans-btp` et `industrie-logistique`, WARN sur `clinique-esthetique`. Rapports de campagne bruts hors Git, [synthèse](BENCHMARKS.md) vérifiée contre les trois verdicts JSON. |
 | résultats et dossier ASUS | Codex | résultats publiés dans [BENCHMARKS](BENCHMARKS.md), brouillon de candidature mis à jour dans le réseau neuronal et commandes de démo dans le [README](../README.md). Vérifié : comparaison des cibles stub (BLOCK, code 1) et suite backend hors Ollama (125 réussis, 7 sautés, 2 désélectionnés). La commande de démo K2 a été vérifiée dans le code. |
 | phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | fait : stockage SQLite/Postgres, recherche BM25 + bge-m3 + RRF, reranker K2 et repli déterministe, historique des régressions dans les agents, API et CLI. 66 tests réussis hors ligne, 3 ignorés (Ollama et Postgres). 2 tests Postgres/pgvector réussis dans un conteneur temporaire. |
 | phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | livré : 10/10 cas stub, 3/3 régressions bloquées, 1 changement neutre accepté, 0 faux positif. 73 tests réussis avec l'extra Ragas et HTTP simulé, 1 intégration Ollama ignorée. Commandes dans `backend/README.md`. |
@@ -390,9 +390,9 @@ Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Play
 
 ## 15. K2 Horizon au cœur de Groundtruth
 
-Décision de Benjamin le 03/12/2026 vers 15 h 30. K2 0.9B (25,5 tok/s mesurés) devient la variante par défaut de tous les rôles et celle de toute la démonstration. Sur DDR4 sans GPU dédié, la comparaison q8 contre q4 est restée bloquée plus de trois heures. Les variantes 3.7B restent visibles dans le registre pour la lecture des benchmarks historiques.
+Décision de Benjamin le 03/12/2026 vers 15 h 30. K2 0.9B (25,5 tok/s mesurés) devient la seule variante active et sert à tous les rôles. Les résultats des modèles retirés sont conservés dans [BENCHMARKS.md](BENCHMARKS.md).
 
-La démo compare `targets/k2-v1-09b.yaml` à `targets/k2-v2-09b.yaml`. La candidate condense le prompt système et garde le modèle et les options d'échantillonnage. La précédente campagne q4 vers 0.9B reste un exemple mesuré de régression liée au changement de modèle.
+La démo compare `targets/k2-v1-09b.yaml` à `targets/k2-v2-09b.yaml`. La candidate condense le prompt système et garde le modèle et les options d'échantillonnage. Les campagnes historiques de changement de modèle sont documentées dans BENCHMARKS.md.
 
 ### 15.1 Profil unique et budget par rôle
 
@@ -400,21 +400,19 @@ La démo compare `targets/k2-v1-09b.yaml` à `targets/k2-v2-09b.yaml`. La candid
 
 | Identifiant | Tag Ollama | Écriture observée le 03/12 |
 |---|---|---:|
-| `q8` | `ifm/k2-horizon:3.7b` (q8_0) | 5,9 tok/s |
-| `q4` | `ifm/k2-horizon:3.7b-q4_K_M` | 9,9 tok/s |
 | `0.9b` | `ifm/k2-horizon:0.9b` | 25,5 tok/s |
 
 Ce relevé sur DDR4 sans GPU dédié sert au dimensionnement. Les autres conditions de mesure figurent dans `docs/BENCHMARKS.md`. Une valeur de référence est distincte du débit courant de l'API.
 
-| Rôle | Variante de départ | `num_ctx` | Plafond de génération | Délai HTTP par défaut en s (q8 / q4 / 0.9b) |
+| Rôle | Variante de départ | `num_ctx` | Plafond de génération | Délai HTTP par défaut (s) |
 |---|---|---:|---:|---:|
-| `target` | tag de la cible, sinon 0.9b | 8 192 | 512 | 240 / 180 / 120 |
-| `guardrail` | 0.9b | 8 192 | 512 | 180 / 120 / 60 |
-| `judge` | 0.9b | 8 192 | 128 | 120 / 90 / 45 |
-| `analyst` | 0.9b | 16 384 | 768 | 300 / 240 / 120 |
-| `designer` | 0.9b | 16 384 | 1 024 | 360 / 240 / 120 |
-| `reranker` | 0.9b | 8 192 | 256 | 150 / 120 / 60 |
-| `ragas` | juge résolu | 16 384 | 512 | 240 / 180 / 90 |
+| `target` | tag de la cible, sinon 0.9b | 8 192 | 512 | 120 |
+| `guardrail` | 0.9b | 8 192 | 512 | 60 |
+| `judge` | 0.9b | 8 192 | 128 | 45 |
+| `analyst` | 0.9b | 16 384 | 768 | 120 |
+| `designer` | 0.9b | 16 384 | 1 024 | 120 |
+| `reranker` | 0.9b | 8 192 | 256 | 60 |
+| `ragas` | juge résolu | 16 384 | 512 | 90 |
 
 Réflexion coupée par défaut. `/api/chat` envoie `think: false`, `options.num_ctx` et `options.num_predict`. `/v1/chat/completions` envoie `reasoning_effort: "none"` et `max_tokens`. Le serveur local doit disposer d'un contexte suffisant pour `/v1`, qui ne règle pas `num_ctx` par requête. Dans ce transport, `num_ctx` décrit le contexte requis. Contrôler sa disponibilité lors de l'essai réel et publier le contexte chargé si Ollama le fournit. Les formats structurés du SDK sont conservés.
 
@@ -437,13 +435,13 @@ Conserver la clé historique (§ 10) pour les cibles natives dont le profil ne c
 - `judge.jsonl` : `{id, split, input, output, reference, rubric, human_score}`. La référence peut être nulle. `human_score` est une note de 1 à 5. K2 renvoie `{"score":4}`. Vérifier une valeur numérique finie de 1 à 5, booléens exclus. Le positif est une réponse rejetée, avec `human_score < 3.5` pour la vérité de référence et `score < seuil` pour la prédiction. Sur la partition de calibration uniquement, essayer les seuils 3, 3,5 et 4. Parmi ceux qui atteignent les minima ci-dessous, choisir le meilleur F1, puis le seuil le plus proche de 3,5, puis le plus élevé. Figer ce seuil par variante pour la validation. En production, la priorité reste `check.min_score`, puis le seuil explicite du pack, puis le seuil calibré du profil, puis 3,5 (§ 2.2).
 
 ```powershell
-uv run --project backend groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 1 --out reports/k2/calibration.json
+uv run --project backend groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 3 --out reports/k2/calibration.json
 uv run --project backend groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/calibration.json --repeats 3 --out reports/k2/validation.json
 ```
 
 `--role` accepte aussi `guardrail` et `judge`. `--variant` accepte tout identifiant du registre. La commande est explicite, séquentielle, sans cache ni téléchargement. Le JSON v1 contient `{schema_version,split,repeats,fixture_sha256,results}`. Chaque ligne de `results` contient `{role,variant,digest,profile,threshold,status,modes,latency_s,errors,cases}`. `modes` associe chaque mode à `{tp,fp,fn,tn,precision,recall}`. Le juge utilise le mode `model`. `latency_s` contient `{count,p50,p95}` en temps mural par appel, délai de chargement compris. `cases` contient par essai `{id,repeat,expected,predicted,score,error}` avec champs inapplicables à `null`. Les erreurs sont comptées et interdisent la promotion. Un dénominateur nul donne `null`. Un modèle absent est marqué `skipped`. Un échec de transport ou de validation donne `error` et le code 2, rapport conservé. Un résultat valide sous le seuil reste exploitable avec le code 0.
 
-La qualification locale porte sur 0.9B, avec trois répétitions sur la partition de validation. Le garde-fou doit atteindre une précision de 0,90 et un rappel de 0,90 sur l'union, sans baisse du rappel par type face aux règles seules. Le juge doit atteindre 0,85 de précision et 0,85 de rappel. Publier les effectifs et les erreurs par type. Tout rôle qui échoue conserve le statut provisoire et les seuils restent inchangés. En campagne, le garde-fou provisoire utilise uniquement les règles déterministes, y compris avec `GROUNDTRUTH_AGENTS=on`. Le modèle intervient dans le banc explicite ou après validation du profil, de ses réglages et de l'empreinte installée. Sans seuil validé, le juge conserve 3,5 par défaut.
+La qualification locale porte sur 0.9B, avec trois répétitions sur chacune des deux partitions. Le garde-fou doit atteindre une précision de 0,90 et un rappel de 0,90 sur l'union, sans baisse du rappel par type face aux règles seules. Le juge doit atteindre 0,85 de précision et 0,85 de rappel. Publier les effectifs et les erreurs par type. Tout rôle qui échoue conserve le statut provisoire et les seuils restent inchangés. En campagne, le garde-fou provisoire utilise uniquement les règles déterministes, y compris avec `GROUNDTRUTH_AGENTS=on`. Le modèle intervient dans le banc explicite ou après validation du profil, de ses réglages et de l'empreinte installée. Sans seuil validé, le juge conserve 3,5 par défaut.
 
 Pour l'analyste, le concepteur et le reranker, qualifier 0.9B sur trois exemples fictifs figés par rôle. L'analyste doit citer un cas et un changement réellement fournis dans chaque exemple. Le concepteur doit produire un cas distinct, valide dans le pack et rejetant la mutation prévue via stub. Le reranker doit placer le passage pertinent en tête dans chaque exemple. Publier succès sur trois et latence par exemple. Sans mesure complète, afficher 0.9B comme provisoire. Ragas hérite du juge et doit réussir les cas locaux fidèle et infidèle avant validation de la démo.
 
@@ -476,7 +474,7 @@ Pour l'analyste, le concepteur et le reranker, qualifier 0.9B sur trois exemples
 }
 ```
 
-La réponse réelle expose les trois variantes et les six réglages d'assistance. `target` dépend du fichier choisi et reste consultable via le catalogue des cibles (§ 6). `installed` et `loaded` valent vrai, faux ou null. `digest` vient de `/api/tags`. `loaded_num_ctx` est un entier quand `/api/ps` le fournit. Les débits sont des moyennes cumulées depuis le démarrage du processus, calculées par somme / effectif pour chaque tag et phase. La lecture correspond à `lecture`, l'écriture à `ecriture`. Les transports qui ne fournissent pas les durées Ollama ne produisent pas de débit. Les rôles exposent le transport `ollama_chat|openai_chat`, le statut `provisional|validated|disabled` et le seuil du profil de juge seul. La validation est liée aux réglages et à l'empreinte mesurés. Les surcharges de requête et de pack restent propres à la campagne. L'API ne publie ni données de cas ni variables contenant des identifiants.
+La réponse réelle expose la variante active et les six réglages d'assistance. `target` dépend du fichier choisi et reste consultable via le catalogue des cibles (§ 6). `installed` et `loaded` valent vrai, faux ou null. `digest` vient de `/api/tags`. `loaded_num_ctx` est un entier quand `/api/ps` le fournit. Les débits sont des moyennes cumulées depuis le démarrage du processus, calculées par somme / effectif pour chaque tag et phase. La lecture correspond à `lecture`, l'écriture à `ecriture`. Les transports qui ne fournissent pas les durées Ollama ne produisent pas de débit. Les rôles exposent le transport `ollama_chat|openai_chat`, le statut `provisional|validated|disabled` et le seuil du profil de juge seul. La validation est liée aux réglages et à l'empreinte mesurés. Les surcharges de requête et de pack restent propres à la campagne. L'API ne publie ni données de cas ni variables contenant des identifiants.
 
 T3 Code livre `frontend/src/app/k2/page.tsx` sous `/k2` et un lien « K2 Horizon » dans la navigation. La page lit `GET /k2` via le client API du frontend et propose un rafraîchissement. Elle affiche installation, chargement, débit observé et effectif, débit de référence, réglages par rôle et statut de calibration. Elle distingue « inconnu », « absent » et « aucune mesure ». Couvrir attente, erreurs HTTP et état partiel avec Vitest. Claude Code vérifie la page contre l'API réelle.
 
@@ -494,7 +492,7 @@ Remplacer atomiquement le bloc entre `<!-- k2:begin -->` et `<!-- k2:end -->` da
 
 ### 15.5 Hermes, tests et livraison
 
-La session historique Hermes du worktree `hermes-k2` utilisait K2 3.7B q4 et les outils fichiers et terminal. La commande de démonstration utilise désormais K2 0.9B. Le fichier produit par un agent reste soumis à revue humaine. Reporter dans `docs/BENCHMARKS.md` les observations disponibles après cette revue.
+Hermes utilise K2 0.9B pour la démonstration. Le fichier produit par un agent reste soumis à revue humaine. Reporter dans `docs/BENCHMARKS.md` les observations disponibles après cette revue.
 
 ```powershell
 hermes chat --provider custom --base-url http://127.0.0.1:11434/v1 -m ifm/k2-horizon:0.9b --reasoning none
@@ -506,7 +504,7 @@ Hermes appelle Ollama directement, hors du processus Groundtruth. La commande re
 - `backend/tests/test_k2_eval.py` : partitions, preuves fabriquées, rejet d'une preuve hors du lot ou du texte transmis, bornes du score, matrices de confusion, seuils et erreurs.
 - `backend/tests/test_k2_api.py` : tags/ps simulés, panne partielle et totale, métriques absentes, cache d'inventaire et forme lue par le frontend.
 - `backend/tests/test_k2_reports.py` : collecte des formats ancien et nouveau, idempotence, préservation du texte manuel et absence d'écriture en cas d'erreur.
-- `backend/tests/test_k2_ollama.py` : marque `ollama` opt-in. Inventaire puis deux appels courts en 0.9b, un par transport, avec réflexion coupée. Saut explicite si le service ou le tag manque. Les jeux complets se rejouent via la CLI. Les tests de CI simulent les trois variantes et les réponses HTTP.
+- `backend/tests/test_k2_ollama.py` : marque `ollama` opt-in. Inventaire puis deux appels courts en 0.9b, un par transport, avec réflexion coupée. Saut explicite si le service ou le tag manque. Les jeux complets se rejouent via la CLI. Les tests de CI simulent la variante active et les réponses HTTP.
 
 ```powershell
 $env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
@@ -523,7 +521,7 @@ npm --prefix frontend run build
 | Date cible | Responsable | Livrable |
 |---|---|---|
 | 03/12 | Codex et T3 Code | Contrat approuvé. Profil, adaptateurs, API, collecte et banc hors ligne côté backend dès le 03/12. Page et tests de contrat côté frontend en parallèle. |
-| Dès la fin de la campagne partagée | Codex et Claude Code | Calibration réelle, puis synthèse. Revue humaine du fichier de la session Hermes existante sur q4. |
+| Dès la fin de la campagne partagée | Codex et Claude Code | Calibration réelle, puis synthèse. Revue humaine du fichier produit par Hermes. |
 | 05/12 avant clôture | Claude Code | Revue, fusion, contre-vérification navigateur/API et compte rendu local. |
 
 Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appel réel à Ollama pendant sa vérification. Publier les profils encore provisoires et les mesures manquantes si le créneau manque. Ne jamais redémarrer ni arrêter Ollama pour la phase 4. Données fictives, aucun secret, aucune API payante.

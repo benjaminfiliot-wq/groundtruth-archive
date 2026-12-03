@@ -64,10 +64,7 @@ def generate(target: Target, task: str, source: str, context: Sequence[str] = ()
 
 
 def model_timeout() -> float:
-    """Délai d'un appel de modèle en secondes (GROUNDTRUTH_MODEL_TIMEOUT, défaut 900).
-
-    Sur une machine sans GPU dédié, K2 3.7B en 8 bits écrit ~5-7 tokens/s : une
-    réponse longue dépasse vite 300 s, d'où un défaut large et réglable."""
+    """Délai générique en secondes. Les profils K2 définissent leurs propres défauts."""
     return float(os.getenv("GROUNDTRUTH_MODEL_TIMEOUT", "900"))
 
 

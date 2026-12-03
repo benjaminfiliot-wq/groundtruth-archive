@@ -39,13 +39,13 @@ uv run --project backend --locked groundtruth compare --pack packs/artisans-btp 
 
 ## Matériel
 
-Sur le mini-PC Ryzen 5 7430U avec 31 Go de RAM et sans GPU dédié, la bande passante DDR4 limite la vitesse de génération du 3.7B. Un GPU dédié doté de mémoire vidéo plus rapide permettrait de tester des campagnes avec des modèles plus lourds.
+Sur le mini-PC Ryzen 5 7430U avec 31 Go de RAM et sans GPU dédié, la bande passante DDR4 limite la vitesse de génération des modèles plus lourds. Un GPU dédié doté de mémoire vidéo plus rapide permettrait de tester des campagnes avec des modèles plus lourds.
 
 La démonstration compare deux configurations de K2 0.9B avec la réflexion coupée.
 
 ## Résultats
 
-- Le 03/12, le passage de K2 Horizon 3.7B q4 à 0.9B donne deux BLOCK et un WARN sur trois packs fictifs.
+- Le 03/12, une campagne historique de changement de modèle vers K2 0.9B a donné deux BLOCK et un WARN sur trois packs fictifs.
 - Les deux blocages viennent chacun d'une régression critique.
 - Le 0.9B atteint 25,5 tok/s en génération lors de la mesure distincte sur le mini-PC.
 

@@ -6,7 +6,7 @@ from groundtruth.api import create_app
 
 
 def test_k2_partial_inventory_cached_and_metrics_live(monkeypatch):
-    model = k2.K2_VARIANTS["q4"].model
+    model = k2.K2_VARIANTS["0.9b"].model
     calls = []
 
     def get(url, *, timeout):
@@ -25,9 +25,10 @@ def test_k2_partial_inventory_cached_and_metrics_live(monkeypatch):
     data = client.get("/k2").json()
     assert set(data) == {"schema_version", "observed_at", "ollama", "variants", "roles"}
     assert data["ollama"] == {"tags": "ok", "ps": "unavailable"}
-    q4 = next(item for item in data["variants"] if item["id"] == "q4")
-    assert q4["installed"] is True and q4["loaded"] is None and q4["digest"] == "fictif"
-    assert q4["throughput"]["write"]["samples"] >= 1
+    assert [item["id"] for item in data["variants"]] == ["0.9b"]
+    tiny = next(item for item in data["variants"] if item["id"] == "0.9b")
+    assert tiny["installed"] is True and tiny["loaded"] is None and tiny["digest"] == "fictif"
+    assert tiny["throughput"]["write"]["samples"] >= 1
     assert set(data["roles"]) == set(k2.K2_BUDGETS) - {"target"}
     assert client.get("/k2").status_code == 200 and len(calls) == 2
     assert "groundtruth_model_tokens_per_second" in client.get("/metrics").text

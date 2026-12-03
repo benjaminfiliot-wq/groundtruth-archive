@@ -22,7 +22,7 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 
 ## Campagne réelle q8 contre q4 (nuit du 03/12)
 
-Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Il faut la relancer sur une machine moins chargée. C'est un argument de plus pour du matériel dédié.
+Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Les deux modèles ont depuis été retirés du catalogue actif. Le scénario historique reste consultable dans Git au commit `5206a06`, sous `targets/` et `scripts/campagne-k2.ps1`.
 
 ## Campagne réelle K2 q4 contre 0.9B (03/12)
 
@@ -50,7 +50,7 @@ La campagne historique q4 vers 0.9B d'`artisans-btp` a rendu **BLOCK**. Le taux 
 
 ## Diagnostic local de K2 0.9B (03/12/2026)
 
-Ce premier passage utilise une répétition sur chacune des deux partitions de 12 cas par rôle, réflexion coupée. La qualification exige trois répétitions sur la partition de validation. Les durées p50 et p95 sont mesurées par appel. Le garde-fou traite deux lots par partition. Ses métriques portent sur l'union des règles déterministes et des signaux du modèle.
+Ce premier passage utilise une répétition sur chacune des deux partitions de 12 cas par rôle, réflexion coupée. La qualification exige trois répétitions sur chacune des deux partitions. Les durées p50 et p95 sont mesurées par appel. Le garde-fou traite deux lots par partition. Ses métriques portent sur l'union des règles déterministes et des signaux du modèle.
 
 | Rôle | Partition | VP / FP / FN / VN | Précision | Rappel | p50 (s) | p95 (s) |
 |---|---|---|---:|---:|---:|---:|
@@ -66,6 +66,6 @@ Aucun des seuils candidats du juge n'a atteint les deux minima de 85 % sur la ca
 Pour la qualification, conserver les rapports diagnostiques et écrire la nouvelle validation dans un fichier distinct.
 
 ```powershell
-uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 1 --out reports/k2/09b-calibration.json
-uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/09b-calibration.json --repeats 3 --out reports/k2/09b-qualification.json
+uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 3 --out reports/k2/qualification-09b/calibration.json
+uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/qualification-09b/calibration.json --repeats 3 --out reports/k2/qualification-09b/validation.json
 ```
