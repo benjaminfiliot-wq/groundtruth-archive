@@ -1,4 +1,4 @@
-import { workflow, node, trigger, sticky, expr, ifElse, newCredential } from '@n8n/workflow-sdk';
+import { workflow, node, trigger, sticky, expr, ifElse, switchCase } from '@n8n/workflow-sdk';
 
 const receive = trigger({
   type: "n8n-nodes-base.executeWorkflowTrigger",
@@ -48,7 +48,7 @@ const prepare = node({
           {
             id: "retry",
             name: "retry",
-            value: expr("{{ $json.method === \"GET\" || ($json.path === \"/runs\" && Boolean($json.body?.request_id)) }}"),
+            value: expr("{{ $json.path === \"/runs\" && typeof $json.body?.request_id === \"string\" && $json.body.request_id.length > 0 }}"),
             type: "boolean"
           }
         ]
@@ -56,7 +56,7 @@ const prepare = node({
     }
   },
   output: [
-    { method: "GET", valid: true, retry: true, body: {} }
+    { method: "GET", valid: true, retry: false, body: {} }
   ]
 });
 
@@ -78,48 +78,86 @@ const allowed = ifElse({
     }
   },
   output: [
-    { valid: true, retry: true }
+    { method: "GET", valid: true, retry: false }
   ]
 });
 
-const retryable = ifElse({
-  version: 2.2,
+const selectRequest = switchCase({
+  version: 3.5,
   config: {
-    name: "Autoriser les nouvelles tentatives ?",
+    name: "Choisir la forme de la requête",
     parameters: {
-      conditions: {
-        options: { caseSensitive: true, leftValue: "", typeValidation: "strict" },
-        conditions: [
+      mode: "rules",
+      rules: {
+        values: [
           {
-            leftValue: expr("{{ $json.retry }}"),
-            operator: { type: "boolean", operation: "true", singleValue: true }
+            renameOutput: true,
+            outputKey: "GET",
+            conditions: {
+              options: { caseSensitive: true, leftValue: "", typeValidation: "strict" },
+              conditions: [
+                { leftValue: expr("{{ $json.method }}"), rightValue: "GET", operator: { type: "string", operation: "equals" } }
+              ],
+              combinator: "and"
+            }
+          },
+          {
+            renameOutput: true,
+            outputKey: "POST avec reprise",
+            conditions: {
+              options: { caseSensitive: true, leftValue: "", typeValidation: "strict" },
+              conditions: [
+                { leftValue: expr("{{ $json.method === \"POST\" && $json.retry }}"), operator: { type: "boolean", operation: "true", singleValue: true } }
+              ],
+              combinator: "and"
+            }
           }
-        ],
-        combinator: "and"
+        ]
+      },
+      options: { fallbackOutput: "extra", renameFallbackOutput: "POST sans reprise" }
+    }
+  },
+  output: [{ method: "GET", valid: true, retry: false }]
+});
+
+const readRequest = node({
+  type: "n8n-nodes-base.httpRequest",
+  version: 4.5,
+  config: {
+    name: "Lire l’API (GET, avec reprise)",
+    onError: "continueErrorOutput",
+    retryOnFail: true,
+    maxTries: 3,
+    waitBetweenTries: 5000,
+    parameters: {
+      method: "GET",
+      url: expr("{{ $json.url }}"),
+      authentication: "none",
+      sendBody: false,
+      options: {
+        timeout: 10000,
+        redirect: { redirect: { followRedirects: false } },
+        response: { response: { fullResponse: true, neverError: true, responseFormat: "json" } }
       }
     }
   },
-  output: [
-    { valid: true, retry: true }
-  ]
+  output: [{ statusCode: 200, body: { api: "ok" } }]
 });
 
 const retryRequest = node({
   type: "n8n-nodes-base.httpRequest",
   version: 4.5,
   config: {
-    name: "Appeler avec reprise",
-    credentials: { httpHeaderAuth: newCredential('Groundtruth API') },
+    name: "Envoyer à l’API (POST /runs avec request_id, avec reprise)",
     onError: "continueErrorOutput",
     retryOnFail: true,
     maxTries: 3,
     waitBetweenTries: 5000,
     parameters: {
-      method: expr("{{ $json.method }}"),
+      method: "POST",
       url: expr("{{ $json.url }}"),
-      authentication: expr("{{ $json.method === \"POST\" ? \"genericCredentialType\" : \"none\" }}"),
-      genericAuthType: "httpHeaderAuth",
-      sendBody: expr("{{ $json.method === \"POST\" }}"),
+      authentication: "none",
+      sendBody: true,
       contentType: "json",
       specifyBody: "json",
       jsonBody: expr("{{ JSON.stringify($json.body) }}"),
@@ -131,7 +169,7 @@ const retryRequest = node({
     }
   },
   output: [
-    { statusCode: 200, body: { api: "ok" } }
+    { statusCode: 200, body: { id: "run-fictif", status: "queued", duplicate: false } }
   ]
 });
 
@@ -139,15 +177,13 @@ const singleRequest = node({
   type: "n8n-nodes-base.httpRequest",
   version: 4.5,
   config: {
-    name: "Appeler une seule fois",
-    credentials: { httpHeaderAuth: newCredential('Groundtruth API') },
+    name: "Envoyer à l’API (POST, une seule fois)",
     onError: "continueErrorOutput",
     parameters: {
-      method: expr("{{ $json.method }}"),
+      method: "POST",
       url: expr("{{ $json.url }}"),
-      authentication: expr("{{ $json.method === \"POST\" ? \"genericCredentialType\" : \"none\" }}"),
-      genericAuthType: "httpHeaderAuth",
-      sendBody: expr("{{ $json.method === \"POST\" }}"),
+      authentication: "none",
+      sendBody: true,
       contentType: "json",
       specifyBody: "json",
       jsonBody: expr("{{ JSON.stringify($json.body) }}"),
@@ -159,7 +195,7 @@ const singleRequest = node({
     }
   },
   output: [
-    { statusCode: 200, body: { api: "ok" } }
+    { statusCode: 200, body: { id: 1 } }
   ]
 });
 
@@ -176,14 +212,20 @@ const result = node({
   output: [{ ok: true, status: 200, data: { api: 'ok' }, error: null }]
 });
 
-const note = sticky("## GT — API\nCentralise les délais et l’identifiant Header Auth « Groundtruth API ». Trois tentatives sur erreur de transport pour GET et POST /runs avec request_id. Une seule pour POST /reviews.", [prepare, allowed], { color: 4 });
+const note = sticky("## GT — API\nCentralise les appels à l’API locale. Trois tentatives sur erreur de transport pour GET et POST /runs avec request_id. Un seul envoi pour les autres POST. L’identifiant Header Auth « Groundtruth API » se configure sur les deux nœuds POST si un jeton est activé.", [prepare, allowed], { color: 4 });
 
 export default workflow('gt-api', 'GT — API')
   .add(receive)
   .to(prepare)
-  .to(allowed.onTrue(retryable.onTrue(retryRequest).onFalse(singleRequest)).onFalse(result))
+  .to(allowed.onTrue(selectRequest
+    .onCase(0, readRequest)
+    .onCase(1, retryRequest)
+    .onCase(2, singleRequest))
+    .onFalse(result))
+  .add(readRequest.onError(result))
   .add(retryRequest.onError(result))
   .add(singleRequest.onError(result))
+  .add(readRequest.to(result))
   .add(retryRequest.to(result))
   .add(singleRequest.to(result))
   .group('Préparer la requête', [prepare, allowed], { description: 'Restreint les appels à l’API locale et vérifie la route.' })

@@ -141,7 +141,7 @@ const pending = node({
   ]
 });
 
-// Sous-workflow « GT — notifier » : remplacer l’identifiant avant publication.
+// Sous-workflow « GT — notifier ».
 
 const remind = node({
   type: "n8n-nodes-base.executeWorkflow",
@@ -150,7 +150,7 @@ const remind = node({
     name: "Rappeler les revues à traiter",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_NOTIFIER" },
+      workflowId: { __rl: true, mode: "id", value: "Qq604IiH5xhRuS2p" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {

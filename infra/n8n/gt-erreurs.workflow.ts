@@ -93,7 +93,7 @@ const safe = node({
   ]
 });
 
-// Sous-workflow « GT — notifier » : remplacer l’identifiant avant publication.
+// Sous-workflow « GT — notifier ».
 
 const send = node({
   type: "n8n-nodes-base.executeWorkflow",
@@ -102,7 +102,7 @@ const send = node({
     name: "Journaliser l’échec n8n",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_NOTIFIER" },
+      workflowId: { __rl: true, mode: "id", value: "Qq604IiH5xhRuS2p" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {

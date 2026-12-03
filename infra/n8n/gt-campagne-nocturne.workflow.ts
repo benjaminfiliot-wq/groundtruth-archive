@@ -54,37 +54,6 @@ const recover = trigger({
   ]
 });
 
-const start = node({
-  type: "n8n-nodes-base.set",
-  version: 3.4,
-  config: {
-    name: "Fixer le contexte de lancement",
-    parameters: {
-      mode: "manual",
-      includeOtherFields: false,
-      assignments: {
-        assignments: [
-          {
-            id: "date",
-            name: "date",
-            value: expr("{{ $now.setZone(\"Europe/Paris\").toISODate() }}"),
-            type: "string"
-          },
-          {
-            id: "original",
-            name: "original",
-            value: expr("{{ $json.run_id ? $json : {} }}"),
-            type: "object"
-          }
-        ]
-      }
-    }
-  },
-  output: [
-    { date: "2026-12-03", original: {} }
-  ]
-});
-
 const plans = node({
   type: "n8n-nodes-base.dataTable",
   version: 1.1,
@@ -98,25 +67,13 @@ const plans = node({
       filters: {
         conditions: [
           { keyName: "actif", condition: "isTrue" },
-          {
-            keyName: "pack",
-            condition: expr("{{ $json.original.run_id ? \"eq\" : \"isNotEmpty\" }}"),
-            keyValue: expr("{{ $json.original.pack ?? \"\" }}")
-          },
-          {
-            keyName: "baseline",
-            condition: expr("{{ $json.original.run_id ? \"eq\" : \"isNotEmpty\" }}"),
-            keyValue: expr("{{ $json.original.baseline ?? \"\" }}")
-          },
-          {
-            keyName: "candidate",
-            condition: expr("{{ $json.original.run_id ? \"eq\" : \"isNotEmpty\" }}"),
-            keyValue: expr("{{ $json.original.candidate ?? \"\" }}")
-          }
+          { keyName: "pack", condition: "isNotEmpty" },
+          { keyName: "baseline", condition: "isNotEmpty" },
+          { keyName: "candidate", condition: "isNotEmpty" }
         ]
       },
       returnAll: false,
-      limit: expr("{{ $json.original.run_id ? 1 : 50 }}")
+      limit: 50
     }
   },
   output: [
@@ -131,17 +88,51 @@ const plans = node({
   ]
 });
 
+const prepare = node({
+  type: "n8n-nodes-base.code",
+  version: 2,
+  config: {
+    name: "Préparer les campagnes retenues",
+    parameters: {
+      mode: "runOnceForAllItems",
+      jsCode: `const recovery = $("Recevoir une campagne à relancer");
+const original = recovery.isExecuted ? recovery.first().json : null;
+const date = $now.setZone("Europe/Paris").toISODate();
+const plans = $input.all();
+const matches = original
+  ? [plans.findIndex(({ json }) => json.pack === original.pack
+      && json.baseline === original.baseline && json.candidate === original.candidate)].filter(index => index >= 0)
+  : plans.map((item, index) => index);
+return matches.map(index => {
+  const { id, pack, baseline, candidate, repeats } = plans[index].json;
+  const previousId = original?.run_id;
+  const requestId = previousId
+    ? (previousId.startsWith("nuit:") ? previousId : "relance:" + previousId)
+    : "nuit:" + date + ":" + id;
+  return {
+    json: { pack, baseline, candidate, repeats, trigger: previousId ? "n8n-relance" : "n8n-nuit", request_id: requestId },
+    pairedItem: { item: index }
+  };
+});`
+    }
+  },
+  output: [{
+    pack: "artisans-btp", baseline: "targets/stub-v1.yaml", candidate: "targets/stub-v1.yaml",
+    repeats: 1, trigger: "n8n-nuit", request_id: "nuit:2026-12-03:1"
+  }]
+});
+
 const loop = splitInBatches({
   version: 3,
   config: { name: "Traiter une campagne à la fois", parameters: { batchSize: 1 } },
   output: [
     {
-      id: 1,
-      actif: true,
       repeats: 1,
       pack: "artisans-btp",
       baseline: "targets/stub-v1.yaml",
-      candidate: "targets/stub-v1.yaml"
+      candidate: "targets/stub-v1.yaml",
+      trigger: "n8n-nuit",
+      request_id: "nuit:2026-12-03:1"
     }
   ]
 });
@@ -161,7 +152,7 @@ const launch = node({
         value: {
           method: "POST",
           path: "/runs",
-          body: expr("{{ (() => { const original = $(\"Fixer le contexte de lancement\").first().json.original.run_id; const request_id = original ? (original.startsWith(\"nuit:\") ? original : \"relance:\" + original) : \"nuit:\" + $(\"Fixer le contexte de lancement\").first().json.date + \":\" + $json.id; return { pack: $json.pack, baseline: $json.baseline, candidate: $json.candidate, repeats: $json.repeats, trigger: original ? \"n8n-relance\" : \"n8n-nuit\", request_id }; })() }}")
+          body: expr("{{ $json }}")
         },
         schema: [
           {
@@ -210,16 +201,11 @@ const capture = node({
     parameters: {
       mode: "runOnceForAllItems",
       jsCode: `const plan = $("Traiter une campagne à la fois").itemMatching(0).json;
-const start = $("Fixer le contexte de lancement").first().json;
-const original = start.original.run_id;
-const requestId = original
-  ? (original.startsWith("nuit:") ? original : "relance:" + original)
-  : "nuit:" + start.date + ":" + plan.id;
 const response = $input.first().json;
 const runId = response.ok ? response.data?.id : null;
 return [{ json: {
-  run_id: runId ?? requestId,
-  trigger: original ? "n8n-relance" : "n8n-nuit",
+  run_id: runId ?? plan.request_id,
+  trigger: plan.trigger,
   pack: plan.pack, baseline: plan.baseline, candidate: plan.candidate,
   statut: runId ? "queued" : "echec",
   debut: $now.toISO(), fin: runId ? "" : $now.toISO(),
@@ -592,21 +578,21 @@ const route = node({
   ]
 });
 
-const note = sticky("## GT — campagne nocturne\nTraite jusqu’à 50 lignes actives, une à la fois. Relit chaque minute pendant 24 h au plus. Une campagne au délai dépassé peut encore tourner dans l’API. Le webhook du moteur assure les alertes WARN et BLOCK.", [start, plans], { color: 4 });
+const note = sticky("## GT — campagne nocturne\nTraite jusqu’à 50 lignes actives, une à la fois. Relit chaque minute pendant 24 h au plus. Une campagne au délai dépassé peut encore tourner dans l’API. Le webhook du moteur assure les alertes WARN et BLOCK.", [plans, prepare], { color: 4 });
 
 export default workflow('gt-campagne-nocturne', 'GT — campagne nocturne')
   .add(night)
-  .to(start)
   .to(plans)
+  .to(prepare)
   .to(loop.onEachBatch(launch.to(capture).to(poll
     .onTrue(wait.to(read).to(update))
     .onFalse(journal.to(route).to(nextBatch(loop))))))
   .add(update.to(poll))
   .add(manual)
-  .to(start)
+  .to(plans)
   .add(recover)
-  .to(start)
-  .group('Charger le plan', [start, plans], { description: 'Lit les lignes actives et retrouve la configuration planifiée lors d’une relance.' })
+  .to(plans)
+  .group('Charger le plan', [plans, prepare], { description: 'Lit les lignes actives et retrouve la configuration planifiée lors d’une relance.' })
   .group('Soumettre à l’API', [launch, capture], { description: 'Soumet avec une clé idempotente et initialise le suivi du run.' })
   .group('Clore la campagne', [journal, route], { description: 'Enregistre le résultat, puis le transmet au routeur.' })
   .add(note);
