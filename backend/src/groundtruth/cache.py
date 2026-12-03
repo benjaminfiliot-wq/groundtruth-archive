@@ -1,6 +1,7 @@
 import hashlib
 import json
 from .providers import render_prompt
+from . import k2
 from .storage import Database, connect, database_path, schema_connection
 
 
@@ -11,6 +12,15 @@ def cache_key(target, task, source, repeat, context=()):
         {key: value for key, value in target.options.items() if key != "seed"},
         source, repeat,
     ) + ((target.think,) if target.think is not None else ())
+    if k2.is_k2(target.model):
+        profile = k2.target_profile(target)
+        original_options = {key: value for key, value in target.options.items() if key != "context_top_k"}
+        migrated = (profile.options != original_options or profile.think != target.think
+                    or profile.model != target.model or profile.transport != "ollama_chat"
+                    or profile.base_url != "http://localhost:11434")
+        if migrated:
+            parts += ("k2-profile-v1", profile.transport, profile.base_url, profile.think,
+                      {key: value for key, value in profile.options.items() if key != "seed"})
     payload = json.dumps(parts, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

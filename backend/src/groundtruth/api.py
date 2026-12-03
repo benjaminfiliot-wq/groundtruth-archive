@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from . import providers, telemetry
 from .agents import agent_model, configuration_diff, design_proposals, proposal_batches
+from . import k2
 from .benchmark import benchmark
 from .engine import alert, compare_targets
 from .models import load_pack, load_target
@@ -169,6 +170,10 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     @app.get("/metrics")
     def metrics():
         return telemetry.metrics_response()
+
+    @app.get("/k2")
+    def k2_status():
+        return k2.inventory()
 
     @app.get("/search")
     def search_collection(q: str = Query(min_length=1),

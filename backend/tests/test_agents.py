@@ -6,7 +6,7 @@ import httpx
 import pytest
 from qdrant_client import QdrantClient
 
-from groundtruth import providers
+from groundtruth import k2, providers
 from groundtruth.agents import DEFAULT_MODEL, Reasoner, attach_analysis, design_proposals
 from groundtruth.cli import main
 from groundtruth.engine import compare_targets
@@ -71,13 +71,13 @@ def test_analyst_clusters_and_cites_diff(monkeypatch):
     separate = [0.0, 1.0] + [0.0] * (DIMENSIONS - 2)
     monkeypatch.setattr(providers, "embed", lambda texts: [vector, vector, separate])
 
-    def chat(model, messages, options, think=None):
+    def chat(profile, messages):
         data = json.loads(messages[1]["content"])
         if "clusters" in data:
             return '{"summary":"Deux groupes de régressions."}'
         return '{"explanation":"Cause fictive.", "suggested_fix":"Correction fictive.", "line_numbers":[2,99]}'
 
-    monkeypatch.setattr(providers, "ollama_chat", chat)
+    monkeypatch.setattr(k2, "chat", chat)
     verdict = {"cases": [
         {"case_id": key, "task": "tri", "failed_checks": [], "status": "regressed"}
         for key in ("a", "b", "c")
@@ -125,7 +125,7 @@ def test_cibles_stub_sans_k2(monkeypatch, pack, baseline, candidate):
     from groundtruth.engine import compare_targets
 
     appels = []
-    monkeypatch.setattr(agents.providers, "ollama_chat", lambda *a, **k: appels.append(a) or "{}")
+    monkeypatch.setattr(k2, "chat", lambda *a, **k: appels.append(a) or "{}")
     monkeypatch.setattr(agents.providers, "ollama_available", lambda: True)
     verdict = compare_targets(pack, baseline, candidate, repeats=1, no_cache=True, analyze=True)
     assert verdict["decision"] in {"PASS", "WARN", "BLOCK"}

@@ -9,7 +9,7 @@ from time import perf_counter
 
 import httpx
 
-from . import providers
+from . import k2, providers
 from .cache import CampaignCache, cache_key
 from .storage import database_path
 from .checks import CheckResult, evaluate
@@ -74,13 +74,22 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
         raise ValueError("repeats et workers doivent etre positifs")
     tasks = {task.id: task for task in pack.tasks}
     check_sets = {case.id: tasks[case.task].checks + case.checks for case in pack.cases}
-    ragas_judge = (os.getenv("GROUNDTRUTH_JUDGE_MODEL") or judge) if target.provider != "stub" else None
+    explicit_judge = judge
+    ragas_judge = None
+    if target.provider != "stub":
+        if judge or os.getenv("GROUNDTRUTH_K2_JUDGE_MODEL"):
+            judge = k2.role_model("judge", judge)
+        if judge or os.getenv("GROUNDTRUTH_K2_RAGAS_MODEL") or os.getenv("GROUNDTRUTH_JUDGE_MODEL"):
+            ragas_judge = k2.role_model("ragas", judge if explicit_judge else None)
+    else:
+        judge = None
     needs_ollama = any(
         check.type == "semantic_similarity" or (check.type == "judge" and judge)
         or (check.type in RAGAS_CHECKS and ragas_judge)
         for checks in check_sets.values() for check in checks
     )
     ollama = bool(needs_ollama and providers.ollama_available())
+    calibrated_threshold = k2.judge_threshold(judge) if ollama else None
     cache = CampaignCache(db or database_path()) if not no_cache and target.provider != "stub" else None
 
     def run_repeat(work):
@@ -102,6 +111,7 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
             evaluate(
                 check, output, evaluated_case, pack, ollama=ollama,
                 judge=ragas_judge if check.type in RAGAS_CHECKS else judge,
+                calibrated_threshold=calibrated_threshold,
             )
             for check in check_sets[case.id]
         ]

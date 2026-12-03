@@ -2,18 +2,20 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+from time import perf_counter
 
 import httpx
 import yaml
 
 from .agents import attach_analysis, configuration_diff, design_proposals
 from .benchmark import benchmark
+from . import k2, k2_eval, k2_reports
 from .storage import DATABASE_ERRORS, database_path
 from .engine import alert, compare_targets, run_campaign
 from .models import load_pack, load_target
 from .reports import json_report, markdown_report
 from .retrieval import COLLECTIONS, FAILURES, failure_documents, search
-from .runs import finish_run, initialize_runs, load_comparison, queue_run, run_pack, save_analysis
+from .runs import finish_run, initialize_runs, load_comparison, queue_run, run_pack, save_analysis, timestamp
 
 
 def positive(value: str) -> int:
@@ -37,6 +39,17 @@ def main(argv: list[str] | None = None) -> int:
     design.add_argument("--n", type=positive, default=5)
     design.add_argument("--logs", type=Path, help="Fichier YAML ou JSON de journaux anonymisés")
     agents.add_parser("analyze").add_argument("--run", required=True)
+    k2_commands = commands.add_parser("k2").add_subparsers(dest="k2_command", required=True)
+    calibrate = k2_commands.add_parser("calibrate")
+    calibrate.add_argument("--role", choices=(*k2_eval.ROLES, "all"), required=True)
+    calibrate.add_argument("--variant", choices=(*k2.K2_VARIANTS, "all"), required=True)
+    calibrate.add_argument("--split", choices=("calibration", "validation"), required=True)
+    calibrate.add_argument("--repeats", type=positive, default=1)
+    calibrate.add_argument("--thresholds-from", type=Path)
+    calibrate.add_argument("--out", type=Path, required=True)
+    summarize = k2_commands.add_parser("summarize")
+    summarize.add_argument("--reports", type=Path, required=True)
+    summarize.add_argument("--benchmarks", type=Path, required=True)
     for command in ("run", "compare", "benchmark"):
         options = commands.add_parser(command)
         options.add_argument("--pack", required=True)
@@ -58,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "k2":
+            return run_k2_command(args)
         if args.command == "search":
             print(json_report(search(args.q, args.collection, k=args.k)), end="")
             return 0
@@ -94,7 +109,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             baseline, candidate = load_target(args.baseline), load_target(args.candidate)
             db = database_path()
+            started_at = timestamp()
+            before = perf_counter()
             verdict = compare_targets(pack, baseline, candidate, analyze=args.analyze, db=db, **settings)
+            elapsed = perf_counter() - before
             initialize_runs(db)
             run_id = queue_run(db, pack.id, args.baseline, args.candidate,
                                configuration_diff(baseline, candidate))
@@ -106,6 +124,16 @@ def main(argv: list[str] | None = None) -> int:
                 args.out.write_text(markdown, encoding="utf-8")
             if args.json:
                 args.json.write_text(json_report(verdict), encoding="utf-8")
+                if args.json.resolve().is_relative_to((Path.cwd() / "reports" / "k2").resolve()) and any(
+                    target.provider != "stub" and k2.is_k2(target.model) for target in (baseline, candidate)
+                ):
+                    inventories = {}
+                    k2_reports.write_metadata(args.json, {
+                        "run_id": run_id, "created_at": started_at, "pack": pack.id,
+                        "baseline": k2_reports.describe_target(baseline, args.baseline, inventories),
+                        "candidate": k2_reports.describe_target(candidate, args.candidate, inventories),
+                        "repeats": args.repeats, "workers": args.workers, "elapsed_s": elapsed,
+                    })
             print(markdown, end="")
             return int(verdict["decision"] == "BLOCK" or (
                 verdict["decision"] == "WARN" and args.fail_on == "warn"
@@ -115,3 +143,32 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Erreur : {exc}", file=sys.stderr)
         return 2
     return 0
+
+
+def run_k2_command(args):
+    if args.k2_command == "summarize":
+        rows = k2_reports.collect_reports(args.reports)
+        k2_reports.update_benchmarks(args.benchmarks, rows)
+        return 0
+    roles = k2_eval.ROLES if args.role == "all" else (args.role,)
+    variants = tuple(k2.K2_VARIANTS) if args.variant == "all" else (args.variant,)
+    calibration = k2_reports.read_json(args.thresholds_from) if args.thresholds_from else None
+    if args.split == "validation" and "judge" in roles:
+        if not isinstance(calibration, dict) or calibration.get("schema_version") != 1 or (
+            calibration.get("split") != "calibration"
+        ):
+            raise ValueError("La validation du juge exige un rapport de calibration v1")
+    installed = k2.installed_models()
+    report = {"schema_version": 1, "split": args.split, "repeats": args.repeats,
+              "fixture_sha256": {}, "results": []}
+    for role in roles:
+        part = k2_eval.evaluate_role(role, variants, split=args.split, repeats=args.repeats,
+                                    calibration=calibration, installed=installed)
+        report["fixture_sha256"].update(part["fixture_sha256"])
+        report["results"].extend(part["results"])
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    k2_reports.atomic_write(args.out, json_report(report))
+    if args.split == "validation":
+        for role in roles:
+            print(f"{role} : {k2_eval.selected_variant(report['results'], role) or 'aucun profil validé'}")
+    return 2 if any(result["status"] == "error" for result in report["results"]) else 0

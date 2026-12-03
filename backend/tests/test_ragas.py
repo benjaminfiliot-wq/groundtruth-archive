@@ -87,7 +87,7 @@ def test_ragas_judge_selection_and_visible_context(monkeypatch):
     checks = result["cases"][0]["repeats"][0]["checks"][-3:]
     assert [check["passed"] for check in checks] == [False, True, True]
     assert [check["score"] for check in checks] == [0.65] * 3
-    assert used == [(case.context[:1], "juge-environnement")] * 3
+    assert used == [(case.context[:1], "juge-cli")] * 3
     monkeypatch.delenv("GROUNDTRUTH_JUDGE_MODEL")
     used.clear()
     run_campaign(pack, target, repeats=1, judge="juge-cli", no_cache=True)
@@ -119,6 +119,8 @@ def test_ragas_scores_via_ollama_openai_api(monkeypatch, kind, replies, expected
                 for index in range(len(inputs))
             ]})
         assert body["model"] == "ifm/k2-horizon:3.7b"
+        assert body["reasoning_effort"] == "none"
+        assert body["max_tokens"] == 512
         return httpx.Response(200, json={
             "id": "test", "object": "chat.completion", "created": 0, "model": body["model"],
             "choices": [{"index": 0, "finish_reason": "stop", "message": {
@@ -127,7 +129,10 @@ def test_ragas_scores_via_ollama_openai_api(monkeypatch, kind, replies, expected
         })
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    monkeypatch.setattr(ragas_metrics, "OllamaTransport", lambda: httpx.MockTransport(respond))
+    async def transport(_self, request):
+        return respond(request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", transport)
     case = Case(id="test", task="support", input="Quel format ?", reference="CSV",
                 context=["Projets archivés.", "Exporter en CSV."])
     assert ragas_metrics.score(kind, "Exporter en CSV.", case, "ifm/k2-horizon:3.7b") == pytest.approx(expected)
@@ -144,7 +149,7 @@ def test_ragas_skips_unavailable_judge(monkeypatch, pack, status):
             raise httpx.ConnectError("indisponible", request=request)
         return httpx.Response(status, json={"error": {"message": "Modèle absent"}})
 
-    monkeypatch.setattr(ragas_metrics, "OllamaTransport", lambda: httpx.MockTransport(unavailable))
+    monkeypatch.setattr(ragas_metrics, "OllamaTransport", lambda _profile: httpx.MockTransport(unavailable))
     case = pack.cases[0].model_copy(update={"context": ["Cobalt."]})
     check = Check(type="ragas_faithfulness", min=0.5)
     assert evaluate(check, "Cobalt.", case, pack, ollama=True, judge="juge-fictif").passed is None

@@ -3,7 +3,7 @@ import shutil
 
 from fastapi.testclient import TestClient
 
-from groundtruth import providers
+from groundtruth import k2, providers
 from groundtruth.agents import Reasoner, design_proposals
 from groundtruth.api import create_app
 from groundtruth.cli import main
@@ -34,16 +34,16 @@ def test_hybrid_reranking_and_invalid_json(monkeypatch):
     assert before[0]["rrf_score"] == 1 / 61 + 1 / 62
     assert before[1]["rrf_score"] == 1 / 61
 
-    def chat(model, messages, options, think=None, *, json_format):
-        assert model == "ifm/k2-horizon:3.7b-q4_K_M"
-        assert json_format and think is False and options["num_predict"] == 512
+    def chat(profile, messages, *, json_format):
+        assert profile.model == "ifm/k2-horizon:3.7b-q4_K_M"
+        assert json_format and profile.think is False and profile.options["num_predict"] == 256
         assert json.loads(messages[1]["content"])["documents"] == ["défaut", "voyant"]
         return '{"scores":[2,9]}'
 
     monkeypatch.setenv("GROUNDTRUTH_RERANKER", "k2")
-    monkeypatch.setattr(providers, "ollama_chat", chat)
+    monkeypatch.setattr(k2, "chat", chat)
     assert [item["id"] for item in search_documents("DEFAUT", FAILURES, docs)] == ["vec", "lex"]
-    monkeypatch.setattr(providers, "ollama_chat", lambda *args, **kwargs: '{"scores":[true,11]}')
+    monkeypatch.setattr(k2, "chat", lambda *args, **kwargs: '{"scores":[true,11]}')
     assert [item["rerank_score"] for item in search_documents("DEFAUT", FAILURES, docs)] == [10, 0]
 
 
