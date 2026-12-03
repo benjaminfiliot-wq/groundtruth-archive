@@ -32,6 +32,8 @@ services:
     build:
       context: ..
       dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        NEXT_PUBLIC_GROUNDTRUTH_API: ${NEXT_PUBLIC_GROUNDTRUTH_API:-http://127.0.0.1:8100}
     image: groundtruth-frontend:local
     environment:
       NEXT_PUBLIC_GROUNDTRUTH_API: ${NEXT_PUBLIC_GROUNDTRUTH_API:-http://127.0.0.1:8100}
@@ -144,6 +146,256 @@ services:
       - prometheus
     networks: [groundtruth]
 
+  # --- Phase 3 (docs/ARCHITECTURE.md § 13.4) : tout est optionnel, un profil par brique ---
+  # Profils cumulables : COMPOSE_PROFILES=cpu,postgres,qdrant,observability,ops,backup
+  # Ports publiés sur 127.0.0.1 seulement, modifiables ; mots de passe de démonstration
+  # (machine locale) à remplacer dans .env dès qu'une pile sort de la machine.
+
+  # Profil postgres : Postgres + pgvector. L'extension `vector` est activée à la première
+  # initialisation du volume (postgres/init/*.sql). Pour l'API : GROUNDTRUTH_DATABASE_URL=
+  # postgresql://groundtruth:<mot de passe>@postgres:5432/groundtruth (§ 13.1).
+  postgres:
+    image: pgvector/pgvector:${POSTGRES_IMAGE_TAG:-0.8.7-pg17}
+    profiles: [postgres]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-groundtruth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groundtruth}
+      POSTGRES_DB: ${POSTGRES_DB:-groundtruth}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [groundtruth]
+
+  # Profil qdrant : base vectorielle (§ 11). Pour l'API : GROUNDTRUTH_QDRANT_URL=http://qdrant:6333.
+  qdrant:
+    image: qdrant/qdrant:${QDRANT_IMAGE_TAG:-v1.20.3}
+    profiles: [qdrant]
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6343}:6333"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [groundtruth]
+
+  # Profil langfuse : Langfuse v3 auto-hébergé avec ses propres Postgres, ClickHouse, Redis et MinIO.
+  # Gourmand en mémoire (plus de 4 Go) : ne pas le lancer pendant une campagne K2.
+  # Secrets et clés : infra/langfuse/generer-secrets.sh, puis infra/langfuse/README.md.
+  langfuse-web:
+    image: langfuse/langfuse:${LANGFUSE_IMAGE_TAG:-3.227.1}
+    profiles: [langfuse]
+    depends_on: &langfuse-depends-on
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+    environment: &langfuse-env
+      NEXTAUTH_URL: ${LANGFUSE_URL:-http://localhost:3010}
+      DATABASE_URL: postgresql://${LANGFUSE_POSTGRES_USER:-langfuse}:${LANGFUSE_POSTGRES_PASSWORD:-langfuse}@langfuse-postgres:5432/${LANGFUSE_POSTGRES_DB:-langfuse}
+      SALT: ${LANGFUSE_SALT:-}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:-}
+      TELEMETRY_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-clickhouse}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_MINIO_USER:-minio}
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:-miniosecret}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_MINIO_USER:-minio}
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:-miniosecret}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:${LANGFUSE_MINIO_PORT:-9092}
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      REDIS_AUTH: ${LANGFUSE_REDIS_AUTH:-myredissecret}
+      REDIS_TLS_ENABLED: "false"
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-}
+      # Création automatique du projet au premier démarrage : les clés viennent de l'environnement
+      # (mêmes variables que l'export OTLP). Vides = projet à créer dans l'interface.
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-groundtruth}
+      LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-Groundtruth}
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-groundtruth}
+      LANGFUSE_INIT_PROJECT_NAME: ${LANGFUSE_INIT_PROJECT_NAME:-Groundtruth}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-}
+      LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${LANGFUSE_PORT:-3010}:3000"
+    networks: [groundtruth]
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:${LANGFUSE_IMAGE_TAG:-3.227.1}
+    profiles: [langfuse]
+    depends_on: *langfuse-depends-on
+    environment: *langfuse-env
+    networks: [groundtruth]
+
+  langfuse-postgres:
+    image: postgres:${LANGFUSE_POSTGRES_IMAGE_TAG:-17.12-alpine3.24}
+    profiles: [langfuse]
+    environment:
+      POSTGRES_USER: ${LANGFUSE_POSTGRES_USER:-langfuse}
+      POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:-langfuse}
+      POSTGRES_DB: ${LANGFUSE_POSTGRES_DB:-langfuse}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks: [groundtruth]
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:${LANGFUSE_CLICKHOUSE_IMAGE_TAG:-26.3.77.6}
+    profiles: [langfuse]
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-clickhouse}
+    volumes:
+      - langfuse-clickhouse-data:/var/lib/clickhouse
+      - langfuse-clickhouse-logs:/var/log/clickhouse-server
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [groundtruth]
+
+  # Chainguard ne publie que `latest` gratuitement (Docker Hub ne met plus MinIO à jour) :
+  # image épinglée par empreinte (digest).
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:8cde9032435b9e5c99e2b19a72307e42ee733c8f7e00c918752a146564acae0e
+    profiles: [langfuse]
+    entrypoint: sh
+    # crée le seau « langfuse » avant de lancer MinIO
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: ${LANGFUSE_MINIO_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:-miniosecret}
+    volumes:
+      - langfuse-minio-data:/data
+    ports:
+      # téléversement des médias depuis le navigateur (URL signées)
+      - "127.0.0.1:${LANGFUSE_MINIO_PORT:-9092}:9000"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 3s
+    networks: [groundtruth]
+
+  langfuse-redis:
+    image: redis:${LANGFUSE_REDIS_IMAGE_TAG:-7.4.12-alpine}
+    profiles: [langfuse]
+    command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_AUTH:-myredissecret}", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDIS_PASSWORD: ${LANGFUSE_REDIS_AUTH:-myredissecret}
+    volumes:
+      - langfuse-redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep -q PONG"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+    networks: [groundtruth]
+
+  # Export OTLP du § 12 vers Langfuse : reçoit les traces de l'API et les envoie à
+  # /api/public/otel avec les clés LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY (environnement).
+  # API : OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-langfuse:4318
+  otel-langfuse:
+    image: otel/opentelemetry-collector-contrib:${OTEL_COLLECTOR_CONTRIB_IMAGE_TAG:-0.166.0}
+    profiles: [langfuse]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_OTLP_ENDPOINT: ${LANGFUSE_OTLP_ENDPOINT:-http://langfuse-web:3000/api/public/otel}
+    volumes:
+      - ./langfuse/otel-collector-langfuse.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:${OTEL_LANGFUSE_PORT:-4329}:4318"
+    depends_on:
+      - langfuse-web
+    networks: [groundtruth]
+
+  # Profil ops : surveillance de disponibilité (Uptime Kuma) et proxy inverse HTTPS local (Caddy).
+  # Caddy relaie frontend, API, Grafana (profil observability) et Uptime Kuma : voir caddy/Caddyfile.
+  uptime-kuma:
+    image: louislam/uptime-kuma:${UPTIME_KUMA_IMAGE_TAG:-2.5.13}
+    profiles: [ops]
+    restart: unless-stopped
+    volumes:
+      - uptime-kuma-data:/app/data
+    ports:
+      - "127.0.0.1:${UPTIME_KUMA_PORT:-3011}:3001"
+    networks: [groundtruth]
+
+  caddy:
+    image: caddy:${CADDY_IMAGE_TAG:-2.11.9-alpine}
+    profiles: [ops]
+    restart: unless-stopped
+    environment:
+      GT_DOMAIN: ${GT_DOMAIN:-groundtruth.localhost}
+      GT_PUBLIC_ORIGIN: ${GT_PUBLIC_ORIGIN:-https://groundtruth.localhost:8443}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "127.0.0.1:${CADDY_HTTP_PORT:-8080}:80"
+      - "127.0.0.1:${CADDY_HTTPS_PORT:-8443}:443"
+    networks: [groundtruth]
+
+  # Profil backup : sauvegarde Restic, un passage par lancement
+  #   docker compose --profile backup run --rm backup
+  # (à planifier avec cron ou le planificateur de tâches). Restauration : backup/restauration.md.
+  backup:
+    build:
+      context: ./backup
+    image: groundtruth-backup:local
+    profiles: [backup]
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-/repo}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      GROUNDTRUTH_DATABASE_URL: ${GROUNDTRUTH_DATABASE_URL:-}
+      GROUNDTRUTH_DATA_DIR: /data
+    volumes:
+      - api-data:/data:ro
+      - backup-repo:/repo
+    networks: [groundtruth]
+
 networks:
   groundtruth:
     name: groundtruth
@@ -154,3 +406,14 @@ volumes:
   webhook-data:
   prometheus-data:
   grafana-data:
+  postgres-data:
+  qdrant-data:
+  langfuse-postgres-data:
+  langfuse-clickhouse-data:
+  langfuse-clickhouse-logs:
+  langfuse-minio-data:
+  langfuse-redis-data:
+  uptime-kuma-data:
+  caddy-data:
+  caddy-config:
+  backup-repo:

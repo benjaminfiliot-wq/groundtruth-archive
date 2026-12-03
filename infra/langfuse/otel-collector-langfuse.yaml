@@ -1,0 +1,36 @@
+# Collecteur OpenTelemetry du profil `langfuse` (docs/ARCHITECTURE.md § 12 et § 13.4).
+# Reçoit les traces OTLP de l'API (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-langfuse:4318) et les
+# envoie à Langfuse v3 sur /api/public/otel, en HTTP/protobuf, avec une authentification Basic
+# (clé publique : clé secrète) lue dans l'ENVIRONNEMENT du conteneur, jamais dans ce fichier :
+#   LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_OTLP_ENDPOINT (défaut ci-dessous).
+# Image « contrib » : l'extension basicauth n'est pas dans la distribution de base.
+extensions:
+  basicauth/langfuse:
+    client_auth:
+      username: ${env:LANGFUSE_PUBLIC_KEY}
+      password: ${env:LANGFUSE_SECRET_KEY}
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+
+exporters:
+  # Le chemin complet est <endpoint>/v1/traces, soit /api/public/otel/v1/traces côté Langfuse.
+  otlphttp/langfuse:
+    endpoint: ${env:LANGFUSE_OTLP_ENDPOINT:-http://langfuse-web:3000/api/public/otel}
+    encoding: proto
+    auth:
+      authenticator: basicauth/langfuse
+
+service:
+  extensions: [basicauth/langfuse]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/langfuse]

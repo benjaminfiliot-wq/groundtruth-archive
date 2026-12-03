@@ -1,0 +1,9 @@
+# Fins de ligne LF pour tout ce qui est monté ou copié dans un conteneur Linux
+# (un script en CRLF casse avec « bad interpreter »).
+*.sh text eol=lf
+Caddyfile text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.Dockerfile text eol=lf
+Dockerfile text eol=lf
