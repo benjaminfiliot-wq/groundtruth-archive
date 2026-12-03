@@ -1,10 +1,13 @@
+import { normalizeSearchResults } from "./search";
 import type {
+  Analysis,
   BenchmarkDetail,
   BenchmarkRequest,
   BenchmarkSummary,
   Health,
   PackDetail,
   PackSummary,
+  ProposalBatch,
   ReviewInput,
   ReviewQueueItem,
   ReviewRecord,
@@ -12,11 +15,14 @@ import type {
   RunDetail,
   RunRequest,
   RunSummary,
+  SearchHit,
   Target,
 } from "./types";
 
 export const DEFAULT_API_URL = "http://127.0.0.1:8100";
 export const REQUEST_TIMEOUT_MS = 4000;
+/** La recherche hybride reclasse ses résultats avec K2 en local : plusieurs minutes sans GPU. */
+export const SEARCH_TIMEOUT_MS = 600_000;
 
 export function apiBaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_GROUNDTRUTH_API;
@@ -34,14 +40,15 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const url = `${apiBaseUrl()}${path}`;
+  const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
       headers: { Accept: "application/json", ...init?.headers },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : "erreur réseau";
@@ -69,6 +76,21 @@ export const api = {
       body: JSON.stringify(body),
     }),
   reportUrl: (id: string) => `${apiBaseUrl()}/runs/${seg(id)}/report.md`,
+  /** null tant que l'analyse n'existe pas (l'API répond 404). */
+  runAnalysis: async (id: string): Promise<Analysis | null> => {
+    try {
+      return await request<Analysis>(`/runs/${seg(id)}/analysis`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+  proposals: (packId: string) => request<ProposalBatch[]>(`/packs/${seg(packId)}/proposals`),
+  search: async (q: string, collection: string, k: number, signal?: AbortSignal): Promise<SearchHit[]> => {
+    const query = new URLSearchParams({ q, collection, k: String(k) });
+    return normalizeSearchResults(await request<unknown>(`/search?${query}`, { signal }, SEARCH_TIMEOUT_MS));
+  },
+  metricsUrl: () => `${apiBaseUrl()}/metrics`,
   postReview: (review: ReviewInput) =>
     request<unknown>("/reviews", {
       method: "POST",
