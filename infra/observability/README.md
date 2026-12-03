@@ -48,9 +48,10 @@ docker run --rm -v "$PWD/infra/observability/otel-collector.yaml:/c.yaml:ro" ote
 
 ## Envoyer aussi les traces à Langfuse
 
-Ajouter à `otel-collector.yaml` un exporteur `otlphttp/langfuse` (point de terminaison et en-tête d'autorisation lus
-dans l'environnement du collecteur, jamais dans le fichier) et le lister dans `service.pipelines.traces.exporters`.
-Ou, sans collecteur, pointer l'API directement dessus : `OTEL_EXPORTER_OTLP_ENDPOINT` et `OTEL_EXPORTER_OTLP_HEADERS`.
+Profil compose `langfuse` (§ 13.4) : Langfuse v3 auto-hébergé et un collecteur `otel-langfuse` qui envoie les traces à `/api/public/otel`
+avec les clés `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` lues dans l'environnement (jamais dans un fichier). L'API pointe dessus avec
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-langfuse:4318`. Voie directe sans collecteur (`OTEL_EXPORTER_OTLP_ENDPOINT` + `OTEL_EXPORTER_OTLP_HEADERS`),
+secrets et démarrage : `infra/langfuse/README.md`.
 
 ## Métriques et attributs des spans
 
