@@ -91,10 +91,12 @@ def helper_think() -> bool | str:
     return {"true": True, "false": False}.get(value, value)
 
 
-def ollama_chat(model, messages, options=None, base_url=None, think=None) -> str:
+def ollama_chat(model, messages, options=None, base_url=None, think=None, *, json_format=False) -> str:
     body = {"model": model, "messages": messages, "stream": False, "options": options or {}}
     if think is not None:
         body["think"] = think
+    if json_format:
+        body["format"] = "json"
     data = telemetry.traced_call(model, lambda: httpx.post(
         f"{(base_url or ollama_url()).rstrip('/')}/api/chat",
         json=body,

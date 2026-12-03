@@ -121,16 +121,21 @@ def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
                         "output": output, "reference": case.reference,
                     }, ensure_ascii=False)},
                 ], {"num_predict": 512}, think=providers.helper_think())
-                score = parse_output(raw)["score"]
-                passed = (
-                    type(score) in (int, float) and 1 <= score <= 5
-                    and score >= (check.min_score or pack.thresholds.judge_min_score)
-                )
             except httpx.RequestError:
-                pass
+                raw = None
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code != 404:
                     raise
-            except (ValueError, KeyError, TypeError):
-                passed = False
+                raw = None
+            if raw is not None:
+                # Seule une réponse mal formée du juge vaut échec ; une erreur de
+                # programmation ne doit pas être avalée en « contrôle échoué ».
+                try:
+                    score = parse_output(raw)["score"]
+                    passed = (
+                        type(score) in (int, float) and 1 <= score <= 5
+                        and score >= (check.min_score or pack.thresholds.judge_min_score)
+                    )
+                except (ValueError, KeyError, TypeError):
+                    passed = False
     return CheckResult(kind, passed)

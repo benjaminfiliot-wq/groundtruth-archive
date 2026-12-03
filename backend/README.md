@@ -8,7 +8,7 @@ uv run --project backend --python 3.12 --locked pytest backend/tests -q
 uv run --project backend --python 3.12 --locked uvicorn groundtruth.api:app --host 127.0.0.1 --port 8100
 ```
 
-L'API lit les catalogues `packs/` et `targets/` à la racine et stocke les campagnes, les revues et les benchmarks dans `data/groundtruth.db`. Le serveur local exécute les campagnes et les benchmarks en arrière-plan dans son processus.
+L'API lit les catalogues `packs/` et `targets/` à la racine. Elle exécute les campagnes et les benchmarks en arrière-plan dans son processus.
 
 Les exemples suivants utilisent les données fictives des tests et fonctionnent sans Ollama.
 
@@ -62,7 +62,7 @@ uv run --project backend --locked --extra ragas groundtruth run --pack packs/sup
 Les contrôles sont sautés (`passed: null`) avec une cible stub, sans modèle de
 juge configuré ou si Ollama ou le modèle requis est indisponible. `context`
 contient les passages ordonnés. `{context}` insère ces passages dans le prompt.
-Si le gabarit contient `{context}`, `options.top_k` limite le nombre de passages
+Si le gabarit contient `{context}`, `options.context_top_k` limite le nombre de passages
 transmis et évalués. `reference` est nécessaire à la précision du contexte.
 La sortie JSON de `run` expose le score numérique des contrôles Ragas calculés.
 
@@ -74,4 +74,52 @@ bibliothèque avec des réponses HTTP simulées.
 Set-Location backend
 $env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
 uv run --locked --extra ragas pytest -q
+```
+
+## Stockage et recherche
+
+SQLite conserve par défaut les campagnes, revues, benchmarks et le cache dans
+`data/groundtruth.db`. Pour utiliser Postgres, définissez
+`GROUNDTRUTH_DATABASE_URL` avec l'URL de votre base locale dans l'environnement
+du processus. Groundtruth crée ses tables au premier usage. Le choix du moteur
+ouvre une autre base sans transférer les données existantes.
+
+`GROUNDTRUTH_VECTOR_BACKEND` accepte `memory`, `qdrant` ou `pgvector`.
+Par défaut, Groundtruth choisit Qdrant si `GROUNDTRUTH_QDRANT_URL` est définie,
+puis pgvector si `GROUNDTRUTH_DATABASE_URL` est définie, puis la mémoire.
+Qdrant et pgvector utilisent les URL correspondantes. Pour pgvector, installez
+l'extension `vector` sur le serveur et activez-la dans la base ou autorisez
+le compte applicatif à la créer. Le schéma utilise 1 024 dimensions et un
+index HNSW cosinus.
+
+```powershell
+uv run --project backend --locked groundtruth search --collection gt_cases --q "effraction" --k 5
+uv run --project backend --locked groundtruth search --collection gt_failures --q "voyant" --k 5
+Invoke-RestMethod 'http://127.0.0.1:8100/search?q=voyant&collection=gt_failures&k=5'
+```
+
+`gt_cases` cherche dans les entrées des packs. `gt_failures` cherche dans les
+cas régressés des campagnes WARN ou BLOCK, y compris les verdicts déjà
+enregistrés. L'analyste et le concepteur consultent les échecs du même pack.
+Qdrant et pgvector indexent les nouvelles régressions à l'enregistrement du
+verdict quand bge-m3 est disponible. La recherche complète les vecteurs
+manquants à la demande. En mémoire, l'index vectoriel est reconstruit à la demande
+depuis les mêmes données persistées.
+
+BM25 et la similarité bge-m3 sont fusionnés par RRF. Les 20 premiers résultats
+peuvent être reclassés par K2 Horizon via Ollama. `GROUNDTRUTH_RERANKER=none`
+conserve le classement RRF. Sans embeddings, BM25 prend le relais. Une
+réponse K2 invalide déclenche une note déterministe par recouvrement lexical.
+Le résultat est une liste d'objets `{id, text, payload, rrf_score, rerank_score}`.
+
+Pour la suite hors ligne, dirigez Ollama vers un port local inutilisé. Pour
+tester Postgres, fournissez aussi `GROUNDTRUTH_TEST_POSTGRES_URL` dans
+l'environnement vers une base de test avec pgvector et les droits de création
+de schéma. Les tests marqués `postgres` sont ignorés si le service est absent.
+
+```powershell
+cd backend
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run pytest -q
+uv run pytest -q -m postgres
 ```

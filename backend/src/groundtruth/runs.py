@@ -1,38 +1,28 @@
 import json
-import sqlite3
-from contextlib import contextmanager
+import logging
 from datetime import datetime, timezone
 from uuid import uuid4
+
+from .storage import connect, schema_connection
 
 
 def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-@contextmanager
-def connect(path):
-    connection = sqlite3.connect(path)
-    connection.row_factory = sqlite3.Row
-    try:
-        with connection:
-            connection.execute("PRAGMA foreign_keys = ON")
-            yield connection
-    finally:
-        connection.close()
-
-
 def initialize_runs(path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with connect(path) as connection:
-        connection.executescript("""
+    with schema_connection(path) as connection:
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS runs (
                 id TEXT PRIMARY KEY, created_at TEXT NOT NULL, finished_at TEXT,
                 pack TEXT NOT NULL, baseline TEXT NOT NULL, candidate TEXT NOT NULL,
-                status TEXT NOT NULL, decision TEXT, delta REAL, verdict TEXT
-            );
+                status TEXT NOT NULL, decision TEXT, delta DOUBLE PRECISION, verdict TEXT
+            )
+        """)
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS run_diffs (
                 run_id TEXT PRIMARY KEY REFERENCES runs(id), lines TEXT NOT NULL
-            );
+            )
         """)
 
 
@@ -49,13 +39,21 @@ def queue_run(path, pack, baseline, candidate, diff):
 
 
 def finish_run(path, run_id, verdict):
+    from .retrieval import index_failures
+
     with connect(path) as connection:
-        connection.execute(
+        row = connection.execute(
             """UPDATE runs SET status = 'done', finished_at = ?, decision = ?,
-               delta = ?, verdict = ? WHERE id = ?""",
+               delta = ?, verdict = ? WHERE id = ? RETURNING pack""",
             (timestamp(), verdict["decision"], verdict["delta"],
              json.dumps(verdict, ensure_ascii=False), run_id),
-        )
+        ).fetchone()
+    if row:
+        try:
+            index_failures(run_id, row["pack"], verdict)
+        except Exception as exc:
+            # La recherche peut reconstruire les vecteurs depuis le verdict déjà validé.
+            logging.getLogger(__name__).warning("Indexation différée pour %s (%s)", run_id, type(exc).__name__)
 
 
 def load_comparison(path, run_id):
@@ -76,6 +74,11 @@ def save_analysis(path, run_id, verdict):
             "UPDATE runs SET verdict = ? WHERE id = ?",
             (json.dumps(verdict, ensure_ascii=False), run_id),
         )
+
+
+def run_pack(path, run_id):
+    with connect(path) as connection:
+        return connection.execute("SELECT pack FROM runs WHERE id = ?", (run_id,)).fetchone()["pack"]
 
 
 def normalize_verdict(verdict):

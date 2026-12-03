@@ -1,18 +1,7 @@
 import hashlib
 import json
-import os
-import sqlite3
-from contextlib import closing
-from pathlib import Path
-
 from .providers import render_prompt
-
-
-def database_path(root: Path | None = None) -> Path:
-    root = root or Path.cwd()
-    if root.name == "backend" and not (root / "packs").exists():
-        root = root.parent
-    return Path(os.getenv("GROUNDTRUTH_DB", root / "data" / "groundtruth.db"))
+from .storage import Database, connect, database_path, schema_connection
 
 
 def cache_key(target, task, source, repeat, context=()):
@@ -27,23 +16,24 @@ def cache_key(target, task, source, repeat, context=()):
 
 
 class CampaignCache:
-    def __init__(self, path: Path):
+    def __init__(self, path: Database):
         self.path = path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(path)) as db, db:
+        with schema_connection(path) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS cache (
-                key TEXT PRIMARY KEY, output TEXT NOT NULL, latency_s REAL NOT NULL
+                key TEXT PRIMARY KEY, output TEXT NOT NULL, latency_s DOUBLE PRECISION NOT NULL
             )""")
 
     def get(self, key):
-        with closing(sqlite3.connect(self.path)) as db:
-            return db.execute(
+        with connect(self.path) as db:
+            row = db.execute(
                 "SELECT output, latency_s FROM cache WHERE key = ?", (key,)
             ).fetchone()
+            return (row["output"], row["latency_s"]) if row else None
 
     def put(self, key, output, latency):
-        with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("INSERT OR IGNORE INTO cache VALUES (?, ?, ?)", (key, output, latency))
-            return db.execute(
+        with connect(self.path) as db:
+            db.execute("INSERT INTO cache VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING", (key, output, latency))
+            row = db.execute(
                 "SELECT output, latency_s FROM cache WHERE key = ?", (key,)
             ).fetchone()
+            return (row["output"], row["latency_s"]) if row else None

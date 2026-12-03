@@ -1,5 +1,4 @@
 import argparse
-import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -9,11 +8,12 @@ import yaml
 
 from .agents import attach_analysis, configuration_diff, design_proposals
 from .benchmark import benchmark
-from .cache import database_path
+from .storage import DATABASE_ERRORS, database_path
 from .engine import alert, compare_targets, run_campaign
 from .models import load_pack, load_target
 from .reports import json_report, markdown_report
-from .runs import finish_run, initialize_runs, load_comparison, queue_run, save_analysis
+from .retrieval import COLLECTIONS, FAILURES, failure_documents, search
+from .runs import finish_run, initialize_runs, load_comparison, queue_run, run_pack, save_analysis
 
 
 def positive(value: str) -> int:
@@ -27,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="groundtruth")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("validate").add_argument("pack")
+    lookup = commands.add_parser("search")
+    lookup.add_argument("--collection", choices=COLLECTIONS, default=FAILURES)
+    lookup.add_argument("--q", required=True)
+    lookup.add_argument("--k", type=positive, default=10)
     agents = commands.add_parser("agents").add_subparsers(dest="agent", required=True)
     design = agents.add_parser("design")
     design.add_argument("--pack", type=Path, required=True)
@@ -54,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "search":
+            print(json_report(search(args.q, args.collection, k=args.k)), end="")
+            return 0
         if args.command == "agents":
             if args.agent == "design":
                 logs = yaml.safe_load(args.logs.read_text(encoding="utf-8")) if args.logs else None
@@ -64,7 +71,8 @@ def main(argv: list[str] | None = None) -> int:
                 if verdict["decision"] == "PASS":
                     raise ValueError("L’analyse s’applique aux campagnes WARN ou BLOCK")
                 if verdict["analysis"] is None:
-                    verdict = attach_analysis(verdict, diff)
+                    history = failure_documents(db, pack_id=run_pack(db, args.run), exclude_run=args.run)
+                    verdict = attach_analysis(verdict, diff, history=history)
                     save_analysis(db, args.run, verdict)
                 result = verdict["analysis"]
             print(json_report(result), end="")
@@ -103,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
                 verdict["decision"] == "WARN" and args.fail_on == "warn"
             ))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError,
-            httpx.HTTPError, sqlite3.Error, yaml.YAMLError) as exc:
+            httpx.HTTPError, *DATABASE_ERRORS, yaml.YAMLError) as exc:
         print(f"Erreur : {exc}", file=sys.stderr)
         return 2
     return 0

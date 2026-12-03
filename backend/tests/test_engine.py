@@ -36,10 +36,15 @@ def test_checks(pack, spec, output, expected):
 
 def test_embeddings_and_judge(pack, monkeypatch):
     monkeypatch.setattr(providers, "embed", lambda texts: [[1, 0], [1, 0]])
-    monkeypatch.setattr(providers, "ollama_chat", lambda *args: '{"score": 4}')
+    notes = iter(['{"score": 4}', '{"score": 5}', 'pas du JSON'])
+    monkeypatch.setattr(providers, "ollama_chat", lambda *args, **kwargs: next(notes))
     case = pack.cases[0]
     assert evaluate(Check(type="semantic_similarity", min=1), "x", case, pack,
                     ollama=True, judge=None).passed is True
+    assert evaluate(Check(type="judge", rubric="précision", min_score=4.5), "x",
+                    case, pack, ollama=True, judge="fictif").passed is False
+    assert evaluate(Check(type="judge", rubric="précision", min_score=4.5), "x",
+                    case, pack, ollama=True, judge="fictif").passed is True
     assert evaluate(Check(type="judge", rubric="précision", min_score=4.5), "x",
                     case, pack, ollama=True, judge="fictif").passed is False
 
