@@ -63,6 +63,7 @@ class K2Profile:
     think: bool | str
     options: dict
     timeout_s: float
+    role: str = "target"
 
     def settings(self, status="provisional") -> dict:
         return {
@@ -141,7 +142,7 @@ def resolve_profile(role, *, model=None, base_url=None, options=None, think=None
         "localhost", "127.0.0.1", "::1", "ollama", "host.docker.internal"
     ) or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path:
         raise ValueError("K2 requiert une URL Ollama locale")
-    return K2Profile(variant, model, transport, url, think, effective, timeout)
+    return K2Profile(variant, model, transport, url, think, effective, timeout, role)
 
 
 def target_profile(target):
@@ -197,7 +198,7 @@ def chat(profile, messages, *, json_format=False) -> str:
     try:
         data = telemetry.traced_call(profile.model, lambda: httpx.post(
             f"{profile.base_url}{endpoint}", json=body, timeout=profile.timeout_s,
-        ))
+        ), role=profile.role)
         message = data["choices"][0]["message"] if profile.transport == "openai_chat" else data["message"]
         content = message["content"]
     except (ValueError, KeyError, TypeError, IndexError) as exc:

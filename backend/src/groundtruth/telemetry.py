@@ -22,6 +22,7 @@ from prometheus_client import (
     CONTENT_TYPE_LATEST,
     CollectorRegistry,
     Counter,
+    Gauge,
     Histogram,
     disable_created_metrics,
     generate_latest,
@@ -40,12 +41,21 @@ TOKENS_PER_SECOND = Histogram(
     buckets=(1, 2, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000),
     registry=REGISTRY,
 )
+MODEL_CALL_BUCKETS = (0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600)
 MODEL_CALL_SECONDS = Histogram(
     "groundtruth_model_call_seconds",
     "Durée d'un appel de modèle, mesurée côté client.",
     ["model"],
-    buckets=(0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600),
+    buckets=MODEL_CALL_BUCKETS,
     registry=REGISTRY,
+)
+K2_CALL_SECONDS = Histogram(
+    "groundtruth_k2_call_seconds", "Durée côté client des appels K2, par rôle.",
+    ["role", "model"], buckets=MODEL_CALL_BUCKETS, registry=REGISTRY,
+)
+EMBEDDING_CALLS = Counter(
+    "groundtruth_embedding_calls_total", "Tentatives d'appel d'embedding.",
+    ["model"], registry=REGISTRY,
 )
 CAMPAIGN_SECONDS = Histogram(
     "groundtruth_campaign_seconds",
@@ -143,7 +153,9 @@ class ModelCall:
 
 
 @contextmanager
-def model_call(model: str, operation: str = "chat", system: str = "ollama") -> Iterator[ModelCall]:
+def model_call(
+    model: str, operation: str = "chat", system: str = "ollama", *, role: str | None = None,
+) -> Iterator[ModelCall]:
     """Span + durée d'un appel de modèle ; une exception est enregistrée dans le span puis relancée."""
     attributes = {
         "gen_ai.system": system,
@@ -157,12 +169,20 @@ def model_call(model: str, operation: str = "chat", system: str = "ollama") -> I
         ) as span:
             yield ModelCall(span, model)
     finally:
-        MODEL_CALL_SECONDS.labels(model).observe(perf_counter() - start)
+        elapsed = perf_counter() - start
+        MODEL_CALL_SECONDS.labels(model).observe(elapsed)
+        if operation == "embeddings":
+            EMBEDDING_CALLS.labels(model).inc()
+        elif role is not None:
+            K2_CALL_SECONDS.labels(role, model).observe(elapsed)
 
 
-def traced_call(model: str, send: Callable, *, operation: str = "chat", system: str = "ollama") -> dict:
+def traced_call(
+    model: str, send: Callable, *, operation: str = "chat", system: str = "ollama",
+    role: str | None = None,
+) -> dict:
     """Exécute `send()` (renvoie une `httpx.Response`), lit le JSON de la réponse et le trace."""
-    with model_call(model, operation, system) as call:
+    with model_call(model, operation, system, role=role) as call:
         response = send()
         response.raise_for_status()
         data = response.json()
@@ -187,8 +207,21 @@ def record_verdict(verdict: dict) -> None:
     CACHE_MISSES.inc(cache.get("misses", 0))
 
 
-def metrics_response() -> Response:
-    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
+def metrics_response(queue: dict[str, int], oldest_wait: float, last_error: float) -> Response:
+    # Un registre par requête isole la base utilisée par chaque instance de l'API.
+    snapshot = CollectorRegistry()
+    depth = Gauge("groundtruth_queue_runs", "Campagnes dans la file.", ["status"], registry=snapshot)
+    for status, value in queue.items():
+        depth.labels(status).set(value)
+    Gauge(
+        "groundtruth_queue_oldest_wait_seconds", "Âge de la plus ancienne campagne en attente.",
+        registry=snapshot,
+    ).set(oldest_wait)
+    Gauge(
+        "groundtruth_last_run_error_timestamp_seconds", "Date Unix du dernier échec de campagne.",
+        registry=snapshot,
+    ).set(last_error)
+    return Response(generate_latest(REGISTRY) + generate_latest(snapshot), media_type=CONTENT_TYPE_LATEST)
 
 
 def k2_throughput(model: str) -> dict:

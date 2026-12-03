@@ -48,7 +48,8 @@ class OllamaTransport(httpx.AsyncHTTPTransport):
                 body["options"] = {"num_ctx": providers.QWEN_EMBED_CONTEXT}
         request = httpx.Request(request.method, url, headers=headers,
                                 json=body, extensions=request.extensions)
-        with telemetry.model_call(model, operation=operation) as call:
+        role = self.profile.role if self.profile is not None else None
+        with telemetry.model_call(model, operation=operation, role=role) as call:
             response = await super().handle_async_request(request)
             await response.aread()
             if response.is_success:

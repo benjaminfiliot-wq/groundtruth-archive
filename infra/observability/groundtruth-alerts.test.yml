@@ -1,0 +1,45 @@
+rule_files:
+  - groundtruth-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="groundtruth-api"}'
+        values: '1 0 0 1 1 1 1 1 1 1 1 1 1'
+      - series: 'groundtruth_last_run_error_timestamp_seconds{job="groundtruth-api"}'
+        values: '0 0 120 120 120 120 120 120 120 120 120 120 120'
+      - series: 'groundtruth_queue_oldest_wait_seconds{job="groundtruth-api"}'
+        values: '0 0 901 961 1021 1081 1141 1201 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: GroundtruthApiMuette
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: GroundtruthApiMuette
+        exp_alerts:
+          - exp_labels: {job: groundtruth-api, severity: critical}
+            exp_annotations: {summary: "Collecte de l'API Groundtruth indisponible"}
+      - eval_time: 3m
+        alertname: GroundtruthApiMuette
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: GroundtruthCampagneEnErreur
+        exp_alerts:
+          - exp_labels: {job: groundtruth-api, severity: warning}
+            exp_annotations: {summary: Une campagne a échoué dans les dix dernières minutes}
+      - eval_time: 12m
+        alertname: GroundtruthCampagneEnErreur
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: GroundtruthFileBloquee
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: GroundtruthFileBloquee
+        exp_alerts:
+          - exp_labels: {job: groundtruth-api, severity: warning}
+            exp_annotations: {summary: Une campagne attend plus de quinze minutes depuis au moins cinq minutes}
+      - eval_time: 8m
+        alertname: GroundtruthFileBloquee
+        exp_alerts: []

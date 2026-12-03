@@ -193,5 +193,9 @@ def test_route_metrics_apres_une_campagne(tmp_path):
     ):
         assert f"# TYPE {name} " in metrics.text
     assert sample("groundtruth_decisions_total", decision="BLOCK") - before == 1
+    assert 'groundtruth_queue_runs{status="queued"} 0.0' in metrics.text
+    assert 'groundtruth_queue_runs{status="running"} 0.0' in metrics.text
+    assert "groundtruth_queue_oldest_wait_seconds 0.0" in metrics.text
+    assert "groundtruth_last_run_error_timestamp_seconds 0.0" in metrics.text
     assert "_created" not in metrics.text
     assert 'groundtruth_campaign_seconds_count{pack="fictif",target="' in metrics.text
