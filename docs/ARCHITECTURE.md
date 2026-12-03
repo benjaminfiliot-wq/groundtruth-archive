@@ -209,7 +209,7 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | POST | `/runs` | corps `{pack, baseline, candidate, repeats, trigger?, request_id?}` → `{id, status, duplicate}` |
 | GET | `/runs?status=&since=&limit=` | `[{id, created_at, finished_at, pack, baseline, candidate, trigger, status, decision, delta}]` |
 | GET | `/runs/{id}` | `{id, status, created_at, finished_at, pack, baseline, candidate, trigger, failure_reason, verdict}` |
-| GET | `/runs/{id}/report.md` | rapport Markdown |
+| GET | `/runs/{id}/report.md` | rapport Markdown (`text/markdown`) joint sous le nom `report.md` via `Content-Disposition` |
 | GET | `/runs/{id}/analysis` | sortie de l'analyste de causes (§ 9), 404 tant qu'elle n'existe pas |
 | POST | `/packs/{id}/proposals` | lance le concepteur de tests → `{id, status}` |
 | GET | `/packs/{id}/proposals` | cas proposés en attente de revue humaine |
@@ -362,7 +362,7 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
-Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Playwright sur Chromium avec FastAPI, SQLite temporaire et un build de production Next.js. Le parcours a été vérifié localement sur Windows : campagne `stub-v1` contre elle-même sur `artisans-btp`, verdict PASS, rapport Markdown, file de revue vide, recherche et état partiel de K2 sans Ollama. Un échec local a confirmé la production d'une capture et d'une trace. Les commandes locales figurent dans [le guide frontend](../frontend/README.md#essai-contre-lapi-réelle-sans-ollama).
+Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Playwright sur Chromium avec FastAPI, SQLite temporaire et un build de production Next.js. Le parcours vérifié sous Windows couvre la campagne `stub-v1` contre elle-même sur `artisans-btp`, le verdict PASS, le téléchargement et la lecture de `report.md`, la file de revue vide, la recherche et l'état partiel de K2 sans Ollama. Un échec local a confirmé la production d'une capture et d'une trace. Les commandes locales figurent dans [le guide frontend](../frontend/README.md#essai-contre-lapi-réelle-sans-ollama).
 
 | Module | Responsable | État |
 |---|---|---|

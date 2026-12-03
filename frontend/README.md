@@ -54,7 +54,7 @@ npm run e2e
 
 Sur Linux, utiliser `npx playwright install --with-deps chromium` pour installer aussi les bibliothèques système. Le test démarre FastAPI sur le port 18100 et Next.js en mode production sur le port 13000. Il utilise un catalogue temporaire limité à `artisans-btp` et `stub-v1`, une base SQLite jetable et une URL Ollama sur un port fermé.
 
-Le parcours lance la campagne via `POST /runs` après l'ouverture de l'accueil, puis vérifie le verdict, le rapport Markdown, la file de revue vide, la recherche et la page K2. Le lien du rapport ouvre le Markdown dans Chromium. Le test vérifie la réponse et son contenu. En cas d'échec, la capture et la trace sont disponibles dans `frontend/test-results/` et dans l'artefact GitHub Actions `demo-playwright`.
+Le parcours lance la campagne via `POST /runs` après l'ouverture de l'accueil, puis vérifie le verdict, le téléchargement de `report.md` dans Chromium, la file de revue vide, la recherche et la page K2. Le test vérifie le nom et le contenu du fichier sauvegardé. En cas d'échec, la capture et la trace sont disponibles dans `frontend/test-results/` et dans l'artefact GitHub Actions `demo-playwright`.
 
 ### Essai manuel
 

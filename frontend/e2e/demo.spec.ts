@@ -1,7 +1,8 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { apiURL as api } from "./endpoints";
 
-test("parcourt la démo artisans-btp avec l’API réelle", async ({ page, request }) => {
+test("parcourt la démo artisans-btp avec l’API réelle", async ({ page, request }, testInfo) => {
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
   const runId = await test.step("Ouvrir l’accueil et lancer la campagne via l’API", async () => {
     await page.goto("/");
@@ -45,17 +46,21 @@ test("parcourt la démo artisans-btp avec l’API réelle", async ({ page, reque
     await expect(page.getByText("urg-vitre-effraction", { exact: true })).toBeVisible();
   });
 
-  await test.step("Récupérer et lire le rapport Markdown", async () => {
+  await test.step("Télécharger et lire le rapport Markdown", async () => {
     const report = page.getByRole("link", { name: "Rapport Markdown" });
     const url = `${api}/runs/${runId}/report.md`;
     await expect(report).toHaveAttribute("href", url);
-    const [response] = await Promise.all([page.waitForResponse(url), report.click()]);
-    expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toMatch(/^text\/markdown\b/);
-    const markdown = await response.text();
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 10_000 }),
+      report.click(),
+    ]);
+    expect(download.url()).toBe(url);
+    expect(download.suggestedFilename()).toBe("report.md");
+    const path = testInfo.outputPath("report.md");
+    await download.saveAs(path);
+    const markdown = await readFile(path, "utf8");
     expect(markdown).toContain("# Verdict Groundtruth — PASS");
     expect(markdown).toContain("urg-vitre-effraction");
-    await page.goto(`/runs/${runId}`);
   });
 
   await test.step("Vérifier la file de revue et l’historique vides après PASS", async () => {
