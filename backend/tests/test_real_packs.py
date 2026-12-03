@@ -11,6 +11,16 @@ from groundtruth.models import load_pack, load_target
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_business_packs_have_enough_cases_with_unique_ids():
+    case_ids = set()
+    for pack_id in ("artisans-btp", "clinique-esthetique", "industrie-logistique"):
+        pack = load_pack(ROOT / "packs" / pack_id)
+        assert len(pack.cases) >= 40, pack_id
+        for case in pack.cases:
+            assert case.id not in case_ids, f"{pack_id}: {case.id}"
+            case_ids.add(case.id)
+
+
 @pytest.mark.parametrize(("pack_id", "regressions", "neutrals", "skips"), [
     ("artisans-btp", 3, 2, 2),
     ("clinique-esthetique", 2, 1, 1),
