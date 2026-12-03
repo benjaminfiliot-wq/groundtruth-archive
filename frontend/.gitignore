@@ -3,4 +3,5 @@ node_modules/
 next-env.d.ts
 tsconfig.tsbuildinfo
 coverage/
+test-results/
 .env*.local
