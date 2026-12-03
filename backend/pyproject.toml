@@ -7,8 +7,10 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.165.0",
     "httpx>=0.29.0",
+    "langgraph>=1.2.25",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
+    "qdrant-client>=1.20.0",
     "uvicorn[standard]>=0.55.0",
 ]
 
@@ -23,3 +25,6 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+markers = ["ollama: intégration avec Ollama et les modèles locaux"]

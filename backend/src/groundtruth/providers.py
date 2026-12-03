@@ -5,6 +5,11 @@ import httpx
 from .models import Target
 
 
+def render_prompt(target: Target, task: str, source: str) -> str:
+    template = target.prompts.get(task, target.prompts.get("default", "{input}"))
+    return template.replace("{input}", source)
+
+
 def generate(target: Target, task: str, source: str) -> str:
     if target.provider == "stub":
         for rule in target.stub_rules.get(task, []):
@@ -12,10 +17,9 @@ def generate(target: Target, task: str, source: str) -> str:
                 return rule.then
         return target.stub_default.get(task, target.stub_default.get("default", ""))
 
-    template = target.prompts.get(task, target.prompts.get("default", "{input}"))
     messages = [
         {"role": "system", "content": target.system_prompt},
-        {"role": "user", "content": template.replace("{input}", source)},
+        {"role": "user", "content": render_prompt(target, task, source)},
     ]
     if target.provider == "ollama":
         return ollama_chat(target.model, messages, target.options, target.base_url)

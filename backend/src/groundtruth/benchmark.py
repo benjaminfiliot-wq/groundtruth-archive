@@ -40,9 +40,10 @@ def mutate(target: Target, mutation: Mutation) -> Target:
 
 
 def benchmark(pack: DomainPack, target: Target, *, repeats=1, workers=2,
-              judge=None, include_warn=False) -> dict:
+              judge=None, include_warn=False, no_cache=False, db=None) -> dict:
     created_at = datetime.now(timezone.utc).isoformat()
-    baseline = run_campaign(pack, target, repeats=repeats, workers=workers, judge=judge)
+    settings = dict(repeats=repeats, workers=workers, judge=judge, no_cache=no_cache, db=db)
+    baseline = run_campaign(pack, target, **settings)
     results = []
     for mutation in pack.mutations:
         identity = {"id": mutation.id, "label": mutation.label}
@@ -55,7 +56,7 @@ def benchmark(pack: DomainPack, target: Target, *, repeats=1, workers=2,
             continue
         start = perf_counter()
         candidate = run_campaign(
-            pack, mutate(target, mutation), repeats=repeats, workers=workers, judge=judge,
+            pack, mutate(target, mutation), **settings,
         )
         verdict = compare(pack, baseline, candidate)
         decision = verdict["decision"]

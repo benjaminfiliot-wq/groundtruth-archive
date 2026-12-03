@@ -1,10 +1,8 @@
 import json
 import logging
-import os
-import sqlite3
 import subprocess
-from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
@@ -16,10 +14,14 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from . import providers
+from .agents import configuration_diff, design_proposals, proposal_batches
+from .cache import database_path
 from .benchmark import benchmark
 from .engine import alert, compare_targets
 from .models import load_pack, load_target
 from .reports import json_report, markdown_report
+from .runs import connect as connect_db
+from .runs import finish_run, initialize_runs, normalize_verdict, queue_run as enqueue_run, timestamp
 
 
 class RunRequest(BaseModel):
@@ -27,6 +29,12 @@ class RunRequest(BaseModel):
     baseline: str
     candidate: str
     repeats: int = Field(default=3, ge=1)
+    no_cache: bool = False
+
+
+class ProposalRequest(BaseModel):
+    n: int = Field(default=5, ge=1)
+    logs: list[str] | None = None
 
 
 class ReviewRequest(BaseModel):
@@ -40,10 +48,7 @@ class BenchmarkRequest(BaseModel):
     pack: str
     target: str
     repeats: int = Field(default=1, ge=1)
-
-
-def timestamp() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    no_cache: bool = False
 
 
 def catalog_path(directory: Path, name: str) -> Path:
@@ -57,31 +62,17 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
     root = (root or Path.cwd()).resolve()
     if root.name == "backend" and not (root / "packs").exists():
         root = root.parent
-    db = db or Path(os.getenv("GROUNDTRUTH_DB", root / "data" / "groundtruth.db"))
+    db = db or database_path(root)
     packs = root / "packs"
     targets = root / "targets"
 
-    @contextmanager
-    def connect():
-        connection = sqlite3.connect(db)
-        connection.row_factory = sqlite3.Row
-        try:
-            with connection:
-                connection.execute("PRAGMA foreign_keys = ON")
-                yield connection
-        finally:
-            connection.close()
+    connect = partial(connect_db, db)
 
     @asynccontextmanager
     async def lifespan(_app):
-        db.parent.mkdir(parents=True, exist_ok=True)
+        initialize_runs(db)
         with connect() as connection:
             connection.executescript("""
-                CREATE TABLE IF NOT EXISTS runs (
-                    id TEXT PRIMARY KEY, created_at TEXT NOT NULL, finished_at TEXT,
-                    pack TEXT NOT NULL, baseline TEXT NOT NULL, candidate TEXT NOT NULL,
-                    status TEXT NOT NULL, decision TEXT, delta REAL, verdict TEXT
-                );
                 CREATE TABLE IF NOT EXISTS reviews (
                     id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id),
                     case_id TEXT NOT NULL, label TEXT NOT NULL, note TEXT NOT NULL,
@@ -135,19 +126,18 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
             ).fetchone()
         if row is None:
             raise HTTPException(404, "Campagne introuvable")
-        return {**dict(row), "verdict": json.loads(row["verdict"]) if row["verdict"] else None}
+        verdict = normalize_verdict(json.loads(row["verdict"])) if row["verdict"] else None
+        return {**dict(row), "verdict": verdict}
 
     def execute_run(run_id, request, pack, baseline, candidate):
         try:
             with connect() as connection:
                 connection.execute("UPDATE runs SET status = 'running' WHERE id = ?", (run_id,))
-            verdict = compare_targets(pack, baseline, candidate, repeats=request.repeats)
-            with connect() as connection:
-                connection.execute(
-                    """UPDATE runs SET status = 'done', finished_at = ?, decision = ?,
-                       delta = ?, verdict = ? WHERE id = ?""",
-                    (timestamp(), verdict["decision"], verdict["delta"], json_report(verdict), run_id),
-                )
+            verdict = compare_targets(
+                pack, baseline, candidate, repeats=request.repeats, db=db,
+                no_cache=request.no_cache, analyze=True,
+            )
+            finish_run(db, run_id, verdict)
         except Exception:
             logging.getLogger(__name__).exception("Échec de la campagne %s", run_id)
             with connect() as connection:
@@ -174,6 +164,26 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
     def pack_detail(pack_id: str):
         return get_pack(pack_id).model_dump(mode="json", by_alias=True, exclude_unset=True)
 
+    @app.get("/packs/{pack_id}/proposals")
+    def list_proposals(pack_id: str):
+        get_pack(pack_id)
+        try:
+            return proposal_batches(catalog_path(packs, pack_id))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/packs/{pack_id}/proposals")
+    def create_proposals(pack_id: str, request: ProposalRequest | None = None):
+        request = request or ProposalRequest()
+        pack = get_pack(pack_id)
+        try:
+            batch = design_proposals(
+                catalog_path(packs, pack_id), pack, request.n, logs=request.logs,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {"id": batch["id"], "status": "done"}
+
     @app.get("/targets")
     def list_targets():
         result = []
@@ -190,13 +200,8 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
         pack = get_pack(request.pack)
         baseline = get_target(request.baseline, allow_git=True)
         candidate = get_target(request.candidate)
-        run_id = uuid4().hex
-        with connect() as connection:
-            connection.execute(
-                """INSERT INTO runs (id, created_at, pack, baseline, candidate, status)
-                   VALUES (?, ?, ?, ?, ?, 'queued')""",
-                (run_id, timestamp(), request.pack, request.baseline, request.candidate),
-            )
+        run_id = enqueue_run(db, request.pack, request.baseline, request.candidate,
+                             configuration_diff(baseline, candidate))
         background.add_task(execute_run, run_id, request, pack, baseline, candidate)
         return {"id": run_id, "status": "queued"}
 
@@ -212,6 +217,13 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
     @app.get("/runs/{run_id}")
     def run_detail(run_id: str):
         return get_run(run_id)
+
+    @app.get("/runs/{run_id}/analysis")
+    def run_analysis(run_id: str):
+        verdict = get_run(run_id)["verdict"]
+        if verdict is None or verdict["analysis"] is None:
+            raise HTTPException(404, "Analyse indisponible")
+        return verdict["analysis"]
 
     @app.get("/runs/{run_id}/report.md", response_class=PlainTextResponse)
     def run_report(run_id: str):
@@ -272,17 +284,17 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
                     queue.append({
                         "run_id": run["id"], "case_id": case["case_id"], "task": case["task"],
                         "reason": reason, "baseline_output": case.get("baseline_output"),
-                        "candidate_output": case["sample_output"],
+                        "candidate_output": case.get("candidate_output", case["sample_output"]),
                     })
         return queue
 
-    def execute_benchmark(benchmark_id, pack, target, repeats):
+    def execute_benchmark(benchmark_id, pack, target, request):
         try:
             with connect() as connection:
                 connection.execute(
                     "UPDATE benchmarks SET status = 'running' WHERE id = ?", (benchmark_id,),
                 )
-            result = benchmark(pack, target, repeats=repeats)
+            result = benchmark(pack, target, repeats=request.repeats, no_cache=request.no_cache, db=db)
             with connect() as connection:
                 connection.execute(
                     """UPDATE benchmarks SET status = 'done', finished_at = ?, result = ?
@@ -308,7 +320,7 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
                    VALUES (?, ?, ?, ?, 'queued')""",
                 (benchmark_id, timestamp(), request.pack, request.target),
             )
-        background.add_task(execute_benchmark, benchmark_id, pack, target, request.repeats)
+        background.add_task(execute_benchmark, benchmark_id, pack, target, request)
         return {"id": benchmark_id, "status": "queued"}
 
     @app.get("/benchmarks")

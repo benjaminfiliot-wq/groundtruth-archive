@@ -1,5 +1,6 @@
-﻿from pathlib import Path
+from pathlib import Path
 
+import httpx
 import pytest
 
 from groundtruth import providers
@@ -9,9 +10,18 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 @pytest.fixture(autouse=True)
-def offline(monkeypatch):
+def offline(monkeypatch, request, tmp_path):
+    if request.node.get_closest_marker("ollama"):
+        return
+
+    def unavailable(*args, **kwargs):
+        raise httpx.ConnectError("Ollama fictivement indisponible")
+
     monkeypatch.setattr(providers, "ollama_available", lambda: False)
+    monkeypatch.setattr(httpx, "post", unavailable)
+    monkeypatch.setenv("GROUNDTRUTH_DB", str(tmp_path / "groundtruth.db"))
     monkeypatch.delenv("GROUNDTRUTH_WEBHOOKS", raising=False)
+    monkeypatch.delenv("GROUNDTRUTH_QDRANT_URL", raising=False)
 
 
 @pytest.fixture

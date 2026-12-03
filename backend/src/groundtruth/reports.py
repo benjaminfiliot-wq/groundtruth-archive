@@ -1,8 +1,14 @@
-﻿import json
+import json
+import re
+from html import escape
 
 
 def json_report(data: dict) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
+
+def markdown_text(value: str) -> str:
+    return re.sub(r"([\\`*_{}\[\]#|!~])", r"\\\1", escape(" ".join(value.split())))
 
 
 def markdown_report(verdict: dict) -> str:
@@ -19,6 +25,13 @@ def markdown_report(verdict: dict) -> str:
         f"{verdict['candidate_latency_s']:.3f} s",
     ]
     lines.extend(f"- {reason}" for reason in verdict["reasons"])
+    if cache := verdict.get("cache"):
+        lines.append(f"- Cache Warmstart : {cache['hits']} réutilisations, {cache['misses']} absences")
+    if flags := verdict.get("guardrail"):
+        lines.extend(["", "## Garde-fou", ""])
+        lines.extend(f"- {markdown_text(flag['entry'])} — {flag['kind']}" for flag in flags)
+    if summary := verdict.get("analysis_summary"):
+        lines.extend(["", "## Analyse des régressions", "", markdown_text(summary)])
     lines.extend([
         "", "## Cas", "",
         "| Cas | Tâche | Critique | Référence | Candidate | Statut | Instable | Contrôles en échec |",
