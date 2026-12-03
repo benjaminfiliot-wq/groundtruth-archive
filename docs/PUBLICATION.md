@@ -42,6 +42,8 @@ Auditer à nouveau le miroir et convenir du remplacement des refs avec les contr
 
 ## Vérification en mode stub
 
+Après rebase sur `d1031bf`, les cinq lignes du README ont été rejouées avec des variables héritées simulant une configuration de service, dont un webhook vers un récepteur HTTP local, une URL Postgres et un chemin de base existant. Une nouvelle base au format SQLite est créée sous le dossier temporaire du système. La base préexistante est intacte et le récepteur a reçu zéro POST.
+
 Les cinq lignes du [README](../README.md) ont été exécutées sous Windows avec Python 3.12 et Node 26. Verdict CLI **BLOCK**, code attendu 1. API `/health` à 200 avec `ollama: false`, dashboard à 200 et campagne API `stub-v1` contre elle-même terminée en **PASS**. La requête de lecture des campagnes autorise l’origine du dashboard. L’affichage client de la campagne reste à confirmer dans un navigateur. Aucun appel de génération à Ollama pour cet audit.
 
 ```powershell

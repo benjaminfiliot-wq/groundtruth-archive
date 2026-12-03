@@ -8,10 +8,10 @@ Groundtruth détecte les régressions d’un système IA local quand son modèle
 
 Prérequis sous Windows PowerShell : une copie locale du dépôt, Python 3.12, uv et Node.js avec npm (Node 26 utilisé pour la vérification). Exécutez les cinq lignes depuis la racine du dépôt. Le premier lancement télécharge les dépendances. Les scénarios utilisent des réponses déterministes et des données fictives. Ce parcours fonctionne sans Ollama ni compte de service.
 
-Dans le **premier terminal**, exécutez ces trois commandes. La comparaison affiche un rapport Markdown avec un verdict **BLOCK** pour une régression critique simulée et renvoie le code attendu **1**. La troisième ligne démarre l’API locale.
+Dans un **premier terminal dédié**, exécutez ces trois lignes. La première désactive les webhooks et les connexions configurées pour un autre environnement, puis réserve une nouvelle base SQLite dans le dossier temporaire du système. La comparaison et l’API utilisent cette même base. La comparaison affiche un rapport Markdown avec un verdict **BLOCK** pour une régression critique simulée et renvoie le code attendu **1**. La troisième ligne démarre l’API locale.
 
 ```powershell
-$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+Remove-Item Env:GROUNDTRUTH_WEBHOOKS, Env:GROUNDTRUTH_DATABASE_URL, Env:GROUNDTRUTH_QDRANT_URL, Env:GROUNDTRUTH_API_TOKEN, Env:GROUNDTRUTH_CORS_ORIGINS, Env:OTEL_EXPORTER_OTLP_ENDPOINT -ErrorAction SilentlyContinue; $env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'; $demoDir = Join-Path ([IO.Path]::GetTempPath()) ("groundtruth-demo-" + [guid]::NewGuid()); New-Item -ItemType Directory -Path $demoDir -ErrorAction Stop | Out-Null; $env:GROUNDTRUTH_DB = Join-Path $demoDir 'groundtruth.db'
 uv run --project backend --python 3.12 --locked groundtruth compare --pack backend/tests/fixtures/pack --baseline backend/tests/fixtures/baseline.yaml --candidate backend/tests/fixtures/candidate.yaml --repeats 1 --workers 1
 uv run --project backend --python 3.12 --locked uvicorn groundtruth.api:app --host 127.0.0.1 --port 18100
 ```
@@ -23,7 +23,7 @@ npm.cmd --prefix frontend ci
 $env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:18100'; npm.cmd --prefix frontend run dev -- --hostname 127.0.0.1
 ```
 
-Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminaux tournent. La comparaison CLI écrit son rapport dans le terminal. Le tableau de bord affiche les campagnes lancées via l’API.
+Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminaux tournent. La comparaison CLI écrit son rapport dans le terminal. Le tableau de bord affiche les campagnes lancées via l’API. Après la démo, arrêtez les deux serveurs, supprimez le dossier temporaire indiqué par `$demoDir` et fermez les terminaux.
 
 ## Parcours de la démonstration locale
 
