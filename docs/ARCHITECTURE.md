@@ -377,3 +377,46 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | fait, **sans démarrer Langfuse** (RAM, campagne K2). Vérifié : `docker compose config` vert pour chacun des 9 profils (avec et sans `.env.example`) ; `caddy validate` et `caddy fmt` ; collecteur Langfuse validé (`otelcol-contrib validate`) ; shellcheck sans avertissement sur les 3 scripts ; `terraform fmt -check` et `validate` verts, `plan` : 12 ressources par défaut (inchangé), 55 avec tout activé, précondition qui refuse Langfuse sans secrets et la sauvegarde sans mot de passe ; images toutes épinglées (versions existantes vérifiées au registre). Essais réels brefs puis arrêtés (projet compose isolé, volumes supprimés) : postgres (pgvector 0.8.7 activé à l'init), qdrant 1.20.3 (`/healthz`), Caddy (`tls internal`, préflight CORS de l'API) ; sauvegarde Restic de bout en bout (pg_dump + `data/` + forget/prune) et **test de restauration** `infra/backup/test-restauration.sh` (dépôt temporaire, 3 sauvegardes, `restic check`, fichiers, SQLite et Postgres avec colonne `vector` identiques) vert dans l'image de sauvegarde, avec et sans Postgres, ainsi que les étapes de `restauration.md` rejouées à la lettre. Tests : 15 tests de cohérence `backend/tests/test_infra_phase3.py` (14 réussis, 1 sauté sans restic sous Windows) ; suite backend `-m "not ollama"` : 76 réussis, 1 sauté (après fusion de main). Non vérifié : démarrage réel de Langfuse v3 (ClickHouse 26.3 avec Langfuse 3.227.1, chemin OTLP `/api/public/otel/v1/traces`), Uptime Kuma, frontend reconstruit avec une autre URL d'API. Commandes : `infra/README.md`. |
 | phase 3 : frontend (§ 13.5) | T3 Code | fait : page campagne (sorties baseline/candidate côte à côte, analyse des causes avec repli sur `GET /runs/{id}/analysis`, badge cache, scores Ragas), `/packs/[id]/proposals` en lecture seule (« revue humaine requise »), `/search`, liens Grafana et `/metrics` ; 70 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Essayé dans le navigateur contre l'API réelle avec des cibles stub et Ollama désactivé : verdict BLOCK, analyse déterministe, propositions, `GET /search` en 404 ; badge cache non nul et scores Ragas vérifiés avec des valeurs fictives injectées dans une base jetable. Reste : essai avec `/search` et les contrôles Ragas réels une fois leurs branches fusionnées (commandes : `frontend/README.md`) |
 | vérification croisée phase 3 (Claude Code) | Claude Code | faite le 03/12 sur main : 96 tests backend hors ligne + 2 Postgres réels (pgvector 0.8.7/pg17 en conteneur jetable), campagne BLOCK et recherche `gt_cases`/`gt_failures` de bout en bout sur Postgres, 71 tests Vitest, lint, typecheck et build, 8 profils compose valides, CI verte. Essai dans le navigateur contre l'API réelle : campagne, packs, revue humaine, recherche. Corrigés : reranker et juge Ragas sans réflexion ni plafond, erreurs de programmation avalées par le juge et le reranker, CORS figé à `localhost:3000`, scores de recherche ignorés par le frontend (`rrf_score`/`rerank_score`), badge de modèle figé, test K2 réel lancé par un `pytest` nu. Ragas réel avec K2 0.9B : fidélité 1,0 / 0,0 |
+
+## 16. Orchestration n8n (phase 4)
+
+État au 03/12 : un seul workflow n8n (alerte, 6 nœuds, linéaire) ; aucune campagne ne se lance seule hors CI. Ce paragraphe fixe l'orchestration cible. Tout reste local (n8n `docker.n8n.io/n8nio/n8n` sur `localhost:5678`), données fictives, aucun service payant.
+
+### 16.1 Partage des rôles
+
+- **Python (backend)** garde toute la logique d'évaluation et de raisonnement : campagnes, statistiques, agents LangGraph sur K2, garde-fou, analyse. Elle reste testable par pytest.
+- **n8n** orchestre autour : planifier, enchaîner, attendre, router, notifier, journaliser, surveiller, relancer. Aucun calcul d'évaluation dans n8n.
+- **Règles de conception** : un workflow = une responsabilité et tient sur un écran (6 à 15 nœuds) ; la logique répétée va dans des sous-workflows (`Execute Workflow`) ; chaque workflow a des nœuds nommés en français, une note qui dit ce qu'il fait et le workflow d'erreur `GT — erreurs` ; aucune clé dans le code des workflows.
+- n8n joint l'API par `http://host.docker.internal:8100` (API lancée sur l'hôte, port 8100) et Ollama par `http://host.docker.internal:11434`. Ces deux URL sont posées une seule fois, dans `GT — API` et `GT — surveillance`.
+
+### 16.2 Ajouts côté API (Codex, branche `orchestration-api`)
+
+- **File d'exécution séquentielle** : `POST /runs` ne lance plus la campagne en tâche de fond libre. Une seule campagne K2 tourne à la fois (les autres restent `queued`, dans l'ordre d'arrivée), pour ne pas saturer Ollama. Les cibles stub peuvent tourner en parallèle.
+- `POST /runs` accepte en plus `trigger` (`manuel|n8n-nuit|n8n-relance|ci`, défaut `manuel`) et `request_id` (texte, optionnel) : deux appels avec le même `request_id` rendent la même campagne (idempotence, pour qu'un nouvel essai de n8n ne double pas une campagne). Réponse inchangée `{id, status}`, plus `duplicate: bool`.
+- `GET /runs?status=queued,running&since=<ISO>&limit=<n>` : filtres optionnels ; chaque ligne expose aussi `trigger` et `finished_at`.
+- `GET /reviews/queue?limit=<n>` : borne optionnelle ; chaque élément garde sa forme actuelle.
+- `GET /orchestration/status` : `{api: "ok", ollama: bool, queue: {queued, running}, last_run: {id, decision, finished_at} | null, reviews_pending: n}` pour la surveillance, en une seule requête, sans génération.
+- Jeton optionnel `GROUNDTRUTH_API_TOKEN` : s'il est défini, les routes `POST` exigent `Authorization: Bearer <jeton>` (401 sinon) ; les `GET` restent ouvertes en local. Vide = comportement actuel. Le jeton vit dans `backend/.env` (non versionné) et dans un identifiant n8n « Header Auth », jamais dans un workflow.
+- Tests pytest pour chaque point (file séquentielle, idempotence, filtres, statut, jeton).
+
+### 16.3 Workflows (Hermes écrit le code SDK, Claude Code valide, déploie et teste)
+
+Fichiers `infra/n8n/<nom>.workflow.ts` (SDK n8n, même style que `groundtruth-alerte.workflow.ts`).
+
+| Workflow | Déclencheur | Rôle | Nœuds visés |
+|---|---|---|---:|
+| `GT — API` (sous-workflow) | Execute Workflow (`method`, `path`, `body`) | appel HTTP à l'API, délai, erreurs ramenées à `{ok, status, data, error}` | 4-6 |
+| `GT — notifier` (sous-workflow) | Execute Workflow (`priorite`, `titre`, `message`, `lien`) | écrit dans la table « Groundtruth — alertes » ; branche prête pour un canal (Telegram, e-mail) désactivée tant qu'aucun compte n'existe | 4-6 |
+| `GT — campagne nocturne` | Schedule (02:00) + manuel | lit la table « Groundtruth — campagnes planifiées » (lignes actives), lance chaque campagne via `GT — API` (`trigger: n8n-nuit`, `request_id` = date + ligne), attend la fin (attente puis relecture, borne de durée), passe le verdict à `GT — routage`, écrit l'historique | 10-14 |
+| `GT — routage des verdicts` | Execute Workflow + Webhook `groundtruth-alerte` (le moteur, inchangé pour lui) | BLOCK → `GT — notifier` priorité haute ; WARN → priorité normale + rappel de la file de revue ; PASS → journal seulement | 8-10 |
+| `GT — revue humaine` | Schedule (toutes les heures) + Form Trigger « Revue rapide » | compte la file (`GET /reviews/queue`) et notifie avec le lien `http://localhost:3000/reviews` ; le formulaire n8n (campagne, cas, OK/KO, note) envoie `POST /reviews` | 10-14 |
+| `GT — surveillance` | Schedule (5 min) + Webhook (Uptime Kuma) | lit `GET /orchestration/status` et Ollama ; garde l'état précédent dans la table « Groundtruth — état des services » ; notifie seulement les changements (panne, retour) ; au retour, relance les campagnes nocturnes échouées (`trigger: n8n-relance`) | 10-14 |
+| `GT — erreurs` | Error Trigger | toute exécution n8n en échec → `GT — notifier` priorité haute | 3-4 |
+
+Plus tard (après la démo) : porte sur les PR GitHub, boucle du concepteur de tests vers une PR, rapport hebdomadaire.
+
+Tables n8n (projet de Benjamin) : « Groundtruth — alertes » (existe), « Groundtruth — campagnes planifiées » (`pack, baseline, candidate, repeats, actif`), « Groundtruth — historique des campagnes » (`run_id, trigger, decision, debut, fin, statut`), « Groundtruth — état des services » (`service, etat, depuis`).
+
+### 16.4 Vérification (Claude Code)
+
+`validate_workflow` vert pour chaque fichier ; déploiement par l'outil MCP n8n ; essai réel de bout en bout : une campagne stub planifiée lancée à la main → verdict → routage → ligne d'alerte et d'historique ; une panne simulée de l'API (arrêt par PID de l'API de test) → une seule alerte, puis une alerte de retour ; une revue envoyée par le formulaire → visible dans `GET /reviews`. Les campagnes K2 réelles passent par la file séquentielle.
