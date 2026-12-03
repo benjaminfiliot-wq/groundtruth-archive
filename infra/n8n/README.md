@@ -1,4 +1,63 @@
-# Workflow n8n « Groundtruth — alerte de régression »
+# Orchestration n8n de Groundtruth
+
+Les sept workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
+
+| Fichier | Rôle |
+|---|---|
+| `gt-api.workflow.ts` | Sous-workflow HTTP. Accepte `method`, `path`, `body` et rend `{ok, status, data, error}`. Les lectures et les soumissions de campagne idempotentes réessaient trois fois en cas d’erreur de transport. Les revues sont envoyées une seule fois. |
+| `gt-notifier.workflow.ts` | Enregistre la notification dans « Groundtruth — alertes ». Le relais externe est désactivé. |
+| `gt-erreurs.workflow.ts` | Enregistre les échecs automatiques de n8n avec une priorité haute. L’entrée de sous-workflow accepte un objet `event` fictif pour les essais. |
+| `gt-routage.workflow.ts` | Reprend `POST /webhook/groundtruth-alerte`. BLOCK produit une alerte haute. WARN produit une alerte normale avec un lien vers la revue. PASS reste dans l’historique de la campagne. |
+| `gt-revue-humaine.workflow.ts` | Rappelle les revues en attente chaque heure, avec un comptage plafonné à 100. Le formulaire « Revue rapide » envoie la revue à l’API avant de confirmer l’enregistrement. |
+| `gt-campagne-nocturne.workflow.ts` | À 02 h ou sur déclenchement manuel, traite jusqu’à 50 lignes actives. La clé idempotente combine le jour et l’identifiant de la ligne. Le suivi relit l’API chaque minute pendant 24 h au plus et inscrit le résultat dans l’historique avant de le router. |
+| `gt-surveillance.workflow.ts` | Toutes les 5 minutes et à réception d’un signal Uptime Kuma, sonde l’API et la version d’Ollama. Compare aux états mémorisés et journalise les transitions. Lorsque les deux services sont à nouveau disponibles, demande la relance d’au plus 50 échecs nocturnes enregistrés dans les sept derniers jours. |
+
+### Déploiement
+
+1. Utiliser une API incluant les routes du § 16.2 (`orchestration-api`), et ouvrir le projet n8n `CtPClsOTR2m0CQy5`. Régler le fuseau horaire des workflows sur `Europe/Paris`. Pour toute campagne planifiée avec K2, utiliser `targets/k2-v1-09b.yaml` (`ifm/k2-horizon:0.9b`).
+2. Vérifier les quatre tables et leurs colonnes dans ce projet. Les références dans les fichiers utilisent le nom exact.
+
+   | Table | Colonnes |
+   |---|---|
+   | Groundtruth — alertes | `decision, priorite, cas_critiques_regresses, cas_regresses, liste_cas, message, recu_le` |
+   | Groundtruth — campagnes planifiées | `pack, baseline, candidate, repeats, actif, note` |
+   | Groundtruth — historique des campagnes | `run_id, trigger, pack, baseline, candidate, decision, statut, debut, fin` |
+   | Groundtruth — état des services | `service, etat, depuis, detail` |
+
+3. Créer l’identifiant n8n Header Auth « Groundtruth API » pour les deux nœuds HTTP de `GT — API`. Saisir `Authorization` et la valeur Bearer dans l’identifiant si `GROUNDTRUTH_API_TOKEN` est activé. Si le jeton est vide, régler les deux nœuds sur **None**. Les deux configurations utilisent les mêmes workflows appelants.
+4. Passer chaque fichier dans `validate_workflow`, puis l’importer avec `create_workflow_from_code`. Remplacer les valeurs `A_RENSEIGNER_GT_…` par les identifiants réels des sous-workflows. Publier dans cet ordre : **API**, **notifier**, **erreurs**, **routage des verdicts**, **revue humaine**, **campagne nocturne**, **surveillance**. Renseigner `GT — erreurs` dans les réglages des workflows opérationnels lorsqu’il est disponible, y compris les premiers importés. Les erreurs du journal et du gestionnaire d’erreurs restent visibles dans les exécutions n8n pour éviter une boucle.
+5. Au moment de publier le routage, désactiver l’ancien workflow d’alerte pour libérer le chemin `groundtruth-alerte`. Conserver l’URL du webhook dans `GROUNDTRUTH_WEBHOOKS`. Pour WARN et BLOCK, le webhook du moteur déclenche la notification. Le routeur reçoit également le verdict du suivi nocturne avec `livre_par_webhook: true`, ce qui supprime le deuxième envoi. Brancher, le cas échéant, la notification Uptime Kuma sur `POST /webhook/groundtruth-surveillance`.
+
+La relance retrouve la configuration dans une ligne active de même pack et de mêmes cibles. Garder une seule ligne active par combinaison pour que `repeats` soit déterministe. Une relance d’un run déjà créé utilise une clé dérivée de son identifiant. Si l’appel initial n’a rendu aucun identifiant, la relance réutilise la clé de soumission initiale. Un délai de suivi dépassé est inscrit comme `delai_depasse`. L’exécution côté API peut encore être active, donc la surveillance ne la relance pas.
+
+### Essai de bout en bout
+
+Exécuter l’essai sur les tables de test avec des données fictives. Pour un essai à partir de Windows avec n8n dans Docker, utiliser une API de test accessible depuis le conteneur et une base SQLite jetable.
+
+```powershell
+$env:GROUNDTRUTH_DB = Join-Path $env:TEMP ("groundtruth-n8n-" + [guid]::NewGuid() + ".db")
+$env:GROUNDTRUTH_WEBHOOKS = "http://localhost:5678/webhook/groundtruth-alerte"
+$env:OLLAMA_BASE_URL = "http://127.0.0.1:1"
+uv run --project backend --python 3.12 --locked uvicorn groundtruth.api:app --host 0.0.0.0 --port 8100
+```
+
+1. Créer une ligne active avec `artisans-btp`, `targets/stub-v1.yaml` pour les deux cibles et `repeats=1`. Déclencher manuellement la campagne nocturne. Vérifier une ligne `done / PASS` dans l’historique. Déclencher à nouveau le même jour et vérifier que l’identifiant du run est stable.
+2. Sur un environnement de test, préparer une candidate stub fictive dans `targets/` en retirant de la copie de `stub-v1.yaml` la règle `triage_urgence` qui couvre `gaz`. Utiliser une **nouvelle ligne planifiée** pour cette candidate. Vérifier un seul signalement BLOCK de priorité haute et la ligne d’historique correspondante.
+3. Soumettre « Revue rapide » avec l’identifiant du run et un de ses cas. Vérifier que la revue apparaît dans `Invoke-RestMethod http://localhost:8100/reviews`. Rejouer avec un cas fictif inexistant et vérifier l’échec du formulaire.
+4. Avec API et Ollama disponibles dans l’environnement de validation, lancer la surveillance une fois, arrêter uniquement le PID de l’API de test puis lancer la surveillance deux fois. Vérifier une seule alerte de panne API. Relancer l’API et relancer la surveillance. Vérifier une seule alerte de retour et, si une campagne nocturne a été inscrite en échec, un run marqué `n8n-relance`. La sonde Ollama lit `/api/version` sans génération.
+5. Tester l’entrée de rejeu de `GT — erreurs` avec un objet contenant `workflow.name` et `execution.id` fictifs. L’Error Trigger s’utilise avec un échec en exécution automatique.
+
+Vérification syntaxique locale depuis la racine du dépôt.
+
+```powershell
+Get-ChildItem infra/n8n/gt-*.workflow.ts | ForEach-Object {
+    node --check $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw $_.Name }
+}
+git diff --check
+```
+
+### Ancien workflow d’alerte
 
 Publié (actif) dans le n8n local (projet personnel, id `zWivEJ3S8eKxN7bs`), testé de bout en bout le 03/12/2026 avec un verdict BLOCK et un verdict WARN fictifs.
 
