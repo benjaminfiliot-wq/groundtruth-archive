@@ -13,7 +13,7 @@ from groundtruth.retrieval import VECTOR_SCOPE
 from groundtruth.storage import database_path
 from groundtruth.vectors import CASES, DIMENSIONS, FAILURES, PgvectorStore, vector_store
 
-from conftest import FIXTURES
+from conftest import FIXTURES, eventually, finished_run
 
 pytestmark = pytest.mark.postgres
 
@@ -66,12 +66,12 @@ def test_postgres_api_cache_and_failure_index(postgres, tmp_path, monkeypatch):
         run = client.post("/runs", json={
             "pack": "fictif", "baseline": "baseline.yaml", "candidate": "candidate.yaml", "repeats": 1,
         }).json()["id"]
-        assert client.get(f"/runs/{run}").json()["verdict"]["decision"] == "BLOCK"
+        assert finished_run(client, run)["verdict"]["decision"] == "BLOCK"
         assert client.post("/reviews", json={"run_id": run, "case_id": "voyant", "label": "ko"}).json()["id"] == 1
         assert client.get("/reviews/queue").status_code == 200
         store = vector_store()
         assert isinstance(store, PgvectorStore)
-        key, = store.indexed_keys(FAILURES, VECTOR_SCOPE)
+        key, = eventually(lambda: store.indexed_keys(FAILURES, VECTOR_SCOPE))
         assert key.startswith(f"{run}:voyant:")
         result, = client.get("/search", params={"q": "voyant"}).json()
         assert result["payload"]["run_id"] == run

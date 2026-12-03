@@ -56,3 +56,27 @@ def schema_connection(database: Database):
         else:
             connection.execute("BEGIN IMMEDIATE")
         yield connection
+
+
+@contextmanager
+def scheduler_lock(database: Database):
+    """Un seul ordonnanceur par base, avec libération automatique si le processus s'arrête."""
+    if isinstance(database, str):
+        with psycopg.connect(database, autocommit=True, connect_timeout=3) as connection:
+            acquired, = connection.execute(
+                "SELECT pg_try_advisory_lock(678942532, hashtext(current_schema()))"
+            ).fetchone()
+            if not acquired:
+                raise RuntimeError("Un ordonnanceur Groundtruth utilise déjà cette base")
+            yield
+        return
+    lock_path = database.resolve().with_suffix(database.suffix + ".scheduler.db")
+    connection = sqlite3.connect(lock_path, timeout=0)
+    try:
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            raise RuntimeError("Verrou de l'ordonnanceur Groundtruth indisponible") from exc
+        yield
+    finally:
+        connection.close()

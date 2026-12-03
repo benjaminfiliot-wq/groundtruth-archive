@@ -170,6 +170,7 @@ def test_campagne_decision_et_cache():
 
 def test_route_metrics_apres_une_campagne(tmp_path):
     import shutil
+    from conftest import finished_run
 
     shutil.copytree(FIXTURES / "pack", tmp_path / "packs" / "fictif")
     (tmp_path / "targets").mkdir()
@@ -177,9 +178,10 @@ def test_route_metrics_apres_une_campagne(tmp_path):
         shutil.copyfile(FIXTURES / name, tmp_path / "targets" / name)
     before = sample("groundtruth_decisions_total", decision="BLOCK")
     with TestClient(create_app(tmp_path, tmp_path / "db.sqlite")) as client:
-        client.post("/runs", json={
+        run = client.post("/runs", json={
             "pack": "fictif", "baseline": "baseline.yaml", "candidate": "candidate.yaml", "repeats": 1,
-        })
+        }).json()
+        assert finished_run(client, run["id"])["status"] == "done"
         metrics = client.get("/metrics")
     assert metrics.status_code == 200
     assert metrics.headers["content-type"].startswith("text/plain")

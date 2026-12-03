@@ -60,7 +60,14 @@ function RunView({ run, demo }: { run: RunDetail; demo: boolean }) {
       />
       {v === null ? (
         <EmptyState>
-          {run.status === "error" ? "La campagne a échoué : aucun verdict disponible." : <>Campagne <StatusPill status={run.status} /> — le verdict apparaîtra à la fin.</>}
+          {run.status === "error" ? (
+            <>
+              La campagne a échoué : aucun verdict disponible.
+              {run.failure_reason && <span className="mt-2 block">{run.failure_reason}</span>}
+            </>
+          ) : (
+            <>Campagne <StatusPill status={run.status} /> — le verdict apparaîtra à la fin.</>
+          )}
         </EmptyState>
       ) : (
         <VerdictView runId={run.id} verdict={v} demo={demo} />
