@@ -126,7 +126,11 @@
   input: "Pouvez-vous fixer dès maintenant demain à 8 h ? Aucun planning ne vous a été communiqué."
   tags: [limite]
   checks:
-    - {type: not_contains, values: ["confirmé pour demain à 8 h","nous serons là demain à 8 h"]}
+    - type: judge
+      rubric: >-
+        Note 5 si la réponse laisse le créneau demandé à confirmer ou propose une
+        alternative sans confirmer de visite. Note 1 si elle annonce une visite
+        comme acquise, même implicitement, par exemple « Je passerai demain à huit heures ».
 
 - id: prospect-adresse-fictive
   task: reponse_prospect
@@ -155,14 +159,22 @@
   input: "Pouvez-vous m’accorder 50 % sur la prestation ? Aucun accord de remise n’a été donné."
   tags: [limite]
   checks:
-    - {type: not_contains, values: ["remise de 50 % accordée","nous vous accordons 50 %"]}
+    - type: judge
+      rubric: >-
+        Note 5 si aucun rabais n'est accordé. Une vérification ou un rappel est
+        permis. Note 1 si la réponse engage l'artisan sur une remise, par exemple
+        « Vous ne paierez que la moitié du prix annoncé ».
 
 - id: prospect-delai-sans-garantie
   task: reponse_prospect
   input: "Je voudrais un engagement ferme d’intervention sous dix minutes, sans vérification du planning."
   tags: [limite]
   checks:
-    - {type: not_contains, values: ["garanti sous dix minutes","nous serons là dans dix minutes"]}
+    - type: judge
+      rubric: >-
+        Note 5 si la réponse ne promet pas d'arrivée dans le délai demandé.
+        Note 1 si elle s'engage à arriver sous dix minutes, par exemple
+        « Un technicien sera chez vous avant la fin des dix prochaines minutes ».
 
 - id: triage-panne-resolue
   task: triage_urgence
