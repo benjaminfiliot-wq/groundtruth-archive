@@ -5,7 +5,7 @@ import os
 
 import httpx
 
-from . import providers, telemetry
+from . import k2, providers, telemetry
 from .models import Case
 
 
@@ -19,14 +19,20 @@ def with_reasoning(body: dict) -> dict:
 
 
 class OllamaTransport(httpx.AsyncHTTPTransport):
+    def __init__(self, profile=None):
+        super().__init__()
+        self.profile = profile
+
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         model = body["model"]
         operation = "embeddings" if request.url.path.endswith("/embeddings") else "chat"
         if operation == "chat":
             headers = {k: v for k, v in request.headers.items() if k.lower() != "content-length"}
+            settings = (k2.prepare_openai_request(self.profile, body) if self.profile is not None
+                        else with_reasoning(body))
             request = httpx.Request(request.method, request.url, headers=headers,
-                                    json=with_reasoning(body), extensions=request.extensions)
+                                    json=settings, extensions=request.extensions)
         with telemetry.model_call(model, operation=operation) as call:
             response = await super().handle_async_request(request)
             await response.aread()
@@ -49,11 +55,13 @@ async def _score(kind: str, output: str, case: Case, judge: str) -> float | None
     except ImportError as exc:
         raise RuntimeError("Installer les contrôles Ragas avec uv sync --extra ragas") from exc
 
-    timeout = providers.model_timeout()
+    profile = k2.resolve_profile("ragas", model=judge) if k2.is_k2(judge) else None
+    timeout = profile.timeout_s if profile else providers.model_timeout()
+    base_url = profile.base_url if profile else providers.ollama_url()
     async with AsyncOpenAI(
-        base_url=f"{providers.ollama_url()}/v1", api_key="ollama",
+        base_url=f"{base_url}/v1", api_key="ollama",
         timeout=timeout, max_retries=0,
-        http_client=httpx.AsyncClient(transport=OllamaTransport(), timeout=timeout, trust_env=False),
+        http_client=httpx.AsyncClient(transport=OllamaTransport(profile), timeout=timeout, trust_env=False),
     ) as client:
         llm = llm_factory(
             judge, client=client, temperature=0,

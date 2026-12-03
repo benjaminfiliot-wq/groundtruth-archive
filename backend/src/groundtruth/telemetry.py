@@ -189,3 +189,25 @@ def record_verdict(verdict: dict) -> None:
 
 def metrics_response() -> Response:
     return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
+
+
+def k2_throughput(model: str) -> dict:
+    phases = {PHASE_READ: "read", PHASE_WRITE: "write"}
+    counts = dict.fromkeys(phases, 0)
+    sums = dict.fromkeys(phases, 0.0)
+    for metric in TOKENS_PER_SECOND.collect():
+        for sample in metric.samples:
+            if sample.labels["model"].casefold() != model.casefold():
+                continue
+            phase = sample.labels["phase"]
+            if phase not in phases:
+                continue
+            if sample.name.endswith("_count"):
+                counts[phase] += int(sample.value)
+            elif sample.name.endswith("_sum"):
+                sums[phase] += sample.value
+    return {
+        label: {"samples": counts[phase],
+                "mean_tps": sums[phase] / counts[phase] if counts[phase] else None}
+        for phase, label in phases.items()
+    }

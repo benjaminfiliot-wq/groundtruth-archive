@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 import httpx
 
-from . import telemetry
+from . import k2, telemetry
 from .models import Target
 
 
@@ -44,6 +44,8 @@ def generate(target: Target, task: str, source: str, context: Sequence[str] = ()
         {"role": "system", "content": target.system_prompt},
         {"role": "user", "content": prompt},
     ]
+    if k2.is_k2(target.model):
+        return k2.chat(k2.target_profile(target), messages)
     options = target.options.copy()
     options.pop("context_top_k", None)
     if target.provider == "ollama":
@@ -70,7 +72,7 @@ def model_timeout() -> float:
 
 
 def ollama_url() -> str:
-    return os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+    return k2.ollama_url()
 
 
 def ollama_available() -> bool:
@@ -87,11 +89,13 @@ def helper_think() -> bool | str:
     K2 réfléchit avant de répondre : sans plafond, un seul appel du garde-fou a produit
     plus de 4 700 tokens (~15 min sur cette machine). Couper la réflexion donne la même
     réponse JSON en quelques dizaines de tokens."""
-    value = os.getenv("GROUNDTRUTH_AGENT_THINK", "false").strip().lower()
-    return {"true": True, "false": False}.get(value, value)
+    return k2.helper_think()
 
 
 def ollama_chat(model, messages, options=None, base_url=None, think=None, *, json_format=False) -> str:
+    if k2.is_k2(model):
+        profile = k2.resolve_profile("target", model=model, base_url=base_url, options=options, think=think)
+        return k2.chat(profile, messages, json_format=json_format)
     body = {"model": model, "messages": messages, "stream": False, "options": options or {}}
     if think is not None:
         body["think"] = think
