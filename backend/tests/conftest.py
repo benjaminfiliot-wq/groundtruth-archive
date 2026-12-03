@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import httpx
@@ -7,6 +8,18 @@ from groundtruth import providers
 from groundtruth.models import load_pack, load_target
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def pytest_collection_modifyitems(config, items):
+    """Le test qui appelle vraiment K2 ne part que sur demande (-m ollama ou GROUNDTRUTH_TEST_OLLAMA=1) :
+    un `pytest` nu ne doit pas occuper Ollama pendant une campagne."""
+    markexpr = config.getoption("markexpr") or ""
+    if os.getenv("GROUNDTRUTH_TEST_OLLAMA") == "1" or ("ollama" in markexpr and "not ollama" not in markexpr):
+        return
+    skip = pytest.mark.skip(reason="appel réel de K2 : lancer avec -m ollama")
+    for item in items:
+        if item.get_closest_marker("ollama"):
+            item.add_marker(skip)
 
 
 @pytest.fixture(autouse=True)
