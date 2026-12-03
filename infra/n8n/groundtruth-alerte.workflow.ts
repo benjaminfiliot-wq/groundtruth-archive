@@ -33,6 +33,41 @@ const formater = node({
   }
 });
 
+const journaliser = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Journaliser l'alerte",
+    parameters: {
+      resource: 'row',
+      operation: 'insert',
+      // Table n8n « Groundtruth — alertes » (colonnes ci-dessous) : à créer avant d'importer le workflow.
+      dataTableId: { __rl: true, mode: 'name', value: 'Groundtruth — alertes' },
+      columns: {
+        mappingMode: 'defineBelow',
+        value: {
+          decision: expr('{{ $json.decision }}'),
+          priorite: expr("{{ $json.decision === 'BLOCK' ? 'haute' : 'normale' }}"),
+          cas_critiques_regresses: expr('{{ $json.cas_critiques_regresses }}'),
+          cas_regresses: expr('{{ $json.cas_regresses }}'),
+          liste_cas: expr('{{ $json.liste_cas }}'),
+          message: expr('{{ $json.message }}'),
+          recu_le: expr('{{ $json.recu_le }}')
+        },
+        schema: [
+          { id: 'decision', displayName: 'decision', required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: 'priorite', displayName: 'priorite', required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: 'cas_critiques_regresses', displayName: 'cas_critiques_regresses', required: false, defaultMatch: false, display: true, type: 'number', canBeUsedToMatch: true },
+          { id: 'cas_regresses', displayName: 'cas_regresses', required: false, defaultMatch: false, display: true, type: 'number', canBeUsedToMatch: true },
+          { id: 'liste_cas', displayName: 'liste_cas', required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: 'message', displayName: 'message', required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: 'recu_le', displayName: 'recu_le', required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true }
+        ]
+      }
+    }
+  }
+});
+
 const bloquant = ifElse({
   version: 2.2,
   config: {
@@ -40,7 +75,7 @@ const bloquant = ifElse({
     parameters: {
       conditions: {
         options: { caseSensitive: true, leftValue: '', typeValidation: 'strict' },
-        conditions: [{ leftValue: expr('{{ $json.decision }}'), operator: { type: 'string', operation: 'equals' }, rightValue: 'BLOCK' }],
+        conditions: [{ leftValue: expr("{{ $('Formater l\\'alerte').item.json.decision }}"), operator: { type: 'string', operation: 'equals' }, rightValue: 'BLOCK' }],
         combinator: 'and'
       }
     }
@@ -54,7 +89,7 @@ const repondreBlock = node({
     name: 'Accuser réception (BLOCK, priorité haute)',
     parameters: {
       respondWith: 'json',
-      responseBody: expr("{{ JSON.stringify({ recu: true, priorite: 'haute', message: $json.message, cas: $json.liste_cas }) }}")
+      responseBody: expr("{{ JSON.stringify({ recu: true, priorite: 'haute', journal: $json.id, message: $('Formater l\\'alerte').item.json.message, cas: $('Formater l\\'alerte').item.json.liste_cas }) }}")
     }
   }
 });
@@ -66,15 +101,16 @@ const repondreWarn = node({
     name: 'Accuser réception (WARN)',
     parameters: {
       respondWith: 'json',
-      responseBody: expr("{{ JSON.stringify({ recu: true, priorite: 'normale', message: $json.message, cas: $json.liste_cas }) }}")
+      responseBody: expr("{{ JSON.stringify({ recu: true, priorite: 'normale', journal: $json.id, message: $('Formater l\\'alerte').item.json.message, cas: $('Formater l\\'alerte').item.json.liste_cas }) }}")
     }
   }
 });
 
-const note = sticky('## Alerte Groundtruth\nLe moteur poste son verdict (WARN ou BLOCK) ici via GROUNDTRUTH_WEBHOOKS.\n\nBrancher le canal voulu (Telegram, Slack, e-mail) sur chaque branche, avant l\'accusé de réception. Données fictives uniquement.', [recevoir, formater, bloquant], { color: 4 });
+const note = sticky('## Alerte Groundtruth\nLe moteur poste son verdict (WARN ou BLOCK) ici via GROUNDTRUTH_WEBHOOKS.\n\nChaque alerte est écrite dans la table « Groundtruth — alertes ». Pour Telegram, Slack ou e-mail, ajouter le nœud du canal sur chaque branche, avant l\'accusé de réception. Données fictives uniquement.', [recevoir, formater, bloquant], { color: 4 });
 
 export default workflow('groundtruth-alerte', 'Groundtruth — alerte de régression')
   .add(recevoir)
   .to(formater)
+  .to(journaliser)
   .to(bloquant.onTrue(repondreBlock).onFalse(repondreWarn))
   .add(note);
