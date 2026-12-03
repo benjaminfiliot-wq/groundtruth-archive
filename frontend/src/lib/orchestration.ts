@@ -15,12 +15,22 @@ export const orchestrationPoll: PollOptions<OrchestrationData> = {
   while: ({ status }) => status.queue.queued > 0 || status.queue.running > 0,
 };
 
+async function failureReason(run: RunSummary): Promise<string | null> {
+  if (run.status !== "error") return null;
+  try {
+    return (await api.run(run.id)).failure_reason ?? null;
+  } catch {
+    // Le détail est facultatif. La liste et l'état de la file restent exploitables.
+    return null;
+  }
+}
+
 export async function fetchOrchestration(): Promise<OrchestrationData> {
   const [status, recent] = await Promise.all([api.orchestrationStatus(), api.runs({ limit: 20 })]);
   // GET /runs omet le motif. Seul le détail d'une campagne en erreur est nécessaire.
   const runs = await Promise.all(recent.map(async (run) => ({
     ...run,
-    failure_reason: run.status === "error" ? (await api.run(run.id)).failure_reason ?? null : null,
+    failure_reason: await failureReason(run),
   })));
   return { status, runs };
 }

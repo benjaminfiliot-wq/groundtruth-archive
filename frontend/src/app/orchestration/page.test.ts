@@ -105,6 +105,30 @@ it("lit le motif d’échec dans le détail et calcule la durée entre création
   ]);
 });
 
+it.each(["HTTP 500", "délai dépassé"])("conserve la file active si un détail échoue (%s)", async (failure) => {
+  const status = { ...empty, queue: { queued: 0, running: 1 } };
+  const running = { ...failed, id: "campagne-en-cours", status: "running", finished_at: null };
+  const other = { ...failedDetail, id: "autre-campagne-en-erreur" };
+  reply(status);
+  reply([running, failed, { ...failed, id: other.id }]);
+  if (failure === "HTTP 500") reply({ detail: "Erreur interne" }, 500);
+  else fetchMock.mockRejectedValueOnce(new DOMException("Délai dépassé", "TimeoutError"));
+  reply({ ...other, verdict: null, failure_reason: "Motif de la seconde campagne" });
+
+  const result = await load();
+  expect(result.demo).toBe(false);
+  expect(result.data.status).toEqual(status);
+  expect(result.data.runs.map(({ id, failure_reason }) => [id, failure_reason])).toEqual([
+    [running.id, null],
+    [failed.id, null],
+    [other.id, "Motif de la seconde campagne"],
+  ]);
+  expect(orchestrationPoll.while(result.data)).toBe(true);
+  const html = view({ phase: "ready", ...result });
+  expect(html).toContain("Motif indisponible");
+  expect(html).toContain("Actualisation automatique toutes les 10 s.");
+});
+
 it("encode les filtres de campagnes et la limite de revue", async () => {
   reply([]);
   reply([]);
