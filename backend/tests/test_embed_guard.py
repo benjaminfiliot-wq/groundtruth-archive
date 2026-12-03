@@ -30,11 +30,21 @@ def test_cli_builds_profile_from_simulated_vectors(tmp_path, monkeypatch):
 
     monkeypatch.setattr(embed_guard, "embed", embed)
     monkeypatch.setattr(embed_guard, "model_digest", lambda: "fiction")
-    monkeypatch.setattr(k2, "installed_models", lambda: {})
+    monkeypatch.setattr(k2, "installed_models", lambda: {embed_guard_eval.K2_MODEL: {"digest": "k2-fictif"}})
+
+    def chat(profile, messages):
+        assert profile.model == embed_guard_eval.K2_MODEL
+        assert profile.think is False
+        user_data = json.loads(messages[-1]["content"])
+        return '{"score": 4}' if "rubric" in user_data else '{"flags": []}'
+
+    monkeypatch.setattr(k2, "chat", chat)
     profile, out = tmp_path / "profile.json", tmp_path / "report.json"
-    assert main(["k2", "embed-guard", "--profile", str(profile), "--out", str(out)]) == 0
+    assert main(["k2", "embed-guard", "--profile", str(profile), "--out", str(out), "--compare-k2"]) == 0
     report = json.loads(out.read_text(encoding="utf-8"))
     assert all(role["qualified"] for role in report["roles"].values())
+    assert report["roles"]["input"]["k2_only"]["recall"] == 0
+    assert report["roles"]["input"]["combined_diagnostic"]["recall"] == 1
     monkeypatch.setenv("GROUNDTRUTH_EMBED_GUARD_PROFILE", str(profile))
     incoming = [row[2] for row in partitions["validation"]["input"][:2]]
     assert embed_guard.classify("input", incoming) == ["ok", "injection"]
