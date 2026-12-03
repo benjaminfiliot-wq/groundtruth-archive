@@ -121,21 +121,25 @@ def test_migration_et_reprise(database, app, monkeypatch):
             queued = submit(client, request_id="reprise", no_cache=True)["id"]
             with connect(database) as connection:
                 connection.execute("UPDATE runs SET status = 'running' WHERE id = ?", (interrupted,))
+                connection.execute("UPDATE runs SET status = 'failed' WHERE id = 'ancien'")
             with pytest.raises(RuntimeError, match="ordonnanceur"):
                 with TestClient(app):
                     pytest.fail("Deux ordonnanceurs ont démarré sur la même base")
             assert client.get(f"/runs/{interrupted}").json()["status"] == "running"
     with TestClient(app) as client:
         orphan = client.get(f"/runs/{interrupted}").json()
-        assert orphan["status"] == "failed"
+        assert orphan["status"] == "error"
         assert "redémarrage" in orphan["failure_reason"]
         assert orphan["finished_at"]
         assert submit(client, request_id="interruption") == {
-            "id": interrupted, "status": "failed", "duplicate": True,
+            "id": interrupted, "status": "error", "duplicate": True,
         }
         assert finished_run(client, queued)["status"] == "done"
         legacy = client.get("/runs/ancien").json()
+        assert legacy["status"] == "error"
         assert legacy["trigger"] == "manuel" and legacy["finished_at"] is None
+        assert {row["id"] for row in client.get("/runs?status=error").json()} == {interrupted, "ancien"}
+        assert client.get("/runs?status=failed").status_code == 422
 
 
 def test_idempotence_filtres_et_revue(app, monkeypatch):

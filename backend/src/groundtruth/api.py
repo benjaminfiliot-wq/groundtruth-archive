@@ -280,7 +280,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         params = []
         if status is not None:
             statuses = [value.strip() for value in status.split(",")]
-            if set(statuses) - {"queued", "running", "done", "error", "failed"}:
+            if set(statuses) - {"queued", "running", "done", "error"}:
                 raise HTTPException(422, "Statut de campagne invalide")
             conditions.append("status IN (" + ", ".join("?" for _ in statuses) + ")")
             params.extend(statuses)

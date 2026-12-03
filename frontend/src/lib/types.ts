@@ -175,6 +175,7 @@ export interface RunDetail {
   pack: string;
   baseline: string;
   candidate: string;
+  failure_reason?: string | null;
   verdict: Verdict | null;
 }
 

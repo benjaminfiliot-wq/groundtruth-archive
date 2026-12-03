@@ -123,10 +123,11 @@ def run_scheduler(path, execute, changed):
     with scheduler_lock(path):
         with connect(path) as connection:
             connection.execute(
-                """UPDATE runs SET status = 'failed', finished_at = ?, failure_reason = ?,
+                """UPDATE runs SET status = 'error', finished_at = ?, failure_reason = ?,
                        job = NULL WHERE status = 'running'""",
                 (timestamp(), "Campagne interrompue avant le redémarrage de l'API"),
             )
+            connection.execute("UPDATE runs SET status = 'error' WHERE status = 'failed'")
         stopping = Event()
         dispatcher = Thread(target=dispatch_jobs, args=(path, execute, stopping, changed))
         dispatcher.start()

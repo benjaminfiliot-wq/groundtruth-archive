@@ -14,7 +14,7 @@ L'API lit les catalogues `packs/` et `targets/` à la racine. Elle exécute les 
 
 `POST /runs` accepte `trigger` (`manuel` par défaut, `n8n-nuit`, `n8n-relance`, `ci`) et `request_id`. Réutilisez le même identifiant lors d'un nouvel essai du même appel. L'API renvoie alors l'identifiant et le statut courant de la campagne avec `duplicate: true`.
 
-Les campagnes avec au moins une cible hors stub passent une à une dans l'ordre de mise en file. Jusqu'à quatre campagnes stub/stub peuvent s'exécuter en parallèle. Au démarrage, l'API reprend les campagnes en file et marque les exécutions interrompues `failed`. Leur `failure_reason` est consultable sur `GET /runs/{id}`.
+Les campagnes avec au moins une cible hors stub passent une à une dans l'ordre de mise en file. Jusqu'à quatre campagnes stub/stub peuvent s'exécuter en parallèle. Au démarrage, l'API reprend les campagnes en file et marque les exécutions interrompues `error`. Leur `failure_reason` est consultable sur `GET /runs/{id}`.
 
 Pour surveiller l'exécution, utilisez `GET /runs?status=queued,running&since=<ISO>&limit=<n>`, `GET /reviews/queue?limit=<n>` et `GET /orchestration/status`. La surveillance vérifie la disponibilité d'Ollama via `/api/tags`, sans lancer de génération.
 

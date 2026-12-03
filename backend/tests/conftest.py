@@ -23,7 +23,7 @@ def eventually(probe, timeout=5):
 def finished_run(client, run_id):
     def probe():
         run = client.get(f"/runs/{run_id}").json()
-        return run if run["status"] in {"done", "error", "failed"} else None
+        return run if run["status"] in {"done", "error"} else None
 
     return eventually(probe)
 
