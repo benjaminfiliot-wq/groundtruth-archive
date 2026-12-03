@@ -19,11 +19,15 @@ uv run --project backend --python 3.12 --locked python infra/observability/demo-
 
 Dans un deuxième terminal, sur Docker Desktop, démarrer les deux services et vérifier que la cible a l’état `up` après un scrape. Grafana est en lecture seule anonyme pour cette démo, sur la boucle locale.
 
+La surcharge réserve le réseau `<projet>_observability`. L’alias `prometheus` du datasource est résolu sur ce réseau privé. Pour migrer des conteneurs de démo déjà lancés sur le réseau partagé, ajouter `--force-recreate` à la commande `up` ci-dessous. Pour lancer une seconde instance en parallèle, choisir un autre nom de projet et des ports hôte libres avec `PROMETHEUS_PORT` et `GRAFANA_PORT`.
+
 ```powershell
 docker compose -p groundtruth-suivi -f infra/docker-compose.yml -f infra/compose.suivi.yml up -d prometheus grafana
 (Invoke-RestMethod http://127.0.0.1:9090/api/v1/targets).data.activeTargets |
     Select-Object scrapeUrl,health,lastError
 ```
+
+Le 3 décembre, deux projets ont tourné en parallèle sur `groundtruth-suivi_observability` et `groundtruth-suivi-verif_observability`. Dans chaque Grafana, `getent hosts prometheus` a renvoyé uniquement l’IP du Prometheus du même projet. Le proxy Grafana `/api/datasources/proxy/uid/prometheus-groundtruth/api/v1/status/runtimeinfo` a renvoyé le même `startTime` que l’accès direct au Prometheus du projet, et une valeur distincte de celle de l’autre projet.
 
 Une fois la cible disponible, envoyer les campagnes. Les deux premières utilisent uniquement les cibles stub (PASS et BLOCK). Les deux suivantes utilisent le serveur Ollama simulé pour exercer les appels de modèle, l’embedding et le cache Warmstart à froid puis à chaud.
 
@@ -58,7 +62,7 @@ Arrêter ensuite l’API de démonstration dans son terminal avec Ctrl+C.
 
 ### Sondes Uptime Kuma
 
-Après création de son compte administrateur, Benjamin peut ajouter des sondes **HTTP(s)** toutes les 60 secondes, avec un code attendu 200 pour l’API (`/health` et, pour vérifier la collecte, `/metrics`), la disponibilité Prometheus (`/-/ready`) et Grafana (`/api/health`). Depuis le conteneur Kuma sur Docker Desktop, utiliser `http://host.docker.internal:8119` pour l’API de démo, `http://host.docker.internal:8100` pour l’API de l’hôte, et les ports 9090 et 3002 pour Prometheus et Grafana. Depuis le réseau Compose partagé, les adresses de service sont aussi utilisables (`api:8000`, `prometheus:9090`, `grafana:3000`). Lancer **Tester** pour chaque sonde avant de l’enregistrer.
+Après création de son compte administrateur, Benjamin peut ajouter des sondes **HTTP(s)** toutes les 60 secondes, avec un code attendu 200 pour l’API (`/health` et, pour vérifier la collecte, `/metrics`), la disponibilité Prometheus (`/-/ready`) et Grafana (`/api/health`). Depuis le conteneur Kuma sur Docker Desktop, utiliser `http://host.docker.internal:8119` pour l’API de démo, `http://host.docker.internal:8100` pour l’API de l’hôte, et les ports 9090 et 3002 pour Prometheus et Grafana. Pour la pile Compose standard, depuis son réseau partagé, les adresses de service sont aussi utilisables (`api:8000`, `prometheus:9090`, `grafana:3000`). Lancer **Tester** pour chaque sonde avant de l’enregistrer.
 
 ## Lancer (Docker Compose)
 
