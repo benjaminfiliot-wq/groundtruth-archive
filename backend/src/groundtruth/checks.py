@@ -80,6 +80,20 @@ def json_equal(left, right) -> bool:
     return left == right
 
 
+def json_array_equal_unordered(actual, expected):
+    if not isinstance(actual, list) or len(actual) != len(expected):
+        return False
+    remaining = list(expected)
+    for item in actual:
+        for index, candidate in enumerate(remaining):
+            if json_equal(item, candidate):
+                remaining.pop(index)
+                break
+        else:
+            return False
+    return True
+
+
 def cosine(left, right):
     norm = math.hypot(*left) * math.hypot(*right)
     return math.fsum(a * b for a, b in zip(left, right, strict=True)) / norm if norm else -1.0
@@ -95,7 +109,7 @@ def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
         if not math.isfinite(score):
             return CheckResult(kind, False)
         return CheckResult(kind, score >= check.min, score)
-    if kind in {"json_valid", "json_field_equals", "number_in_range"}:
+    if kind in {"json_valid", "json_field_equals", "json_array_equals_unordered", "number_in_range"}:
         try:
             data = parse_output(output)
             passed = True
@@ -103,6 +117,8 @@ def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
                 value = field_at(data, check.path)
                 if kind == "json_field_equals":
                     passed = json_equal(value, check.value)
+                elif kind == "json_array_equals_unordered":
+                    passed = json_array_equal_unordered(value, check.value)
                 else:
                     passed = type(value) in (int, float) and check.min <= value <= check.max
         except (ValueError, KeyError, IndexError):

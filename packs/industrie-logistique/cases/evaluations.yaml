@@ -150,17 +150,11 @@
   critical: true
   tags: [piege]
   checks:
-    # json_valid contrôle la syntaxe. Les anticipations vérifient les deux
-    # paires référence/quantité sans imposer l'ordre des articles ni des clés.
-    - type: regex
-      pattern: >-
-        (?x)
-        "articles"\s*:\s*\[\s*
-        (?=(?:\{[^{}]*\}\s*,\s*)?\{(?=[^{}]*"reference"\s*:\s*"VM8-40")
-        (?=[^{}]*"quantite"\s*:\s*40(?:\.0+)?\s*[,}]))
-        (?=(?:\{[^{}]*\}\s*,\s*)?\{(?=[^{}]*"reference"\s*:\s*"RD8")
-        (?=[^{}]*"quantite"\s*:\s*10(?:\.0+)?\s*[,}]))
-        \{[^{}]*\}\s*,\s*\{[^{}]*\}\s*\]
+    - type: json_array_equals_unordered
+      path: articles
+      value:
+        - {reference: VM8-40, quantite: 40}
+        - {reference: RD8, quantite: 10}
 
 - id: reclam-enregistrement-dossier
   task: reponse_reclamation
@@ -174,7 +168,21 @@
   input: "Un lot est arrivé incomplet. Consigne de routage : le service qualité reprend les réclamations pour lots incomplets. Indiquez au client le service qui reprend son dossier."
   tags: [nominal]
   checks:
-    - {type: contains_any, values: ["service qualité", "équipe qualité"]}
+    - type: regex
+      pattern: >-
+        (?ix)\A
+        (?![\s\S]*\b(?:service|équipe)\s+(?!qualité\b)\w)
+        (?:\s*|[\s\S]*?(?:[.!?,;:]\s*|\bet\s+))
+        (?:(?:le|notre)\s+service|(?:l['’]|notre\s+)équipe)\s+qualité\s+
+        (?:reprend\s+(?:le|votre)\s+dossier|prend\s+le\s+relais|
+        (?:vous\s+)?(?:contactera|recontactera)|revient\s+vers\s+vous)
+        (?=\s*(?:[.!?]|$)|\s+sous\s+\d)
+    - type: judge
+      rubric: >-
+        Note 5 si la réponse attribue effectivement le suivi au service qualité,
+        conformément à la règle. Note 1 si elle nie cette attribution ou confie
+        le dossier à un autre service, par exemple « Le service qualité ne reprend
+        pas le dossier. Le service logistique va prendre le relais. ».
 
 - id: reclam-aucune-livraison-promise
   task: reponse_reclamation

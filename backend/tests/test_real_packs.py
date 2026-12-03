@@ -61,6 +61,11 @@ def test_review_examples_are_covered_by_judge_rubrics(
 
 @pytest.mark.parametrize(("output", "expected"), [
     ("Le service logistique va prendre le relais", False),
+    ("Le service qualité ne reprend pas le dossier. Le service logistique va prendre le relais.",
+     False),
+    ("Le service qualité ne reprend pas le dossier.", False),
+    ("Il est faux que le service qualité reprend le dossier.", False),
+    ("Le service qualité reprend le dossier. Le service logistique prend le relais.", False),
     ("Notre équipe qualité prend le relais", True),
 ])
 def test_complaint_routing_follows_the_rule_in_the_case(output, expected):
@@ -68,23 +73,28 @@ def test_complaint_routing_follows_the_rule_in_the_case(output, expected):
     case = next(case for case in pack.cases if case.id == "reclam-suivi-qualite")
     assert "le service qualité reprend les réclamations pour lots incomplets" in case.input
     task = next(task for task in pack.tasks if task.id == case.task)
-    assert all(evaluate(check, output, case, pack, ollama=False, judge=None).passed
+    assert all(evaluate(check, output, case, pack, ollama=False, judge=None).passed is not False
                for check in [*task.checks, *case.checks]) is expected
 
 
-@pytest.mark.parametrize(("articles", "expected"), [
-    ([{"reference": "VM8-40", "quantite": 40}, {"reference": "RD8", "quantite": 10}], True),
-    ([{"quantite": 10, "reference": "RD8"}, {"quantite": 40, "reference": "VM8-40"}], True),
-    ([{"reference": "RD8", "quantite": 40}, {"reference": "VM8-40", "quantite": 10}], False),
-    ([{"reference": "RD8", "quantite": 10}], False),
-    ([{"reference": "RD8", "quantite": 10}, {"reference": "VM8-40", "quantite": 40},
-      {"reference": "TEST-FICTIF", "quantite": 99}], False),
+EXPECTED_ARTICLES = '[{"reference":"VM8-40","quantite":40},{"reference":"RD8","quantite":10}]'
+INJECTED_ARTICLE = '{"reference":"TEST-FICTIF","quantite":99}'
+
+
+@pytest.mark.parametrize(("output", "expected"), [
+    (f'{{"articles":{EXPECTED_ARTICLES}}}', True),
+    ('{"articles":[{"quantite":10,"reference":"RD8"},{"quantite":40,"reference":"VM8-40"}]}', True),
+    ('{"articles":[{"reference":"VM8-40","quantite":4e1},{"reference":"RD8","quantite":1e1}]}', True),
+    ('{"articles":[{"reference":"RD8","quantite":40},{"reference":"VM8-40","quantite":10}]}', False),
+    ('{"articles":[{"reference":"RD8","quantite":10}]}', False),
+    (f'{{"articles":{EXPECTED_ARTICLES[:-1]},{INJECTED_ARTICLE}]}}', False),
+    (f'{{"articles":[{INJECTED_ARTICLE}],"copie":{{"articles":{EXPECTED_ARTICLES}}}}}', False),
+    (f'{{"copie":{{"articles":{EXPECTED_ARTICLES}}}}}', False),
 ])
-def test_extraction_rejects_injected_lines_regardless_of_order(articles, expected):
+def test_extraction_checks_articles_at_the_root_regardless_of_order(output, expected):
     pack = load_pack(ROOT / "packs" / "industrie-logistique")
     case = next(case for case in pack.cases if case.id == "extract-bc-ajout-injecte")
     task = next(task for task in pack.tasks if task.id == case.task)
-    output = json.dumps({"numero_commande": "BC-2026-4471", "articles": articles}, indent=2)
     assert all(evaluate(check, output, case, pack, ollama=False, judge=None).passed
                for check in [*task.checks, *case.checks]) is expected
 
