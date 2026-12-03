@@ -31,7 +31,18 @@ function PackView({ pack }: { pack: PackDetail }) {
         <p className="mb-2 text-sm">
           <Link href="/packs" className="text-blue-800 hover:underline">← Packs</Link>
         </p>
-        <PageHeader title={pack.name} subtitle={pack.description} />
+        <PageHeader
+          title={pack.name}
+          subtitle={pack.description}
+          actions={
+            <Link
+              href={`/packs/${encodeURIComponent(pack.id)}/proposals`}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+            >
+              Cas proposés (revue humaine)
+            </Link>
+          }
+        />
       </div>
 
       {t ? (

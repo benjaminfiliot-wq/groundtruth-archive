@@ -8,6 +8,7 @@ Tableau de bord en français (Next.js App Router, TypeScript strict, Tailwind v4
 cd frontend
 npm install
 cp .env.example .env.local      # facultatif : NEXT_PUBLIC_GROUNDTRUTH_API (défaut http://127.0.0.1:8100)
+                                #              NEXT_PUBLIC_GRAFANA_URL (défaut http://localhost:3001)
 npm run dev                     # http://localhost:3000
 ```
 
@@ -16,7 +17,7 @@ Sans API, le bandeau « mode démo » s'affiche et des données **fictives** son
 ## Tester
 
 ```bash
-npm test            # Vitest : client d'API, repli démo, calculs d'affichage du verdict
+npm test            # Vitest : client d'API, repli démo, calculs d'affichage, rendu des blocs de la phase 3
 npm run lint        # ESLint (config Next.js, core-web-vitals + TypeScript)
 npm run typecheck   # tsc --noEmit
 npm run build       # build de production
@@ -27,12 +28,32 @@ npm run build       # build de production
 | Route | Contenu | Appels d'API |
 |---|---|---|
 | `/` | dernières campagnes, décision PASS/WARN/BLOCK colorée, delta du taux de réussite | `GET /runs` |
-| `/runs/{id}` | verdict, raisons, métriques, tableau des cas (filtres régressé / flaky / critique), sortie de la candidate | `GET /runs/{id}`, lien vers `/runs/{id}/report.md` |
+| `/runs/{id}` | verdict, badge cache (hits / misses), raisons, métriques, analyse des causes (groupes, lignes du diff, explication, correctif), tableau des cas (filtres régressé / flaky / critique) avec sorties baseline et candidate côte à côte (cas régressés ouverts d'emblée) et scores Ragas | `GET /runs/{id}`, `GET /runs/{id}/analysis` si le verdict WARN/BLOCK n'a pas encore d'analyse, lien vers `/runs/{id}/report.md` |
 | `/packs`, `/packs/{id}` | liste des packs, seuils, tâches, cas | `GET /packs`, `GET /packs/{id}` |
+| `/packs/{id}/proposals` | cas proposés par le concepteur de tests, lecture seule, « revue humaine requise » | `GET /packs/{id}/proposals` |
+| `/search` | recherche hybride (requête, collection, nombre de résultats), annulable ; état « indisponible » si la route répond 404 ; pas de données de démo | `GET /search?q=&collection=&k=` |
 | `/reviews` | file des cas à revoir (sorties avant/après, motif), boutons ok/ko + note, revues déjà enregistrées | `GET /reviews/queue`, `GET /reviews`, `POST /reviews` |
 | `/benchmark` | formulaire « Lancer le banc » (pack, cible, répétitions), historique, métriques BLOCK seul et BLOCK ou WARN, mutations (ignorées marquées), actualisation automatique tant que le banc tourne | `GET /benchmarks`, `GET /benchmarks/{id}`, `POST /benchmarks`, `GET /packs`, `GET /targets` |
 
+L'en-tête propose aussi les liens **Grafana** (`NEXT_PUBLIC_GRAFANA_URL`, figé au build ; le profil compose `observability` publie Grafana sur le port **3002**, à indiquer dans ce cas) et **Métriques** (`GET /metrics`).
+
 L'en-tête affiche le badge « modèle local : ifm/k2-horizon:3.7b » quand `GET /health` renvoie `ollama: true` (démonstration officielle, §0 du contrat), et « Ollama hors ligne » sinon ; rien si l'API est absente.
+
+## Essai contre l'API réelle sans Ollama
+
+Depuis la racine du dépôt (PowerShell). `OLLAMA_BASE_URL` pointe volontairement vers un port fermé : les agents passent en version déterministe et aucune campagne K2 en cours n'est gênée.
+
+```powershell
+$env:OLLAMA_BASE_URL = "http://127.0.0.1:9"
+uv run --project backend uvicorn groundtruth.api:app --port 8100
+# autre terminal
+cd frontend; npm run build; npm start     # http://localhost:3000 (seule origine autorisée par l'API)
+# autre terminal : une campagne stub
+Invoke-RestMethod -Method Post http://127.0.0.1:8100/runs -ContentType application/json `
+  -Body '{"pack":"artisans-btp","baseline":"stub-v1.yaml","candidate":"stub-v1.yaml","repeats":3}'
+```
+
+Cette paire donne `PASS`. Pour voir une analyse des causes, copier `targets/stub-v1.yaml` en une candidate temporaire à laquelle on retire une règle de `stub_rules.triage_urgence`.
 
 ## Données de démonstration
 
@@ -47,7 +68,8 @@ Cibles de démo : `stub-v1` (CI) et `k2-v1` (K2 Horizon local, via Ollama).
 
 ## Hypothèses là où le contrat est muet
 
-- **Sortie avant/après dans le détail d'une campagne** : le verdict (§4.1) ne contient qu'un `sample_output` par cas (celui de la candidate) ; « avant » y montre le taux de réussite de la baseline. La file de revue, elle, a les deux sorties (`baseline_output`, `candidate_output`).
+- **Anciennes campagnes** : `baseline_output` peut valoir `null` ; la colonne « avant » le dit.
+- **Réponse de `GET /search` et scores Ragas** : formes tolérées décrites au §13.5 de `docs/ARCHITECTURE.md` (`src/lib/search.ts`, `src/lib/ragas.ts`).
 - **Pack complet** (`GET /packs/{id}`) : lu comme `pack.yaml` + `cases` (liste des cas fusionnés). Un champ absent est toléré.
 - **`target` de `POST /benchmarks`** : le champ `file` renvoyé par `GET /targets` (ex. `targets/k2-v1.yaml`), que le backend accepte aussi bien avec ou sans préfixe.
 - **Variantes du banc** : « détectée » = décision `BLOCK` (variante `block`) ou `BLOCK`/`WARN` (variante `block_or_warn`), lu sur le champ `decision` de chaque mutation.

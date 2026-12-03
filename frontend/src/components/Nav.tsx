@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { api } from "@/lib/api";
+import { grafanaUrl } from "@/lib/links";
 import { ModelBadge } from "./ModelBadge";
 
 const LINKS = [
@@ -9,6 +11,7 @@ const LINKS = [
   { href: "/packs", label: "Packs" },
   { href: "/reviews", label: "Revue humaine" },
   { href: "/benchmark", label: "Banc du détecteur" },
+  { href: "/search", label: "Recherche" },
 ];
 
 export function Nav() {
@@ -42,8 +45,23 @@ export function Nav() {
             </li>
           ))}
         </ul>
+        <ul aria-label="Suivi" className="flex gap-3 text-sm text-slate-600">
+          <ExternalLink href={grafanaUrl()} label="Grafana" />
+          <ExternalLink href={api.metricsUrl()} label="Métriques" />
+        </ul>
         <ModelBadge />
       </nav>
     </header>
+  );
+}
+
+function ExternalLink({ href, label }: { href: string; label: string }) {
+  return (
+    <li>
+      <a href={href} target="_blank" rel="noreferrer" className="hover:text-slate-900 hover:underline">
+        {label} <span aria-hidden="true">↗</span>
+        <span className="sr-only"> (nouvel onglet)</span>
+      </a>
+    </li>
   );
 }

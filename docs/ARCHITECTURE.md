@@ -233,7 +233,7 @@ fichier de propositions.
 Dans la file de revue, la première raison applicable est retenue dans l'ordre `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Les anciennes campagnes peuvent renvoyer `baseline_output: null` et les anciens avis `created_at: null`. Les champs `block` et `result` du benchmark valent `null` tant qu'aucun résultat n'est disponible.
 
 ## 7. Frontend (`frontend/`, Next.js + TypeScript + Tailwind)
-Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API` ; données fictives de démonstration si l'API ne répond pas.
+Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API` ; données fictives de démonstration si l'API ne répond pas. La phase 3 ajoute les cas proposés (`/packs/[id]/proposals`), la recherche hybride (`/search`) et les liens Grafana (`NEXT_PUBLIC_GRAFANA_URL`, défaut `http://localhost:3001`) et `/metrics` (§ 13.5).
 
 ## 8. Infra (`infra/`)
 - `docker-compose.yml` : api, frontend, ollama (optionnel, profil `gpu`/`cpu`/`rocm`), webhook de test, et le profil `observability` (§ 12).
@@ -344,6 +344,9 @@ Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et Gi
 - Recherche hybride : champ branché sur `GET /search`.
 - Lien vers Grafana.
 - Vitest, lint et build verts, puis un essai contre l'API réelle (`uvicorn`, cible stub).
+- Formes lues par le frontend là où les § 13.2 et 13.3 ne les fixent pas (à aligner avec le backend) :
+  - `GET /search` : une liste ou `{"results": [...]}`, chaque élément avec `id` (ou `key`, `case_id`), `score` et `text` (ou `content`, `input`), au premier niveau ou dans `payload`. Une réponse 404 affiche « recherche indisponible » ;
+  - scores Ragas, par cas du verdict : `baseline_scores` et `candidate_scores` (`{"ragas_faithfulness": 0.9}`), ou `scores` (`{métrique: nombre de la candidate | {"baseline", "candidate"}}`). Sans ces champs, seuls les contrôles `ragas_*` présents dans `failed_checks` sont signalés.
 
 ### 13.6 Orchestration (Claude Code)
 Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorties des agents sont vérifiées et recoupées, et les branches fusionnées.
@@ -354,7 +357,7 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 |---|---|---|
 | Contrat (ce fichier), README, AGENTS | Claude Code (orchestrateur) | fait |
 | backend : moteur, CLI, API, tests | Codex via Orca | fait (§ 2 à 6) ; 34 tests pytest sous Python 3.12, dont la persistance SQLite et les trois packs sans Ollama (35/35 cas, 7/7 régressions compatibles détectées, aucun faux positif) |
-| frontend : tableau de bord | T3 Code | fait : 5 pages branchées sur les routes du contrat (dont `/reviews/queue` et `/benchmarks`, bouton « Lancer le banc », badge « modèle local » via `/health`), mode démo avec les vrais packs, 35 tests Vitest ; `npm run build` et `npm run lint` verts (lancer et tester : `frontend/README.md`). Pas encore essayé contre l'API réelle |
+| frontend : tableau de bord | T3 Code | fait : 5 pages branchées sur les routes du contrat (dont `/reviews/queue` et `/benchmarks`, bouton « Lancer le banc », badge « modèle local » via `/health`), mode démo avec les vrais packs, 35 tests Vitest ; `npm run build` et `npm run lint` verts (lancer et tester : `frontend/README.md`). |
 | infra : compose, Terraform, CI | Hermes via Orca | fait (docker-compose api/frontend/ollama cpu+gpu/webhook, Terraform local + module oci optionnel, CI + porte de régression ; paires de la porte limitées aux cibles stub) |
 | packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code | fait : 35 cas, stub-v1 passe 35/35 ; banc : précision 100 %, 0 faux positif, rappel BLOCK/WARN 100 % |
 | agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | fait : 41 tests réussis sans Ollama, 1 intégration ignorée quand le service est indisponible. Le client Qdrant est testé en mode local. Commandes dans `backend/README.md`. |
@@ -364,4 +367,4 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 | phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | fait : stockage SQLite/Postgres, recherche BM25 + bge-m3 + RRF, reranker K2 et repli déterministe, historique des régressions dans les agents, API et CLI. 66 tests réussis hors ligne, 3 ignorés (Ollama et Postgres). 2 tests Postgres/pgvector réussis dans un conteneur temporaire. |
 | phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | livré : 10/10 cas stub, 3/3 régressions bloquées, 1 changement neutre accepté, 0 faux positif. 73 tests réussis avec l'extra Ragas et HTTP simulé, 1 intégration Ollama ignorée. Commandes dans `backend/README.md`. |
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | en cours |
-| phase 3 : frontend (§ 13.5) | T3 Code | en cours |
+| phase 3 : frontend (§ 13.5) | T3 Code | fait : page campagne (sorties baseline/candidate côte à côte, analyse des causes avec repli sur `GET /runs/{id}/analysis`, badge cache, scores Ragas), `/packs/[id]/proposals` en lecture seule (« revue humaine requise »), `/search`, liens Grafana et `/metrics` ; 70 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Essayé dans le navigateur contre l'API réelle avec des cibles stub et Ollama désactivé : verdict BLOCK, analyse déterministe, propositions, `GET /search` en 404 ; badge cache non nul et scores Ragas vérifiés avec des valeurs fictives injectées dans une base jetable. Reste : essai avec `/search` et les contrôles Ragas réels une fois leurs branches fusionnées (commandes : `frontend/README.md`) |

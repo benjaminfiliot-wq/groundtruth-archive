@@ -1,5 +1,5 @@
 /**
- * Formes JSON du contrat (docs/ARCHITECTURE.md, §2, §4.1 et §6).
+ * Formes JSON du contrat (docs/ARCHITECTURE.md, §2, §4.1, §6, §9, §10 et §13).
  * Ne pas modifier sans mettre à jour le contrat dans le même commit.
  */
 
@@ -113,7 +113,34 @@ export interface CaseResult {
   status: CaseStatus;
   flaky: boolean;
   failed_checks: string[];
+  /** = `candidate_output` (compatibilité). */
   sample_output: string;
+  /** null ou absent sur les campagnes antérieures à la phase 2. */
+  baseline_output?: string | null;
+  candidate_output?: string | null;
+  /** §13.5 : scores des contrôles ragas_* quand le backend les expose (voir lib/ragas.ts). */
+  scores?: Record<string, unknown> | null;
+  baseline_scores?: Record<string, unknown> | null;
+  candidate_scores?: Record<string, unknown> | null;
+}
+
+/** §10 : cache de campagne (Warmstart). Les deux à zéro = cache non consulté. */
+export interface CacheStats {
+  hits: number;
+  misses: number;
+}
+
+/** §9 : un groupe de cas régressés expliqué par l'analyste de causes. */
+export interface AnalysisCluster {
+  cases: string[];
+  diff_lines: string[];
+  explanation: string;
+  suggested_fix: string;
+}
+
+/** GET /runs/{id}/analysis (§9). */
+export interface Analysis {
+  clusters: AnalysisCluster[];
 }
 
 /** §4.1 : verdict (identique dans le CLI, l'API et le frontend) */
@@ -131,6 +158,10 @@ export interface Verdict {
   baseline_latency_s: number;
   candidate_latency_s: number;
   cases: CaseResult[];
+  cache?: CacheStats | null;
+  /** null tant que l'analyste de causes n'a pas tourné. */
+  analysis?: Analysis | null;
+  analysis_summary?: string | null;
 }
 
 /** GET /runs/{id} */
@@ -233,4 +264,19 @@ export interface BenchmarkDetail {
   pack: string;
   target: string;
   result: BenchmarkResult | null;
+}
+
+/** GET /packs/{id}/proposals (§9) : un élément par fichier de propositions, en attente de revue humaine. */
+export interface ProposalBatch {
+  id: string;
+  cases: PackCase[];
+}
+
+/** Un résultat de GET /search (§13.2), après normalisation (voir lib/search.ts). */
+export interface SearchHit {
+  id: string;
+  score: number | null;
+  text: string;
+  /** Champs restants renvoyés par l'API, affichés tels quels. */
+  details: Record<string, unknown>;
 }
