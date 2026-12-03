@@ -282,3 +282,51 @@ export interface SearchHit {
   /** Champs restants renvoyés par l'API, affichés tels quels. */
   details: Record<string, unknown>;
 }
+
+/** GET /k2 (§15.3) : inventaire Ollama, débits observés et réglages par rôle. */
+export type K2VariantId = "q8" | "q4" | "0.9b";
+export type K2RoleId = "guardrail" | "judge" | "analyst" | "designer" | "reranker" | "ragas";
+export type K2SourceStatus = "ok" | "unavailable";
+export type K2Transport = "ollama_chat" | "openai_chat";
+export type K2RoleStatus = "provisional" | "validated" | "disabled";
+
+/** Moyenne cumulée depuis le démarrage de l'API ; `mean_tps` vaut null sans échantillon. */
+export interface K2PhaseThroughput {
+  samples: number;
+  mean_tps: number | null;
+}
+
+export interface K2Variant {
+  id: K2VariantId;
+  model: string;
+  /** null = inconnu (source Ollama en erreur). */
+  installed: boolean | null;
+  loaded: boolean | null;
+  digest: string | null;
+  loaded_num_ctx: number | null;
+  reference_write_tps: number;
+  throughput: { read: K2PhaseThroughput; write: K2PhaseThroughput };
+}
+
+export interface K2RoleSettings {
+  variant: K2VariantId;
+  transport: K2Transport;
+  /** Booléen ou niveau de réflexion (§15.1). */
+  think: boolean | "low" | "medium" | "high" | null;
+  reasoning_effort: string | null;
+  num_ctx: number;
+  max_output_tokens: number;
+  timeout_s: number;
+  status: K2RoleStatus;
+  /** Seuil du profil de juge seul. */
+  threshold: number | null;
+}
+
+export interface K2Status {
+  schema_version: 1;
+  observed_at: string;
+  ollama: { tags: K2SourceStatus; ps: K2SourceStatus };
+  variants: K2Variant[];
+  /** La réponse réelle expose les six rôles d'assistance ; un rôle manquant est signalé à l'écran. */
+  roles: Partial<Record<K2RoleId, K2RoleSettings>>;
+}

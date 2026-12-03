@@ -1,3 +1,4 @@
+import { parseK2Status } from "./k2";
 import { normalizeSearchResults } from "./search";
 import type {
   Analysis,
@@ -64,6 +65,7 @@ const seg = encodeURIComponent;
 
 export const api = {
   health: () => request<Health>("/health"),
+  k2: async () => parseK2Status(await request<unknown>("/k2")),
   packs: () => request<PackSummary[]>("/packs"),
   pack: (id: string) => request<PackDetail>(`/packs/${seg(id)}`),
   targets: () => request<Target[]>("/targets"),

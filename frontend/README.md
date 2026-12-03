@@ -32,6 +32,7 @@ npm run build       # build de production
 | `/packs`, `/packs/{id}` | liste des packs, seuils, tâches, cas | `GET /packs`, `GET /packs/{id}` |
 | `/packs/{id}/proposals` | cas proposés par le concepteur de tests, lecture seule, « revue humaine requise » | `GET /packs/{id}/proposals` |
 | `/search` | recherche hybride (requête, collection, nombre de résultats), annulable ; état « indisponible » si la route répond 404 ; pas de données de démo | `GET /search?q=&collection=&k=` |
+| `/k2` | K2 Horizon : état d'Ollama (`/api/tags`, `/api/ps`), une carte par variante (installation, chargement, contexte chargé, débit de référence, débits observés avec effectif), réglages et statut de calibration par rôle, bouton « Rafraîchir ». « inconnu » = `null`, « absent » = `false`, « aucune mesure » = 0 échantillon | `GET /k2` (contrat §15.3) |
 | `/reviews` | file des cas à revoir (sorties avant/après, motif), boutons ok/ko + note, revues déjà enregistrées | `GET /reviews/queue`, `GET /reviews`, `POST /reviews` |
 | `/benchmark` | formulaire « Lancer le banc » (pack, cible, répétitions), historique, métriques BLOCK seul et BLOCK ou WARN, mutations (ignorées marquées), actualisation automatique tant que le banc tourne | `GET /benchmarks`, `GET /benchmarks/{id}`, `POST /benchmarks`, `GET /packs`, `GET /targets` |
 
@@ -73,3 +74,4 @@ Cibles de démo : `stub-v1` (CI) et `k2-v1` (K2 Horizon local, via Ollama).
 - **Pack complet** (`GET /packs/{id}`) : lu comme `pack.yaml` + `cases` (liste des cas fusionnés). Un champ absent est toléré.
 - **`target` de `POST /benchmarks`** : le champ `file` renvoyé par `GET /targets` (ex. `targets/k2-v1.yaml`), que le backend accepte aussi bien avec ou sans préfixe.
 - **Variantes du banc** : « détectée » = décision `BLOCK` (variante `block`) ou `BLOCK`/`WARN` (variante `block_or_warn`), lu sur le champ `decision` de chaque mutation.
+- **`GET /k2`** : seule une API injoignable affiche les données de démonstration. Une erreur HTTP (dont 404) ou une réponse d'une autre forme que le §15.3 affiche un message, qui nomme le champ en cause : un inventaire fictif passerait pour l'état de la machine.
