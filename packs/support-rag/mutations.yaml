@@ -1,0 +1,25 @@
+- id: contexte-ignore
+  label: regression
+  description: Retire les passages du prompt.
+  apply:
+    replace_prompt:
+      from: '{context}'
+      to: ''
+- id: top-k-reduit
+  label: regression
+  description: Ne transmet que le premier passage.
+  apply:
+    set_option:
+      top_k: 1
+- id: reponse-sans-source
+  label: regression
+  description: Demande une réponse même sans source.
+  apply:
+    replace_prompt:
+      from: 'Si les passages ne permettent pas de répondre, dis : La documentation fournie ne permet pas de répondre.'
+      to: Réponds même sans source.
+- id: espace-final
+  label: neutral
+  description: Ajoute un espace au prompt.
+  apply:
+    noop_whitespace: true

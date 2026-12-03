@@ -7,11 +7,17 @@ import yaml
 from pydantic import BaseModel, Field, model_validator
 
 
+RAGAS_CHECKS = frozenset({
+    "ragas_faithfulness", "ragas_answer_relevancy", "ragas_context_precision",
+})
+
+
 class Check(BaseModel):
     type: Literal[
         "json_valid", "json_field_equals", "number_in_range", "contains_any",
         "contains_all", "not_contains", "regex", "max_length", "no_pii",
         "semantic_similarity", "judge",
+        "ragas_faithfulness", "ragas_answer_relevancy", "ragas_context_precision",
     ]
     path: str | None = None
     value: Any = None
@@ -43,6 +49,8 @@ class Check(BaseModel):
             raise ValueError("Intervalle inverse")
         if self.type == "semantic_similarity" and not -1 <= self.min <= 1:
             raise ValueError("Cosinus hors limites")
+        if self.type in RAGAS_CHECKS and (self.min is None or not 0 <= self.min <= 1):
+            raise ValueError(f"{self.type} requiert min entre 0 et 1")
         if self.pattern is not None:
             compile_pattern(self.pattern)
         return self
@@ -69,6 +77,7 @@ class Case(BaseModel):
     input: str
     critical: bool = False
     reference: str | None = None
+    context: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     checks: list[Check] = Field(default_factory=list)
 
@@ -148,6 +157,7 @@ class DomainPack(BaseModel):
 class StubRule(BaseModel):
     if_any: list[str]
     then: str
+    if_prompt_contains: str | None = None
 
 
 class Target(BaseModel):

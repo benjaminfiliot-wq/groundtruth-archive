@@ -5,14 +5,21 @@ from dataclasses import dataclass
 
 import httpx
 
-from . import providers
-from .models import Case, Check, DomainPack
+from . import providers, ragas_metrics
+from .models import RAGAS_CHECKS, Case, Check, DomainPack
 
 
 @dataclass(frozen=True)
 class CheckResult:
     type: str
     passed: bool | None
+    score: float | None = None
+
+    def as_json(self) -> dict:
+        result = {"type": self.type, "passed": self.passed}
+        if self.score is not None:
+            result["score"] = self.score
+        return result
 
 
 def reject_constant(value):
@@ -59,6 +66,13 @@ def cosine(left, right):
 def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
              *, ollama: bool, judge: str | None) -> CheckResult:
     kind = check.type
+    if kind in RAGAS_CHECKS:
+        score = ragas_metrics.score(kind, output, case, judge) if ollama and judge else None
+        if score is None:
+            return CheckResult(kind, None)
+        if not math.isfinite(score):
+            return CheckResult(kind, False)
+        return CheckResult(kind, score >= check.min, score)
     if kind in {"json_valid", "json_field_equals", "number_in_range"}:
         try:
             data = parse_output(output)
