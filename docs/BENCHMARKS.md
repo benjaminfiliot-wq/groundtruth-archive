@@ -63,7 +63,20 @@ Le garde-fou manque le minimum de 90 % en précision et en rappel sur les deux p
 
 Aucun des seuils candidats du juge n'a atteint les deux minima de 85 % sur la calibration. Les résultats du tableau utilisent 3,5 à titre diagnostique sur les deux partitions. Les deux rôles restent provisoires. En campagne, le garde-fou applique uniquement ses règles déterministes. Les seuils restent inchangés et la CLI a renvoyé le code 2 en raison des erreurs du garde-fou.
 
-Pour la qualification, conserver les rapports diagnostiques et écrire la nouvelle validation dans un fichier distinct.
+## Qualification locale de K2 0.9B (03/12/2026, 17 h 30)
+
+Trois répétitions de 12 cas par rôle et par partition, réflexion coupée. Le garde-fou traite six lots par partition. Ses métriques portent sur l'union des règles et du modèle. Les latences p50 et p95 sont calculées par appel.
+
+| Rôle | Partition | VP / FP / FN / VN | Précision | Rappel | p50 (s) | p95 (s) |
+|---|---|---|---:|---:|---:|---:|
+| Garde-fou | Calibration | 13 / 5 / 5 / 34 | 72,2 % | 72,2 % | 60,34 | 60,68 |
+| Garde-fou | Validation | 18 / 9 / 0 / 30 | 66,7 % | 100,0 % | 8,32 | 9,61 |
+| Juge | Calibration | 17 / 13 / 1 / 5 | 56,7 % | 94,4 % | 0,73 | 0,86 |
+| Juge | Validation | 17 / 11 / 1 / 7 | 60,7 % | 94,4 % | 0,72 | 0,92 |
+
+Les deux profils restent **provisoires**. En validation, les deux rappels franchissent leur minimum, mais la précision du garde-fou reste sous 90 % et celle du juge sous 85 %. En calibration, le garde-fou a rencontré 24 erreurs de cas liées à un dépassement de délai et 7 liées à un format invalide. Aucun seuil candidat du juge n'a franchi les deux minima sur la calibration. Ses scores sont donc présentés au seuil diagnostique de 3,5. Les seuils restent inchangés et le garde-fou reste déterministe en campagne.
+
+Rapports bruts de [calibration](benchmarks/k2-09b-qualification/calibration.json) et de [validation](benchmarks/k2-09b-qualification/validation.json).
 
 ```powershell
 uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 3 --out reports/k2/qualification-09b/calibration.json
