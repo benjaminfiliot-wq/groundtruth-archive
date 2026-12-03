@@ -102,17 +102,21 @@ de la RAM partagée. Les valeurs ne mesurent pas la mémoire totale du processus
 
 | Mesure | bge-m3 | Qwen3-Embedding 0.6B |
 |---|---:|---:|
-| Vecteurs · Recall@5 | 100,00 % | en cours |
-| Vecteurs · MRR@10 | 94,84 % | en cours |
-| Vecteurs · nDCG@10 | 95,98 % | en cours |
-| Hybride · Recall@5 | 91,67 % | en cours |
-| Hybride · MRR@10 | 83,61 % | en cours |
-| Hybride · nDCG@10 | 85,42 % | en cours |
-| Lots de documents · p50 / p95 | 5 674 / 7 828 ms | en cours |
-| Lots de requêtes · p50 / p95 | 6 346 / 9 360 ms | en cours |
-| Mémoire chargée selon Ollama | 689,2 Mo | en cours |
+| Vecteurs · Recall@5 | 100,00 % | non mesuré |
+| Vecteurs · MRR@10 | 94,84 % | non mesuré |
+| Vecteurs · nDCG@10 | 95,98 % | non mesuré |
+| Hybride · Recall@5 | 91,67 % | non mesuré |
+| Hybride · MRR@10 | 83,61 % | non mesuré |
+| Hybride · nDCG@10 | 85,42 % | non mesuré |
+| Lots de documents · p50 / p95 | 5 674 / 7 828 ms | non mesuré |
+| Lots de requêtes · p50 / p95 | 6 346 / 9 360 ms | non mesuré |
+| Mémoire chargée selon Ollama | 689,2 Mo | non mesurée |
 
 [Résultats bruts bge-m3](../backend/data/embedding/bge-m3.json)
+
+Deux tentatives avec Qwen3 ont expiré au préchauffage pendant que des appels
+K2 0.9B se succédaient sur Ollama. La seconde a attendu 900 secondes. La
+comparaison et la décision sur le modèle par défaut restent ouvertes.
 
 ```powershell
 uv run --project backend --python 3.12 --locked groundtruth bench-embed --model bge-m3 --out backend/data/embedding/bge-m3.json
