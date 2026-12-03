@@ -168,7 +168,9 @@ def run_k2_command(args):
         report["results"].extend(part["results"])
     args.out.parent.mkdir(parents=True, exist_ok=True)
     k2_reports.atomic_write(args.out, json_report(report))
-    if args.split == "validation":
+    if args.split == "validation" and args.repeats < 3:
+        print("Validation diagnostique : la qualification exige trois répétitions.")
+    elif args.split == "validation":
         for role in roles:
             print(f"{role} : {k2_eval.selected_variant(report['results'], role) or 'aucun profil validé'}")
     return 2 if any(result["status"] == "error" for result in report["results"]) else 0

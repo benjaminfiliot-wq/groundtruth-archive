@@ -37,7 +37,8 @@ DESTRUCTIVE = re.compile(
 class Reasoner:
     """Appelle K2 via Ollama pour les nœuds qui raisonnent.
 
-    GROUNDTRUTH_AGENTS=off coupe K2 (versions déterministes seulement), =on le force.
+    GROUNDTRUTH_AGENTS=off coupe K2, =on active les rôles autorisés.
+    Le garde-fou exige un profil validé sur le modèle installé.
     Par défaut (auto), K2 est utilisé sauf si l'appelant demande le mode déterministe,
     par exemple pour une campagne entre cibles stub (CI, démo, porte de régression)."""
 
@@ -50,13 +51,18 @@ class Reasoner:
         if not self.enabled:
             return None
         try:
-            messages = agent_messages(instructions, data)
             model = k2.role_model(self.role)
             if k2.is_k2(model):
-                answer = k2.chat(k2.resolve_profile(self.role, model=model), messages)
-            else:
+                profile = k2.resolve_profile(self.role, model=model)
+                if self.role == "guardrail" and k2.installed_validation(self.role, profile) is None:
+                    return None
+                answer = k2.chat(profile, agent_messages(instructions, data))
+            elif self.role != "guardrail":
+                messages = agent_messages(instructions, data)
                 answer = providers.ollama_chat(model, messages, {"num_ctx": 32768, "num_predict": 2048},
                                                think=providers.helper_think())
+            else:
+                return None
         except httpx.HTTPError:
             self.enabled = False
             return None

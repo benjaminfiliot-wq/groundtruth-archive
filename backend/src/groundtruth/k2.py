@@ -225,17 +225,21 @@ def installed_models(base_url=None):
     return _models(base_url or ollama_url(), "tags")
 
 
-def judge_threshold(model: str | None) -> float | None:
-    if not K2_VALIDATED_PROFILES or not is_k2(model):
-        return None
-    profile = resolve_profile("judge", model=model)
-    validation = validated_settings("judge", profile)
+def installed_validation(role: str, profile: K2Profile) -> Validation | None:
+    validation = validated_settings(role, profile)
     if validation is None:
         return None
     _, models, _ = _cached_inventory()
     if (models or {}).get(profile.model.casefold(), {}).get("digest") == validation.digest:
-        return validation.threshold
+        return validation
     return None
+
+
+def judge_threshold(model: str | None) -> float | None:
+    if not K2_VALIDATED_PROFILES or not is_k2(model):
+        return None
+    validation = installed_validation("judge", resolve_profile("judge", model=model))
+    return validation.threshold if validation else None
 
 
 @lru_cache(maxsize=8)
