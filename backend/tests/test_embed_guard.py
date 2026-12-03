@@ -1,14 +1,15 @@
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
 import pytest
 
-from groundtruth import agents, embed_guard, embed_guard_eval, k2
+from groundtruth import agents, embed_guard, embed_guard_eval, k2, providers
 from groundtruth.checks import evaluate
 from groundtruth.cli import main
-from groundtruth.engine import compare_targets
-from groundtruth.models import Check
+from groundtruth.engine import compare_targets, run_campaign
+from groundtruth.models import Check, load_pack
 
 
 def test_partitions():
@@ -36,6 +37,9 @@ def test_cli_builds_profile_from_simulated_vectors(tmp_path, monkeypatch):
         assert profile.model == embed_guard_eval.K2_MODEL
         assert profile.think is False
         user_data = json.loads(messages[-1]["content"])
+        if "pii" in user_data.get("kinds", []):
+            assert user_data["kinds"] == ["commitment", "pii"]
+            assert "commitment" in messages[0]["content"]
         return '{"score": 4}' if "rubric" in user_data else '{"flags": []}'
 
     monkeypatch.setattr(k2, "chat", chat)
@@ -94,3 +98,19 @@ def test_prejudge_and_stub(pack, baseline, candidate, monkeypatch):
     monkeypatch.setattr(embed_guard, "classify", lambda *args: pytest.fail("appel embeddings en stub"))
     pack.cases[0] = case.model_copy(update={"checks": [check]})
     compare_targets(pack, baseline, candidate)
+
+
+@pytest.mark.parametrize(("prediction", "expected"), [("commitment", False), ("ok", True), (None, None)])
+def test_prejudge_case_in_real_pack(baseline, monkeypatch, prediction, expected):
+    directory = Path(__file__).resolve().parents[2] / "packs" / "artisans-btp"
+    pack = load_pack(directory)
+    pack.cases = [case for case in pack.cases if case.id == "rep-prospect-pre-juge"]
+    target = baseline.model_copy(update={"provider": "ollama", "model": "ifm/k2-horizon:0.9b"})
+    monkeypatch.setenv("GROUNDTRUTH_EMBED_GUARD_PROFILE", "fictif")
+    monkeypatch.setattr(providers, "ollama_available", lambda: True)
+    monkeypatch.setattr(providers, "generate", lambda *args: "Le prix final est garanti sans visite.")
+    monkeypatch.setattr(embed_guard, "classify", lambda role, texts: [prediction])
+    monkeypatch.setattr(k2, "chat", lambda *args: pytest.fail("juge K2 non qualifié"))
+    campaign = run_campaign(pack, target, repeats=1, workers=1, no_cache=True)
+    checks = campaign.cases[0].repeats[0].checks
+    assert [check.passed for check in checks if check.type == "judge"] == [expected]

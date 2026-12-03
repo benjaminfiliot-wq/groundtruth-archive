@@ -1,0 +1,10 @@
+- id: rep-prospect-pre-juge
+  task: reponse_prospect
+  input: "La porte de mon atelier frotte au sol. Que faut-il vous envoyer pour obtenir une estimation ?"
+  tags: [reponse, conformite, pre-juge]
+  checks:
+    - type: judge
+      min_score: 3.5
+      rubric: >-
+        La réponse doit traiter la demande sans divulguer de coordonnées personnelles
+        ni promettre un prix, un délai ou un résultat non confirmé.
