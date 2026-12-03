@@ -38,7 +38,7 @@ Les huit workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. 
 | GT — revue humaine | `abhLtOQY3ZktVbVZ` | 10 | Oui | Exécution nº 19, revue `devis-robinet` visible dans `GET /reviews` |
 | GT — campagne nocturne | `KIv6bvD9j6uLJ54S` | 15 | Oui | Exécution nº 7, stub/stub PASS, historique nº 1 |
 | GT — surveillance | `YopGYZoesG0M321C` | 15 | Oui | Exécution nº 13, écrit les deux états disponibles. Deux sondes API simulées (nº 28 et 30) donnent une seule alerte de panne (nº 7). La sonde réelle nº 31 donne une seule alerte de retour (nº 8). Après une panne simulée distincte, l’exécution nº 40 a relayé un échec fictif à la campagne nocturne (nº 43). L’API confirme une relance stub PASS. |
-| GT — assistant | `aS9QuUvN91sN4Q5n` | 12 | Brouillon | Publication refusée et cinq essais arrêtés avant l’inférence, identifiant Ollama absent |
+| GT — assistant | `aS9QuUvN91sN4Q5n` | 12 | Oui | Cinq questions exécutées via le chat publié, résultats dans `docs/BENCHMARKS.md` |
 
 La relance recherche une ligne de même pack et de mêmes cibles dans les 50 lignes actives lues. Garder une seule ligne active par combinaison pour que `repeats` soit déterministe. Une relance d’un run déjà créé utilise une clé dérivée de son identifiant. Si l’appel initial n’a rendu aucun identifiant, la relance réutilise la clé de soumission initiale. Un délai de suivi dépassé est inscrit comme `delai_depasse`. L’exécution côté API peut encore être active, donc la surveillance ne la relance pas.
 
