@@ -20,18 +20,16 @@ class Variant:
 
 
 K2_VARIANTS = {
-    "q8": Variant("ifm/k2-horizon:3.7b", 5.9),
-    "q4": Variant("ifm/k2-horizon:3.7b-q4_K_M", 9.9),
     "0.9b": Variant("ifm/k2-horizon:0.9b", 25.5),
 }
 K2_BUDGETS = {
-    "target": (8192, 512, (240, 180, 120)),
-    "guardrail": (8192, 512, (180, 120, 60)),
-    "judge": (8192, 128, (120, 90, 45)),
-    "analyst": (16384, 768, (300, 240, 120)),
-    "designer": (16384, 1024, (360, 240, 120)),
-    "reranker": (8192, 256, (150, 120, 60)),
-    "ragas": (16384, 512, (240, 180, 90)),
+    "target": (8192, 512, 120),
+    "guardrail": (8192, 512, 60),
+    "judge": (8192, 128, 45),
+    "analyst": (16384, 768, 120),
+    "designer": (16384, 1024, 120),
+    "reranker": (8192, 256, 60),
+    "ragas": (16384, 512, 90),
 }
 LEGACY_MODELS = {
     "guardrail": ("GROUNDTRUTH_AGENT_MODEL",),
@@ -41,7 +39,8 @@ LEGACY_MODELS = {
     "judge": ("GROUNDTRUTH_JUDGE_MODEL",),
     "ragas": ("GROUNDTRUTH_JUDGE_MODEL",),
 }
-K2_ROLE_VARIANTS = dict.fromkeys(LEGACY_MODELS, "q4")
+DEFAULT_VARIANT = "0.9b"
+K2_ROLE_VARIANTS = dict.fromkeys(LEGACY_MODELS, DEFAULT_VARIANT)
 
 
 @dataclass(frozen=True)
@@ -103,7 +102,7 @@ def role_model(role, explicit=None):
         for key in LEGACY_MODELS[role]:
             if value := os.getenv(key):
                 return value
-    return K2_VARIANTS[K2_ROLE_VARIANTS.get(role, "q4")].model
+    return K2_VARIANTS[K2_ROLE_VARIANTS.get(role, DEFAULT_VARIANT)].model
 
 
 def resolve_profile(role, *, model=None, base_url=None, options=None, think=None,
@@ -114,7 +113,7 @@ def resolve_profile(role, *, model=None, base_url=None, options=None, think=None
     if variant is None:
         raise ValueError(f"Variante K2 hors registre : {model}")
     model = K2_VARIANTS[variant].model
-    context, cap, timeouts = K2_BUDGETS[role]
+    context, cap, default_timeout = K2_BUDGETS[role]
     transport = transport or ("openai_chat" if role == "ragas" else "ollama_chat")
     supplied = dict(options or {})
     if transport == "openai_chat":
@@ -131,7 +130,7 @@ def resolve_profile(role, *, model=None, base_url=None, options=None, think=None
     think = (False if role == "target" else helper_think()) if think is None else think
     if think not in (True, False, "low", "medium", "high"):
         raise ValueError("Mode de réflexion K2 invalide")
-    timeout = float(os.getenv("GROUNDTRUTH_MODEL_TIMEOUT", timeouts[list(K2_VARIANTS).index(variant)]))
+    timeout = float(os.getenv("GROUNDTRUTH_MODEL_TIMEOUT", default_timeout))
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Délai K2 invalide")
     url = (base_url or ollama_url()).rstrip("/")
@@ -224,17 +223,21 @@ def installed_models(base_url=None):
     return _models(base_url or ollama_url(), "tags")
 
 
-def judge_threshold(model: str | None) -> float | None:
-    if not K2_VALIDATED_PROFILES or not is_k2(model):
-        return None
-    profile = resolve_profile("judge", model=model)
-    validation = validated_settings("judge", profile)
+def installed_validation(role: str, profile: K2Profile) -> Validation | None:
+    validation = validated_settings(role, profile)
     if validation is None:
         return None
     _, models, _ = _cached_inventory()
     if (models or {}).get(profile.model.casefold(), {}).get("digest") == validation.digest:
-        return validation.threshold
+        return validation
     return None
+
+
+def judge_threshold(model: str | None) -> float | None:
+    if not K2_VALIDATED_PROFILES or not is_k2(model):
+        return None
+    validation = installed_validation("judge", resolve_profile("judge", model=model))
+    return validation.threshold if validation else None
 
 
 @lru_cache(maxsize=8)
@@ -275,7 +278,7 @@ def inventory() -> dict:
         model = role_model(role)
         if not is_k2(model):
             disabled = True
-            model = K2_VARIANTS["q4"].model
+            model = K2_VARIANTS[DEFAULT_VARIANT].model
         profile = resolve_profile(role, model=model)
         validation = validated_settings(role, profile)
         installed_digest = (tags or {}).get(profile.model.casefold(), {}).get("digest")

@@ -298,7 +298,7 @@ export interface SearchHit {
 }
 
 /** GET /k2 (§15.3) : inventaire Ollama, débits observés et réglages par rôle. */
-export type K2VariantId = "q8" | "q4" | "0.9b";
+export type K2VariantId = "0.9b";
 export type K2RoleId = "guardrail" | "judge" | "analyst" | "designer" | "reranker" | "ragas";
 export type K2SourceStatus = "ok" | "unavailable";
 export type K2Transport = "ollama_chat" | "openai_chat";

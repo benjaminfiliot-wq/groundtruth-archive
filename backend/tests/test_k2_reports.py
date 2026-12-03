@@ -22,14 +22,14 @@ def test_campaign_collection_is_idempotent(tmp_path):
         (reports / f"{name}.md").write_text("- Pack : atelier\n- Candidate : 50 %\n", encoding="utf-8")
     (reports / "nouveau.meta.json").write_text(json.dumps({
         "schema_version": 1, "run_id": "unique", "created_at": "2026-12-03",
-        "pack": "test", "baseline": {"model": "q4"}, "candidate": {"model": "q8"},
+        "pack": "test", "baseline": {"model": "modele-reference"}, "candidate": {"model": "modele-candidat"},
     }), encoding="utf-8")
     rows = collect_reports(reports)
     assert len(rows) == 2 and rows[0]["metadata"] == {"pack": "atelier"}
     assert update_benchmarks(benchmark, rows)
     first = benchmark.read_bytes()
     assert first.startswith(b"# Texte manuel\r\n")
-    assert b"q4" in first and b"fictif" in first
+    assert b"modele-reference" in first and b"fictif" in first
     assert not update_benchmarks(benchmark, rows)
     assert benchmark.read_bytes() == first
 
@@ -58,7 +58,7 @@ def test_compare_emits_companion_then_cli_summarizes(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GROUNDTRUTH_AGENTS", "off")
     path = tmp_path / "cible.yaml"
-    model = k2.K2_VARIANTS["q4"].model
+    model = k2.K2_VARIANTS["0.9b"].model
     path.write_text(f"name: test\nprovider: ollama\nmodel: {model}\n", encoding="utf-8")
     monkeypatch.setattr(providers, "generate", lambda *_args: '{"active":true}')
     inventories = []

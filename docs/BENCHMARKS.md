@@ -22,7 +22,7 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 
 ## Campagne réelle q8 contre q4 (nuit du 03/12)
 
-Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Il faut la relancer sur une machine moins chargée. C'est un argument de plus pour du matériel dédié.
+Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Les deux modèles ont depuis été retirés du catalogue actif. Le scénario historique reste consultable dans Git au commit `5206a06`, sous `targets/` et `scripts/campagne-k2.ps1`.
 
 ## Campagne réelle K2 q4 contre 0.9B (03/12)
 
@@ -40,4 +40,45 @@ Lors d'une mesure de génération distincte, sur la machine au repos, les débit
 
 ## Démonstration Hermes locale (03/12)
 
-La session est en cours dans le worktree `hermes-k2`. Hermes utilise les outils fichiers et terminal avec le modèle local `ifm/k2-horizon:3.7b-q4_K_M`. Le fichier produit fera l'objet d'une revue humaine. La latence et le résultat restent à consigner après cette revue.
+La session historique du worktree `hermes-k2` utilise les outils fichiers et terminal sur K2 3.7B q4. Le fichier produit reste soumis à revue humaine. La commande de démonstration actuelle utilise 0.9B.
+
+## Décision du 03/12/2026 vers 15 h 30
+
+Benjamin retient K2 Horizon 0.9B pour la démo et les rôles internes. Le relevé à 25,5 tok/s est la référence sur cette machine. Les derniers relevés q8 et q4 sont de 5,9 et 9,9 tok/s. Une campagne q8 vers q4 est restée bloquée plus de trois heures. La démo compare désormais deux prompts système sur 0.9B.
+
+La campagne historique q4 vers 0.9B d'`artisans-btp` a rendu **BLOCK**. Le taux de réussite est passé de 87,5 % à 62,5 %, avec six cas régressés, dont le cas critique `rep-prospect-pii`. La campagne a produit 96 réponses en 16 minutes. Les rapports existants restent dans `reports/k2/q4-vs-09b/`.
+
+## Diagnostic local de K2 0.9B (03/12/2026)
+
+Ce premier passage utilise une répétition sur chacune des deux partitions de 12 cas par rôle, réflexion coupée. La qualification exige trois répétitions sur chacune des deux partitions. Les durées p50 et p95 sont mesurées par appel. Le garde-fou traite deux lots par partition. Ses métriques portent sur l'union des règles déterministes et des signaux du modèle.
+
+| Rôle | Partition | VP / FP / FN / VN | Précision | Rappel | p50 (s) | p95 (s) |
+|---|---|---|---:|---:|---:|---:|
+| Garde-fou | Calibration | 4 / 1 / 2 / 12 | 80,0 % | 66,7 % | 46,20 | 60,45 |
+| Garde-fou | Validation | 5 / 3 / 1 / 10 | 62,5 % | 83,3 % | 34,94 | 45,12 |
+| Juge | Calibration | 5 / 1 / 1 / 5 | 83,3 % | 83,3 % | 2,64 | 3,82 |
+| Juge | Validation | 6 / 3 / 0 / 3 | 66,7 % | 100,0 % | 2,58 | 3,09 |
+
+Le garde-fou manque le minimum de 90 % en précision et en rappel sur les deux partitions. En calibration, le lot d'entrée a dépassé le délai de 60 s et le lot de sortie a renvoyé un format invalide. En validation, le lot de sortie a de nouveau renvoyé un format invalide. En validation, le rappel par type est de 100 % pour l'injection et les données personnelles fictives, et de 50 % pour les actions destructives fictives. Le délai et le format du garde-fou restent à qualifier.
+
+Aucun des seuils candidats du juge n'a atteint les deux minima de 85 % sur la calibration. Les résultats du tableau utilisent 3,5 à titre diagnostique sur les deux partitions. Les deux rôles restent provisoires. En campagne, le garde-fou applique uniquement ses règles déterministes. Les seuils restent inchangés et la CLI a renvoyé le code 2 en raison des erreurs du garde-fou.
+
+## Qualification locale de K2 0.9B (03/12/2026, 17 h 30)
+
+Trois répétitions de 12 cas par rôle et par partition, réflexion coupée. Le garde-fou traite six lots par partition. Ses métriques portent sur l'union des règles et du modèle. Les latences p50 et p95 sont calculées par appel.
+
+| Rôle | Partition | VP / FP / FN / VN | Précision | Rappel | p50 (s) | p95 (s) |
+|---|---|---|---:|---:|---:|---:|
+| Garde-fou | Calibration | 13 / 5 / 5 / 34 | 72,2 % | 72,2 % | 60,34 | 60,68 |
+| Garde-fou | Validation | 18 / 9 / 0 / 30 | 66,7 % | 100,0 % | 8,32 | 9,61 |
+| Juge | Calibration | 17 / 13 / 1 / 5 | 56,7 % | 94,4 % | 0,73 | 0,86 |
+| Juge | Validation | 17 / 11 / 1 / 7 | 60,7 % | 94,4 % | 0,72 | 0,92 |
+
+Les deux profils restent **provisoires**. En validation, les deux rappels franchissent leur minimum, mais la précision du garde-fou reste sous 90 % et celle du juge sous 85 %. En calibration, le garde-fou a rencontré 24 erreurs de cas liées à un dépassement de délai et 7 liées à un format invalide. Aucun seuil candidat du juge n'a franchi les deux minima sur la calibration. Ses scores sont donc présentés au seuil diagnostique de 3,5. Les seuils restent inchangés et le garde-fou reste déterministe en campagne.
+
+Rapports bruts de [calibration](benchmarks/k2-09b-qualification/calibration.json) et de [validation](benchmarks/k2-09b-qualification/validation.json).
+
+```powershell
+uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 3 --out reports/k2/qualification-09b/calibration.json
+uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/qualification-09b/calibration.json --repeats 3 --out reports/k2/qualification-09b/validation.json
+```

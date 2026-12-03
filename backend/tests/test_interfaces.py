@@ -62,7 +62,7 @@ def test_api(tmp_path, monkeypatch):
     db = tmp_path / "database.sqlite"
     with TestClient(create_app(tmp_path, db)) as client:
         assert client.get("/health").json() == {
-            "status": "ok", "ollama": False, "agent_model": "ifm/k2-horizon:3.7b-q4_K_M",
+            "status": "ok", "ollama": False, "agent_model": "ifm/k2-horizon:0.9b",
         }
         summary = client.get("/packs").json()[0]
         assert summary == {

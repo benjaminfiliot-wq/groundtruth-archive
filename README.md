@@ -4,7 +4,7 @@
 
 Système local de détection de régressions pour l'IA : à chaque changement de prompt, de modèle, d'embeddings ou de configuration, Groundtruth rejoue un jeu de tests figé, compare au comportement de référence, **bloque le changement** si la qualité baisse et **alerte l'équipe**. Neutre : chaque métier (niche) est un *Domain Pack* YAML, le cœur ne connaît aucun métier.
 
-> **Tourne avec un modèle local** avec K2 Horizon (IFM, Apache-2.0) via Ollama et les embeddings bge-m3. La démo retient K2 Horizon 0.9B pour tous les rôles K2. Le mode `stub` sert aux tests et à la CI sans GPU.
+> **Tourne avec un modèle local**. K2 Horizon 0.9B (IFM, Apache-2.0) est le défaut de tous les rôles K2, dont le système testé et le juge. Ollama sert aussi les embeddings bge-m3. Le mode `stub` sert aux tests et à la CI sans GPU.
 >
 > Projet candidat à l'**ASUS Agent Computer Challenge** (#ASUSAgentComputer #AgenticAI #LocalAI). Tout tourne en local : modèles via Ollama (K2 Horizon, bge-m3), aucune donnée ne quitte la machine.
 
@@ -31,13 +31,21 @@ docs/       ARCHITECTURE.md (contrat entre les modules), décisions, métriques
 
 Détails et contrats : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Règles pour les agents qui codent dans ce dépôt : [AGENTS.md](AGENTS.md).
 
+Avec Ollama local et K2 0.9B déjà installé, lancer la comparaison de démonstration depuis la racine.
+
+```powershell
+uv run --project backend --locked groundtruth compare --pack packs/artisans-btp --baseline targets/k2-v1-09b.yaml --candidate targets/k2-v2-09b.yaml --repeats 1 --workers 1 --judge ifm/k2-horizon:0.9b
+```
+
 ## Matériel
 
-Sur le mini-PC Ryzen 5 7430U avec 31 Go de RAM et sans GPU dédié, la bande passante DDR4 limite la vitesse de génération du 3.7B. Un GPU dédié doté de mémoire vidéo plus rapide permettrait de tester des campagnes avec des modèles plus lourds.
+Sur le mini-PC Ryzen 5 7430U avec 31 Go de RAM et sans GPU dédié, la bande passante DDR4 limite la vitesse de génération des modèles plus lourds. Un GPU dédié doté de mémoire vidéo plus rapide permettrait de tester des campagnes avec des modèles plus lourds.
+
+La démonstration compare deux configurations de K2 0.9B avec la réflexion coupée.
 
 ## Résultats
 
-- Le 03/12, le passage de K2 Horizon 3.7B q4 à 0.9B donne deux BLOCK et un WARN sur trois packs fictifs.
+- Le 03/12, une campagne historique de changement de modèle vers K2 0.9B a donné deux BLOCK et un WARN sur trois packs fictifs.
 - Les deux blocages viennent chacun d'une régression critique.
 - Le 0.9B atteint 25,5 tok/s en génération lors de la mesure distincte sur le mini-PC.
 

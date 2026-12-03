@@ -71,7 +71,7 @@ def test_ragas_judge_selection_and_visible_context(monkeypatch):
     pack = load_pack(ROOT / "packs" / "support-rag")
     case = next(case for case in pack.cases if case.id == "sync")
     pack = pack.model_copy(update={"cases": [case]})
-    target = load_target(str(ROOT / "targets" / "k2-v1.yaml"))
+    target = load_target(str(ROOT / "targets" / "k2-v1-09b.yaml"))
     target.options["context_top_k"] = 1
     monkeypatch.setattr(providers, "generate", lambda *args: case.reference)
     monkeypatch.setattr(providers, "ollama_available", lambda: True)
@@ -118,7 +118,7 @@ def test_ragas_scores_via_ollama_openai_api(monkeypatch, kind, replies, expected
                 {"object": "embedding", "index": index, "embedding": [1.0, 0.0]}
                 for index in range(len(inputs))
             ]})
-        assert body["model"] == "ifm/k2-horizon:3.7b"
+        assert body["model"] == "ifm/k2-horizon:0.9b"
         assert body["reasoning_effort"] == "none"
         assert body["max_tokens"] == 512
         return httpx.Response(200, json={
@@ -135,7 +135,7 @@ def test_ragas_scores_via_ollama_openai_api(monkeypatch, kind, replies, expected
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", transport)
     case = Case(id="test", task="support", input="Quel format ?", reference="CSV",
                 context=["Projets archivés.", "Exporter en CSV."])
-    assert ragas_metrics.score(kind, "Exporter en CSV.", case, "ifm/k2-horizon:3.7b") == pytest.approx(expected)
+    assert ragas_metrics.score(kind, "Exporter en CSV.", case, "ifm/k2-horizon:0.9b") == pytest.approx(expected)
     assert paths.count("/v1/chat/completions") == len(replies)
     assert paths.count("/v1/embeddings") == (2 if kind == "ragas_answer_relevancy" else 0)
 

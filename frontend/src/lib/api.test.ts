@@ -95,12 +95,12 @@ describe("client typé", () => {
 
   it("POST /benchmarks envoie {pack, target, repeats}", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "b1", status: "queued" }));
-    const created = await api.createBenchmark({ pack: "artisans-btp", target: "targets/k2-v1.yaml", repeats: 1 });
+    const created = await api.createBenchmark({ pack: "artisans-btp", target: "targets/k2-v1-09b.yaml", repeats: 1 });
     expect(created).toEqual({ id: "b1", status: "queued" });
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("http://127.0.0.1:8100/benchmarks");
     expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({ pack: "artisans-btp", target: "targets/k2-v1.yaml", repeats: 1 });
+    expect(JSON.parse(String(init?.body))).toEqual({ pack: "artisans-btp", target: "targets/k2-v1-09b.yaml", repeats: 1 });
   });
 
   it("construit l'URL du rapport Markdown", () => {

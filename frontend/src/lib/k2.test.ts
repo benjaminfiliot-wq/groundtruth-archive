@@ -14,19 +14,19 @@ const CONTRACT_EXAMPLE = `{
   "observed_at": "2026-12-03T12:00:00Z",
   "ollama": {"tags": "ok", "ps": "unavailable"},
   "variants": [{
-    "id": "q4", "model": "ifm/k2-horizon:3.7b-q4_K_M",
+    "id": "0.9b", "model": "ifm/k2-horizon:0.9b",
     "installed": true, "loaded": null, "digest": "sha256:example",
-    "loaded_num_ctx": null, "reference_write_tps": 9.9,
+    "loaded_num_ctx": null, "reference_write_tps": 25.5,
     "throughput": {
       "read": {"samples": 0, "mean_tps": null},
-      "write": {"samples": 4, "mean_tps": 9.7}
+      "write": {"samples": 4, "mean_tps": 25.1}
     }
   }],
   "roles": {
     "guardrail": {
-      "variant": "q4", "transport": "ollama_chat", "think": false,
+      "variant": "0.9b", "transport": "ollama_chat", "think": false,
       "reasoning_effort": null, "num_ctx": 8192,
-      "max_output_tokens": 512, "timeout_s": 120,
+      "max_output_tokens": 512, "timeout_s": 60,
       "status": "provisional", "threshold": null
     }
   }
@@ -69,7 +69,7 @@ describe("GET /k2", () => {
   });
 
   it("refuse un champ mal nommé en le désignant, au lieu d'afficher « inconnu »", async () => {
-    reply(JSON.parse(CONTRACT_EXAMPLE.replace('"mean_tps": 9.7', '"tps": 9.7')));
+    reply(JSON.parse(CONTRACT_EXAMPLE.replace('"mean_tps": 25.1', '"tps": 25.1')));
     await expect(api.k2()).rejects.toThrow("variants[0].throughput.write.mean_tps");
     const renamed = (from: string, to: string) => () => parseK2Status(JSON.parse(CONTRACT_EXAMPLE.replace(from, to)));
     expect(renamed('"installed"', '"present"')).toThrow("variants[0].installed");
@@ -105,7 +105,7 @@ describe("chargement de la page", () => {
     const out = view({ state });
     expect(out).toContain('role="alert"');
     expect(out).toContain(message);
-    expect(out).not.toContain("Variante q4");
+    expect(out).not.toContain("Variante 0.9b");
     expect(out).not.toMatch(/<button[^>]*disabled=""/);
   });
 
@@ -131,13 +131,13 @@ describe("rendu de l'état", () => {
     expect(text(out)).toContain("Modèles installés (/api/tags) disponible");
     expect(text(out)).toContain("Modèles en mémoire (/api/ps) indisponible");
     expect(out).toContain("État partiel");
-    const q4 = card(out, "q4");
-    expect(q4).toContain("Installation installé");
-    expect(q4).toContain("Chargement inconnu");
-    expect(q4).toContain("Contexte chargé inconnu");
-    expect(q4).toContain("Débit de référence (écriture) 9,9 tok/s");
-    expect(q4).toContain("Débit observé en lecture aucune mesure (0 échantillon)");
-    expect(q4).toContain("Débit observé en écriture 9,7 tok/s (4 échantillons)");
+    const tiny = card(out, "0.9b");
+    expect(tiny).toContain("Installation installé");
+    expect(tiny).toContain("Chargement inconnu");
+    expect(tiny).toContain("Contexte chargé inconnu");
+    expect(tiny).toContain("Débit de référence (écriture) 25,5 tok/s");
+    expect(tiny).toContain("Débit observé en lecture aucune mesure (0 échantillon)");
+    expect(tiny).toContain("Débit observé en écriture 25,1 tok/s (4 échantillons)");
   });
 
   it("Ollama indisponible : inventaire inconnu, jamais « absent »", () => {
@@ -145,10 +145,10 @@ describe("rendu de l'état", () => {
     status.ollama = { tags: "unavailable", ps: "unavailable" };
     status.variants[0] = { ...status.variants[0]!, installed: null, loaded: null, digest: null };
     const out = render(status);
-    const q4 = card(out, "q4");
-    expect(q4).toContain("Installation inconnu");
-    expect(q4).toContain("Empreinte inconnu");
-    expect(q4).not.toContain("absent");
+    const tiny = card(out, "0.9b");
+    expect(tiny).toContain("Installation inconnu");
+    expect(tiny).toContain("Empreinte inconnu");
+    expect(tiny).not.toContain("absent");
     expect(out).toContain("installation inconnue");
   });
 
@@ -156,12 +156,11 @@ describe("rendu de l'état", () => {
     const status = demoK2Status();
     status.variants = status.variants.map((v) => ({ ...v, installed: false, loaded: false, digest: null, loaded_num_ctx: null }));
     const out = render(status);
-    for (const id of ["q8", "q4", "0.9b"]) {
-      expect(card(out, id)).toContain("Installation absent");
-      expect(card(out, id)).toContain("Chargement absent de la mémoire");
-      expect(card(out, id)).toContain("Contexte chargé sans objet");
-      expect(card(out, id)).not.toContain("inconnu");
-    }
+    const tiny = card(out, "0.9b");
+    expect(tiny).toContain("Installation absent");
+    expect(tiny).toContain("Chargement absent de la mémoire");
+    expect(tiny).toContain("Contexte chargé sans objet");
+    expect(tiny).not.toContain("inconnu");
     expect(out.match(/modèle absent<\/span>/g)).toHaveLength(6);
   });
 
@@ -173,19 +172,19 @@ describe("rendu de l'état", () => {
     const status = demoK2Status();
     const idle = { samples: 0, mean_tps: null };
     status.variants = status.variants.map((v) => ({ ...v, throughput: { read: idle, write: idle } }));
-    expect(render(status).match(/aucune mesure \(0 échantillon\)/g)).toHaveLength(6);
+    expect(render(status).match(/aucune mesure \(0 échantillon\)/g)).toHaveLength(2);
   });
 
   it("tableau des rôles : réglages, statut, seuil et rôles manquants", () => {
     const partial = text(render(example()));
-    expect(partial).toMatch(/Garde-fou q4 Ollama \/api\/chat coupée 8\s192 512 120 s provisoire sans objet/);
+    expect(partial).toMatch(/Garde-fou 0\.9b Ollama \/api\/chat coupée 8\s192 512 60 s provisoire sans objet/);
     expect(partial).toContain("Juge réglages non fournis");
     const demo = demoK2Status();
     demo.roles.judge = { ...demo.roles.judge!, status: "validated" };
     demo.roles.designer = { ...demo.roles.designer!, status: "disabled" };
     const full = text(render(demo));
-    expect(full).toMatch(/Juge q4 Ollama \/api\/chat coupée 8\s192 128 90 s validé 3,5/);
-    expect(full).toMatch(/Concepteur de tests q4 Ollama \/api\/chat coupée 16\s384 1\s024 240 s désactivé sans objet/);
+    expect(full).toMatch(/Juge 0\.9b Ollama \/api\/chat coupée 8\s192 128 45 s validé 3,5/);
+    expect(full).toMatch(/Concepteur de tests 0\.9b Ollama \/api\/chat coupée 16\s384 1\s024 120 s désactivé sans objet/);
     expect(full).toContain("reasoning_effort : none");
     expect(full).not.toContain("réglages non fournis");
   });

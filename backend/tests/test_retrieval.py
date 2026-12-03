@@ -35,7 +35,7 @@ def test_hybrid_reranking_and_invalid_json(monkeypatch):
     assert before[1]["rrf_score"] == 1 / 61
 
     def chat(profile, messages, *, json_format):
-        assert profile.model == "ifm/k2-horizon:3.7b-q4_K_M"
+        assert profile.model == "ifm/k2-horizon:0.9b"
         assert json_format and profile.think is False and profile.options["num_predict"] == 256
         assert json.loads(messages[1]["content"])["documents"] == ["défaut", "voyant"]
         return '{"scores":[2,9]}'

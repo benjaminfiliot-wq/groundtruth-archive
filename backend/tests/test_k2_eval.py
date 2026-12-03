@@ -46,7 +46,7 @@ def test_judge_rejects_invalid_scores(value):
     assert judge_score(f'{{"score": {value}}}') is None
 
 
-def test_calibration_replay_uses_frozen_judge_threshold(monkeypatch, tmp_path):
+def test_calibration_replay_uses_frozen_judge_threshold(monkeypatch, tmp_path, capsys):
     model = k2.K2_VARIANTS["0.9b"].model
     monkeypatch.setattr(k2, "installed_models", lambda: {model: {"digest": "empreinte-fictive"}})
     answers = {row["output"]: row["human_score"] for line in (k2_eval.DATA / "judge.jsonl")
@@ -62,22 +62,27 @@ def test_calibration_replay_uses_frozen_judge_threshold(monkeypatch, tmp_path):
     assert main([*args, "--split", "calibration", "--out", str(calibration)]) == 0
     assert main([*args, "--split", "validation", "--thresholds-from", str(calibration),
                  "--out", str(validation)]) == 0
+    assert "Validation diagnostique" in capsys.readouterr().out
+    assert main([*args, "--split", "validation", "--thresholds-from", str(calibration),
+                 "--repeats", "3", "--out", str(validation)]) == 0
+    assert "judge : 0.9b" in capsys.readouterr().out
     result = json.loads(validation.read_text(encoding="utf-8"))["results"][0]
     assert result["threshold"] == 3.5
-    assert result["modes"]["model"] == k2_eval.confusion([(True, True)] * 6 + [(False, False)] * 6)
+    assert result["modes"]["model"] == k2_eval.confusion([(True, True)] * 18 + [(False, False)] * 18)
 
 
 def test_errors_are_preserved_and_absence_skips(monkeypatch):
-    model = k2.K2_VARIANTS["q4"].model
+    model = k2.K2_VARIANTS["0.9b"].model
 
     def unavailable(*_args):
         raise httpx.ReadTimeout("fictif")
 
     monkeypatch.setattr(k2, "chat", unavailable)
-    report = k2_eval.evaluate_role("guardrail", ("q4", "q8"), split="calibration", repeats=1,
+    report = k2_eval.evaluate_role("guardrail", ("0.9b",), split="calibration", repeats=1,
                                    installed={model.casefold(): {"digest": "fictif"}})
-    error, skipped = report["results"]
+    error, = report["results"]
     assert error["status"] == "error" and error["errors"] == 12
     assert error["latency_s"]["count"] == 2
-    assert skipped["status"] == "skipped"
+    absent = k2_eval.evaluate_role("guardrail", ("0.9b",), split="calibration", repeats=1, installed={})
+    assert absent["results"][0]["status"] == "skipped"
     assert k2_eval.selected_variant(report["results"], "guardrail") is None

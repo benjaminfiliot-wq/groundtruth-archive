@@ -9,18 +9,33 @@ from groundtruth.checks import evaluate
 from groundtruth.models import Check, Target
 
 
+def test_default_roles_use_09b_budgets():
+    budgets = {
+        "target": (8192, 512, 120), "guardrail": (8192, 512, 60),
+        "judge": (8192, 128, 45), "analyst": (16384, 768, 120),
+        "designer": (16384, 1024, 120), "reranker": (8192, 256, 60),
+        "ragas": (16384, 512, 90),
+    }
+    for role, expected in budgets.items():
+        profile = k2.resolve_profile(role)
+        assert profile.model == "ifm/k2-horizon:0.9b"
+        assert (profile.options["num_ctx"], profile.options["num_predict"], profile.timeout_s) == expected
+
+
 def test_roles_and_overrides(monkeypatch):
-    q4, tiny, q8 = (k2.K2_VARIANTS[key].model for key in ("q4", "0.9b", "q8"))
-    monkeypatch.setenv("GROUNDTRUTH_AGENT_MODEL", q8)
+    tiny = k2.K2_VARIANTS["0.9b"].model
+    alternate = k2.Variant("ifm/k2-horizon:fixture", 1.0)
+    monkeypatch.setitem(k2.K2_VARIANTS, "fixture", alternate)
+    monkeypatch.setenv("GROUNDTRUTH_AGENT_MODEL", alternate.model)
     monkeypatch.setenv("GROUNDTRUTH_K2_DESIGNER_MODEL", tiny)
-    monkeypatch.setenv("GROUNDTRUTH_JUDGE_MODEL", q8)
+    monkeypatch.setenv("GROUNDTRUTH_JUDGE_MODEL", alternate.model)
     monkeypatch.setenv("GROUNDTRUTH_MODEL_TIMEOUT", "21")
     monkeypatch.setenv("GROUNDTRUTH_AGENT_THINK", "medium")
-    assert k2.resolve_profile("analyst").model == q8
+    assert k2.resolve_profile("analyst").model == alternate.model
     assert k2.resolve_profile("designer").model == tiny
-    assert k2.resolve_profile("judge", model=q4).model == q4
+    assert k2.resolve_profile("judge", model=tiny).model == tiny
     ragas = k2.resolve_profile("ragas")
-    assert ragas.model == q8
+    assert ragas.model == alternate.model
     assert ragas.settings()["reasoning_effort"] == "medium"
     assert ragas.timeout_s == 21
     with pytest.raises(ValueError, match="hors registre"):
@@ -61,7 +76,7 @@ def test_target_cache_migration_only_when_profile_changes(monkeypatch):
     import hashlib
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    target = Target(name="k2", provider="ollama", model=k2.K2_VARIANTS["q4"].model,
+    target = Target(name="k2", provider="ollama", model=k2.K2_VARIANTS["0.9b"].model,
                     options={"num_ctx": 32768, "num_predict": -1, "seed": 1}, think=False)
     parts = ("ollama", target.model, "", "cas", {"num_ctx": 32768, "num_predict": -1}, "cas", 0, False)
     previous = hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False,
@@ -87,7 +102,7 @@ def test_openai_preserves_structured_response_with_profile():
 
 
 def test_judge_uses_profile_and_keeps_threshold_priority(monkeypatch, pack):
-    model = k2.K2_VARIANTS["q4"].model
+    model = k2.K2_VARIANTS["0.9b"].model
 
     def chat(profile, messages):
         assert profile.options["num_predict"] == 128

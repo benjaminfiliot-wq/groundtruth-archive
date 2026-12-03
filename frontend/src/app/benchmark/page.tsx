@@ -104,7 +104,10 @@ function LaunchFields({
   const [error, setError] = useState<string | null>(null);
 
   const packValue = pack || packList[0]?.id || "";
-  const targetValue = target || (targetList.find((t) => t.provider === "ollama") ?? targetList[0])?.file || "";
+  const defaultTarget = targetList.find((t) => t.name === "k2-v1-09b" && t.model === LOCAL_MODEL)
+    ?? targetList.find((t) => t.model === LOCAL_MODEL)
+    ?? targetList.find((t) => t.provider === "stub");
+  const targetValue = target || defaultTarget?.file || "";
   const chosen = targetList.find((t) => t.file === targetValue);
 
   async function submit(event: FormEvent) {
