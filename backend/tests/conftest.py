@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from time import monotonic, sleep
 
 import httpx
 import pytest
@@ -8,6 +9,23 @@ from groundtruth import providers
 from groundtruth.models import load_pack, load_target
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def eventually(probe, timeout=5):
+    deadline = monotonic() + timeout
+    while monotonic() < deadline:
+        if result := probe():
+            return result
+        sleep(0.02)
+    pytest.fail("État attendu non atteint")
+
+
+def finished_run(client, run_id):
+    def probe():
+        run = client.get(f"/runs/{run_id}").json()
+        return run if run["status"] in {"done", "error", "failed"} else None
+
+    return eventually(probe)
 
 
 def pytest_collection_modifyitems(config, items):
@@ -38,6 +56,7 @@ def offline(monkeypatch, request, tmp_path):
     monkeypatch.delenv("GROUNDTRUTH_DATABASE_URL", raising=False)
     monkeypatch.delenv("GROUNDTRUTH_VECTOR_BACKEND", raising=False)
     monkeypatch.delenv("GROUNDTRUTH_RERANKER", raising=False)
+    monkeypatch.delenv("GROUNDTRUTH_API_TOKEN", raising=False)
 
 
 @pytest.fixture

@@ -8,7 +8,24 @@ uv run --project backend --python 3.12 --locked pytest backend/tests -q
 uv run --project backend --python 3.12 --locked uvicorn groundtruth.api:app --host 127.0.0.1 --port 8100
 ```
 
-L'API lit les catalogues `packs/` et `targets/` à la racine. Elle exécute les campagnes et les benchmarks en arrière-plan dans son processus.
+L'API lit les catalogues `packs/` et `targets/` à la racine. Elle exécute les campagnes et les benchmarks en arrière-plan dans son processus. Lancez une seule instance de l'API par base, avec un seul worker Uvicorn.
+
+## Orchestration n8n
+
+`POST /runs` accepte `trigger` (`manuel` par défaut, `n8n-nuit`, `n8n-relance`, `ci`) et `request_id`. Réutilisez le même identifiant lors d'un nouvel essai du même appel. L'API renvoie alors l'identifiant et le statut courant de la campagne avec `duplicate: true`.
+
+Les campagnes avec au moins une cible hors stub passent une à une dans l'ordre de mise en file. Jusqu'à quatre campagnes stub/stub peuvent s'exécuter en parallèle. Au démarrage, l'API reprend les campagnes en file et marque les exécutions interrompues `failed`. Leur `failure_reason` est consultable sur `GET /runs/{id}`.
+
+Pour surveiller l'exécution, utilisez `GET /runs?status=queued,running&since=<ISO>&limit=<n>`, `GET /reviews/queue?limit=<n>` et `GET /orchestration/status`. La surveillance vérifie la disponibilité d'Ollama via `/api/tags`, sans lancer de génération.
+
+Pour activer l'authentification des routes POST, renseignez `GROUNDTRUTH_API_TOKEN` dans l'environnement du processus ou dans `backend/.env` (ignoré par Git) et utilisez `--env-file backend/.env` au lancement. Envoyez `Authorization: Bearer <jeton>` depuis un identifiant « Header Auth » dans n8n. Si le jeton est vide, le tableau de bord peut continuer à envoyer ses POST sans en-tête d'authentification.
+
+```powershell
+uv run --project backend --locked uvicorn groundtruth.api:app --host 127.0.0.1 --port 8100 --env-file backend/.env
+uv run --project backend --extra ragas pytest backend/tests -q -m "not ollama"
+```
+
+Pour inclure les tests Postgres, renseignez `GROUNDTRUTH_TEST_POSTGRES_URL` avec l'URL d'une base de test locale avant de lancer pytest.
 
 Les exemples suivants utilisent les données fictives des tests et fonctionnent sans Ollama.
 

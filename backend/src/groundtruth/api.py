@@ -3,13 +3,17 @@ import json
 import logging
 import subprocess
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from functools import partial
+from hmac import compare_digest
+from itertools import islice
 from pathlib import Path
+from threading import Event
 from typing import Literal
 from uuid import uuid4
 
 import yaml
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
@@ -19,11 +23,13 @@ from .agents import agent_model, configuration_diff, design_proposals, proposal_
 from . import k2
 from .benchmark import benchmark
 from .engine import alert, compare_targets
-from .models import load_pack, load_target
+from .models import DomainPack, Target, load_pack, load_target
 from .reports import json_report, markdown_report
 from .retrieval import FAILURES, search
 from .storage import Database, connect as connect_db, database_path, schema_connection
-from .runs import finish_run, initialize_runs, normalize_verdict, queue_run as enqueue_run, timestamp
+from .runs import (
+    enqueue_job, existing_request, finish_run, initialize_runs, normalize_verdict, run_scheduler, timestamp,
+)
 
 
 class RunRequest(BaseModel):
@@ -32,6 +38,16 @@ class RunRequest(BaseModel):
     candidate: str
     repeats: int = Field(default=3, ge=1)
     no_cache: bool = False
+    trigger: Literal["manuel", "n8n-nuit", "n8n-relance", "ci"] = "manuel"
+    request_id: str | None = None
+
+
+class RunJob(BaseModel):
+    pack: DomainPack
+    baseline: Target
+    candidate: Target
+    repeats: int
+    no_cache: bool
 
 
 class ProposalRequest(BaseModel):
@@ -66,6 +82,15 @@ def cors_origins() -> list[str]:
     return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
 
 
+def require_post_token(authorization: str = Header(default="")):
+    expected = os.getenv("GROUNDTRUTH_API_TOKEN", "")
+    if not expected:
+        return
+    scheme, _, supplied = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not compare_digest(supplied.encode(), expected.encode()):
+        raise HTTPException(401, "Jeton API manquant ou invalide", headers={"WWW-Authenticate": "Bearer"})
+
+
 def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     root = (root or Path.cwd()).resolve()
     if root.name == "backend" and not (root / "packs").exists():
@@ -75,6 +100,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     targets = root / "targets"
 
     connect = partial(connect_db, db)
+    queue_changed = Event()
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -100,7 +126,8 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                 columns = connection.execute("PRAGMA table_info(reviews)").fetchall()
                 if not any(column["name"] == "created_at" for column in columns):
                     connection.execute("ALTER TABLE reviews ADD COLUMN created_at TEXT")
-        yield
+        with run_scheduler(db, execute_run, queue_changed):
+            yield
 
     app = FastAPI(title="Groundtruth", lifespan=lifespan)
     app.add_middleware(
@@ -135,7 +162,8 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     def get_run(run_id):
         with connect() as connection:
             row = connection.execute(
-                """SELECT id, status, created_at, finished_at, pack, baseline, candidate, verdict
+                """SELECT id, status, created_at, finished_at, pack, baseline, candidate,
+                          trigger, failure_reason, verdict
                    FROM runs WHERE id = ?""", (run_id,),
             ).fetchone()
         if row is None:
@@ -143,21 +171,21 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         verdict = normalize_verdict(json.loads(row["verdict"])) if row["verdict"] else None
         return {**dict(row), "verdict": verdict}
 
-    def execute_run(run_id, request, pack, baseline, candidate):
+    def execute_run(run_id, payload):
         try:
-            with connect() as connection:
-                connection.execute("UPDATE runs SET status = 'running' WHERE id = ?", (run_id,))
+            job = RunJob.model_validate_json(payload)
             verdict = telemetry.observe_campaign(
-                pack.id, candidate.name, compare_targets, pack, baseline, candidate,
-                repeats=request.repeats, db=db, no_cache=request.no_cache, analyze=True,
+                job.pack.id, job.candidate.name, compare_targets, job.pack, job.baseline, job.candidate,
+                repeats=job.repeats, db=db, no_cache=job.no_cache, analyze=True,
             )
             finish_run(db, run_id, verdict)
         except Exception:
             logging.getLogger(__name__).exception("Échec de la campagne %s", run_id)
             with connect() as connection:
                 connection.execute(
-                    "UPDATE runs SET status = 'error', finished_at = ? WHERE id = ?",
-                    (timestamp(), run_id),
+                    """UPDATE runs SET status = 'error', finished_at = ?, failure_reason = ?,
+                           job = NULL WHERE id = ?""",
+                    (timestamp(), "Échec pendant l'exécution de la campagne", run_id),
                 )
             return
         alert(verdict)
@@ -204,7 +232,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
-    @app.post("/packs/{pack_id}/proposals")
+    @app.post("/packs/{pack_id}/proposals", dependencies=[Depends(require_post_token)])
     def create_proposals(pack_id: str, request: ProposalRequest | None = None):
         request = request or ProposalRequest()
         pack = get_pack(pack_id)
@@ -227,23 +255,54 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
             })
         return result
 
-    @app.post("/runs")
-    def queue_run(request: RunRequest, background: BackgroundTasks):
+    @app.post("/runs", dependencies=[Depends(require_post_token)])
+    def queue_run(request: RunRequest):
+        if request.request_id is not None:
+            with connect() as connection:
+                if previous := existing_request(connection, request.request_id):
+                    return previous
         pack = get_pack(request.pack)
         baseline = get_target(request.baseline, allow_git=True)
         candidate = get_target(request.candidate)
-        run_id = enqueue_run(db, request.pack, request.baseline, request.candidate,
-                             configuration_diff(baseline, candidate))
-        background.add_task(execute_run, run_id, request, pack, baseline, candidate)
-        return {"id": run_id, "status": "queued"}
+        job = RunJob(pack=pack, baseline=baseline, candidate=candidate,
+                     repeats=request.repeats, no_cache=request.no_cache)
+        result = enqueue_job(
+            db, request, configuration_diff(baseline, candidate),
+            job.model_dump_json(by_alias=True, exclude_unset=True),
+            baseline.provider != "stub" or candidate.provider != "stub",
+        )
+        queue_changed.set()
+        return result
 
     @app.get("/runs")
-    def list_runs():
+    def list_runs(status: str | None = None, since: str | None = None, limit: int | None = Query(None, ge=1)):
+        conditions = []
+        params = []
+        if status is not None:
+            statuses = [value.strip() for value in status.split(",")]
+            if set(statuses) - {"queued", "running", "done", "error", "failed"}:
+                raise HTTPException(422, "Statut de campagne invalide")
+            conditions.append("status IN (" + ", ".join("?" for _ in statuses) + ")")
+            params.extend(statuses)
+        if since is not None:
+            try:
+                since_date = datetime.fromisoformat(since)
+                if since_date.tzinfo is None:
+                    since_date = since_date.replace(tzinfo=timezone.utc)
+                params.append(since_date.astimezone(timezone.utc).isoformat())
+            except (ValueError, OverflowError) as exc:
+                raise HTTPException(422, "Date ISO invalide") from exc
+            conditions.append("created_at >= ?")
+        query = """SELECT id, created_at, finished_at, pack, baseline, candidate,
+                          trigger, status, decision, delta FROM runs"""
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+        query += " ORDER BY created_at DESC, id DESC"
+        if limit is not None:
+            query += " LIMIT ?"
+            params.append(limit)
         with connect() as connection:
-            rows = connection.execute(
-                """SELECT id, created_at, pack, baseline, candidate, status, decision, delta
-                   FROM runs ORDER BY created_at DESC, id DESC"""
-            ).fetchall()
+            rows = connection.execute(query, params).fetchall()
         return [dict(row) for row in rows]
 
     @app.get("/runs/{run_id}")
@@ -264,7 +323,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
             raise HTTPException(409, "Rapport indisponible")
         return PlainTextResponse(markdown_report(verdict), media_type="text/markdown")
 
-    @app.post("/reviews")
+    @app.post("/reviews", dependencies=[Depends(require_post_token)])
     def create_review(review: ReviewRequest):
         verdict = get_run(review.run_id)["verdict"]
         if verdict is None:
@@ -287,22 +346,27 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def read_snapshot(connection):
+        if isinstance(db, str):
+            connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        else:
+            connection.execute("BEGIN")
+
     @app.get("/reviews/queue")
-    def review_queue():
+    def review_queue(limit: int | None = Query(None, ge=1)):
         with connect() as connection:
-            if isinstance(db, str):
-                connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            else:
-                connection.execute("BEGIN")
-            runs = connection.execute(
-                """SELECT id, verdict FROM runs WHERE status = 'done' AND verdict IS NOT NULL
-                   ORDER BY created_at DESC, id DESC"""
-            ).fetchall()
-            reviewed = {
-                (row["run_id"], row["case_id"])
-                for row in connection.execute("SELECT run_id, case_id FROM reviews")
-            }
-        queue = []
+            read_snapshot(connection)
+            return list(islice(pending_reviews(connection), limit))
+
+    def pending_reviews(connection):
+        reviewed = {
+            (row["run_id"], row["case_id"])
+            for row in connection.execute("SELECT run_id, case_id FROM reviews")
+        }
+        runs = connection.execute(
+            """SELECT id, verdict FROM runs WHERE status = 'done' AND verdict IS NOT NULL
+               ORDER BY created_at DESC, id DESC"""
+        )
         for run in runs:
             for case in json.loads(run["verdict"])["cases"]:
                 if (run["id"], case["case_id"]) in reviewed:
@@ -316,12 +380,30 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                 }
                 reason = next((name for name, applies in reasons.items() if applies), None)
                 if reason:
-                    queue.append({
+                    yield {
                         "run_id": run["id"], "case_id": case["case_id"], "task": case["task"],
                         "reason": reason, "baseline_output": case.get("baseline_output"),
                         "candidate_output": case.get("candidate_output", case["sample_output"]),
-                    })
-        return queue
+                    }
+
+    @app.get("/orchestration/status")
+    def orchestration_status():
+        with connect() as connection:
+            read_snapshot(connection)
+            queue = {"queued": 0, "running": 0}
+            for row in connection.execute(
+                """SELECT status, COUNT(*) AS count FROM runs
+                   WHERE status IN ('queued', 'running') GROUP BY status"""
+            ):
+                queue[row["status"]] = row["count"]
+            last_run = connection.execute(
+                """SELECT id, decision, finished_at FROM runs WHERE finished_at IS NOT NULL
+                   ORDER BY finished_at DESC, id DESC LIMIT 1"""
+            ).fetchone()
+            reviews_pending = sum(1 for _ in pending_reviews(connection))
+        return {"api": "ok", "ollama": providers.ollama_available(), "queue": queue,
+                "last_run": dict(last_run) if last_run is not None else None,
+                "reviews_pending": reviews_pending}
 
     def execute_benchmark(benchmark_id, pack, target, request):
         try:
@@ -344,7 +426,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                     (timestamp(), benchmark_id),
                 )
 
-    @app.post("/benchmarks")
+    @app.post("/benchmarks", dependencies=[Depends(require_post_token)])
     def queue_benchmark(request: BenchmarkRequest, background: BackgroundTasks):
         pack = get_pack(request.pack)
         target = get_target(request.target)

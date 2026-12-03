@@ -9,7 +9,7 @@ from groundtruth import providers
 from groundtruth.api import create_app
 from groundtruth.cli import main
 
-from conftest import FIXTURES
+from conftest import FIXTURES, finished_run
 
 
 def test_cli(tmp_path, monkeypatch, capsys):
@@ -87,7 +87,7 @@ def test_api(tmp_path, monkeypatch):
         assert response.status_code == 200
         assert response.json()["status"] == "queued"
         run_id = response.json()["id"]
-        run = client.get(f"/runs/{run_id}").json()
+        run = finished_run(client, run_id)
         assert run["status"] == "done"
         assert run["verdict"]["decision"] == "BLOCK"
         assert client.get(f"/runs/{run_id}/analysis").json() == run["verdict"]["analysis"]
@@ -136,7 +136,7 @@ def test_api(tmp_path, monkeypatch):
 
         monkeypatch.setattr(providers, "generate", fail)
         failed_id = client.post("/runs", json=request).json()["id"]
-        assert client.get(f"/runs/{failed_id}").json()["status"] == "error"
+        assert finished_run(client, failed_id)["status"] == "error"
         assert client.get(f"/runs/{failed_id}/report.md").status_code == 409
         failed_benchmark = client.post("/benchmarks", json=benchmark_request).json()["id"]
         failed = client.get(f"/benchmarks/{failed_benchmark}").json()
@@ -147,12 +147,12 @@ def test_api(tmp_path, monkeypatch):
         assert client.get(f"/runs/{run_id}").json() == run
         assert client.get("/reviews").json() == [saved_review]
         assert client.get(f"/benchmarks/{benchmark_id}").json() == benchmark
+        # une cible peut aussi être désignée par son nom, sans extension
+        assert client.post("/runs", json={**request, "baseline": "baseline"}).status_code == 200
     with sqlite3.connect(db) as connection:
         assert connection.execute("SELECT case_id, label, note FROM reviews").fetchall() == [
             ("voyant", "ko", "Voyant absent"),
         ]
-        # une cible peut aussi être désignée par son nom, sans extension
-        assert client.post("/runs", json={**request, "baseline": "baseline"}).status_code == 200
 
 
 

@@ -206,9 +206,9 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/packs` | `[{id,name,language,tasks:int,cases:int}]` |
 | GET | `/packs/{id}` | pack complet |
 | GET | `/targets` | `[{file,name,provider,model}]` — `file` = chemin relatif (`targets/k2-v1.yaml`), valeur attendue par `POST /runs` et `POST /benchmarks` pour `baseline`, `candidate` et `target` (préfixe `targets/` facultatif) |
-| POST | `/runs` | corps `{pack, baseline, candidate, repeats}` → `{id, status:"queued"}` |
-| GET | `/runs` | `[{id, created_at, pack, baseline, candidate, status, decision, delta}]` |
-| GET | `/runs/{id}` | `{id, status, created_at, finished_at, pack, baseline, candidate, verdict}` |
+| POST | `/runs` | corps `{pack, baseline, candidate, repeats, trigger?, request_id?}` → `{id, status, duplicate}` |
+| GET | `/runs?status=&since=&limit=` | `[{id, created_at, finished_at, pack, baseline, candidate, trigger, status, decision, delta}]` |
+| GET | `/runs/{id}` | `{id, status, created_at, finished_at, pack, baseline, candidate, trigger, failure_reason, verdict}` |
 | GET | `/runs/{id}/report.md` | rapport Markdown |
 | GET | `/runs/{id}/analysis` | sortie de l'analyste de causes (§ 9), 404 tant qu'elle n'existe pas |
 | POST | `/packs/{id}/proposals` | lance le concepteur de tests → `{id, status}` |
@@ -216,13 +216,14 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/metrics` | métriques Prometheus (§ 12) |
 | GET | `/search?q=&collection=&k=` | `[{id, text, payload, rrf_score, rerank_score}]` (§ 13.2), `collection` vaut `gt_failures` (défaut) ou `gt_cases`, `k` vaut 10 par défaut |
 | POST | `/reviews` | `{run_id, case_id, label: ok|ko, note}` (notes humaines, calibrage du juge) |
-| GET | `/reviews/queue` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
+| GET | `/reviews/queue?limit=` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
 | GET | `/reviews` | `[{run_id, case_id, label, note, created_at}]` |
+| GET | `/orchestration/status` | `{api, ollama, queue: {queued, running}, last_run, reviews_pending}` (§ 16.2) |
 | POST | `/benchmarks` | corps `{pack, target, repeats}` → `{id, status:"queued"}` |
 | GET | `/benchmarks` | `[{id, created_at, pack, target, status, block: {precision, recall, false_positives}}]` |
 | GET | `/benchmarks/{id}` | `{id, status, created_at, finished_at, pack, target, result}` (`result` = sortie JSON du banc, § 4.2) |
 
-`status` ∈ `queued`, `running`, `done`, `error`. Stockage : SQLite (`GROUNDTRUTH_DB`, défaut `data/groundtruth.db`), Postgres en option. CORS autorisé pour `http://localhost:3000`.
+`status` ∈ `queued`, `running`, `done`, `error`. Les campagnes interrompues à la suite d'un arrêt de l'API passent à `failed` au redémarrage. Stockage : SQLite (`GROUNDTRUTH_DB`, défaut `data/groundtruth.db`), Postgres en option. CORS autorisé pour `http://localhost:3000`.
 Les campagnes de l'API analysent automatiquement les verdicts WARN et BLOCK.
 `POST /runs` et `POST /benchmarks` acceptent aussi `no_cache: true`.
 `POST /packs/{id}/proposals` accepte un corps facultatif `{n: 5, logs: [...]}`
@@ -290,7 +291,7 @@ Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et Gi
 ### 13.1 Stockage Postgres et pgvector (Codex, branche `donnees-recherche`)
 - `GROUNDTRUTH_DATABASE_URL=postgresql://...` place les campagnes (`runs`) et le cache (§ 10) dans Postgres (psycopg 3). Sans cette variable, SQLite reste utilisé comme aujourd'hui. Une seule interface `groundtruth.storage` sert aux deux, avec le même schéma.
 - `GROUNDTRUTH_VECTOR_BACKEND=memory|qdrant|pgvector`. Par défaut : `qdrant` si `GROUNDTRUTH_QDRANT_URL` est défini, sinon `pgvector` si `GROUNDTRUTH_DATABASE_URL` est défini, sinon `memory`. pgvector utilise la table `gt_vectors(collection, id, embedding vector(1024), payload jsonb)` avec un index HNSW cosinus.
-- Les tests Postgres portent la marque `postgres` et sont ignorés quand le service est absent.
+- Les tests Postgres portent la marque `postgres` et utilisent `GROUNDTRUTH_TEST_POSTGRES_URL`. La migration des campagnes existantes ajoute les champs d'orchestration et l'index unique sur `request_id`. Les anciennes lignes ont le déclencheur `manuel`.
 
 ### 13.2 Recherche hybride et reranker (Codex, même branche)
 - Le module `groundtruth.retrieval` cherche `q` dans une collection en trois étapes :
@@ -380,6 +381,7 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 | vérification croisée phase 3 (Claude Code) | Claude Code | faite le 03/12 sur main : 96 tests backend hors ligne + 2 Postgres réels (pgvector 0.8.7/pg17 en conteneur jetable), campagne BLOCK et recherche `gt_cases`/`gt_failures` de bout en bout sur Postgres, 71 tests Vitest, lint, typecheck et build, 8 profils compose valides, CI verte. Essai dans le navigateur contre l'API réelle : campagne, packs, revue humaine, recherche. Corrigés : reranker et juge Ragas sans réflexion ni plafond, erreurs de programmation avalées par le juge et le reranker, CORS figé à `localhost:3000`, scores de recherche ignorés par le frontend (`rrf_score`/`rerank_score`), badge de modèle figé, test K2 réel lancé par un `pytest` nu. Ragas réel avec K2 0.9B : fidélité 1,0 / 0,0 |
 | phase 4 : contrat K2 (§ 15) | Codex, revue Claude Code | approuvé par Claude Code le 03/12 avec corrections de calendrier, de compatibilité des cibles et de démonstration Hermes. |
 | phase 4 : backend K2 (§ 15.1 à 15.4) | Codex | profil, banc, API et synthèse livrés. Vérifié hors Ollama : 121 réussis, 3 sautés, 2 désélectionnés. Les deux jeux sont inclus dans le paquet Python. Calibration réelle et essais sur le serveur partagé en attente. |
+| phase 4 : API d'orchestration (§ 16.2) | Codex | livré : file persistante, reprise, idempotence, filtres, surveillance et jeton POST. Vérifié hors ligne avec SQLite et Postgres local jetable (109 tests réussis, 1 sauté, 1 désélectionné avec `-m "not ollama"`). Commandes dans `backend/README.md`. |
 
 ## 15. K2 Horizon au cœur de Groundtruth
 
@@ -530,11 +532,11 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 
 ### 16.2 Ajouts côté API (Codex, branche `orchestration-api`)
 
-- **File d'exécution séquentielle** : `POST /runs` ne lance plus la campagne en tâche de fond libre. Une seule campagne K2 tourne à la fois (les autres restent `queued`, dans l'ordre d'arrivée), pour ne pas saturer Ollama. Les cibles stub peuvent tourner en parallèle.
-- `POST /runs` accepte en plus `trigger` (`manuel|n8n-nuit|n8n-relance|ci`, défaut `manuel`) et `request_id` (texte, optionnel) : deux appels avec le même `request_id` rendent la même campagne (idempotence, pour qu'un nouvel essai de n8n ne double pas une campagne). Réponse inchangée `{id, status}`, plus `duplicate: bool`.
-- `GET /runs?status=queued,running&since=<ISO>&limit=<n>` : filtres optionnels ; chaque ligne expose aussi `trigger` et `finished_at`.
+- **File d'exécution persistante** : une seule campagne avec au moins une cible hors stub tourne à la fois. Les suivantes attendent dans l'ordre de mise en file. Jusqu'à quatre campagnes stub/stub peuvent s'exécuter en parallèle. L'API prend un verrou par base au démarrage, reprend les travaux `queued` qu'elle a persistés et marque les campagnes orphelines `running` comme `failed`, avec `finished_at` et `failure_reason`. La reprise des travaux `queued` exige la configuration persistée par cette version de l'API.
+- `POST /runs` accepte `trigger` (`manuel|n8n-nuit|n8n-relance|ci`, défaut `manuel`) et `request_id` (texte facultatif). La création renvoie `{id, status: "queued", duplicate: false}`. Une répétition du même `request_id` renvoie l'identifiant et le statut courant avec `duplicate: true`.
+- `GET /runs?status=queued,running&since=<ISO>&limit=<n>` combine les filtres facultatifs. `since` est une borne inclusive sur `created_at`, en UTC si le fuseau est omis. Les résultats restent triés du plus récent au plus ancien et exposent `trigger` et `finished_at`.
 - `GET /reviews/queue?limit=<n>` : borne optionnelle ; chaque élément garde sa forme actuelle.
-- `GET /orchestration/status` : `{api: "ok", ollama: bool, queue: {queued, running}, last_run: {id, decision, finished_at} | null, reviews_pending: n}` pour la surveillance, en une seule requête, sans génération.
+- `GET /orchestration/status` renvoie `{api: "ok", ollama: bool, queue: {queued, running}, last_run: {id, decision, finished_at} | null, reviews_pending: n}`. `last_run` est la campagne dont la fin est la plus récente, y compris en cas d'échec. La sonde Ollama lit `/api/tags` sans génération.
 - Jeton optionnel `GROUNDTRUTH_API_TOKEN` : s'il est défini, les routes `POST` exigent `Authorization: Bearer <jeton>` (401 sinon) ; les `GET` restent ouvertes en local. Vide = comportement actuel. Le jeton vit dans `backend/.env` (non versionné) et dans un identifiant n8n « Header Auth », jamais dans un workflow.
 - Tests pytest pour chaque point (file séquentielle, idempotence, filtres, statut, jeton).
 
