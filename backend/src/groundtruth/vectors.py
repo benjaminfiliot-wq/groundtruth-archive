@@ -19,7 +19,10 @@ FAILURES = "gt_failures"
 def model_collection(collection: str, model: str) -> str:
     if model == providers.LEGACY_EMBED_MODEL:
         return collection
-    return f"{collection}_{sha256(model.encode()).hexdigest()}"
+    identity = model
+    if providers.is_qwen_embedding(model):
+        identity = f"{model}\nnum_ctx={providers.QWEN_EMBED_CONTEXT}"
+    return f"{collection}_{sha256(identity.encode()).hexdigest()}"
 
 
 class VectorStore(Protocol):

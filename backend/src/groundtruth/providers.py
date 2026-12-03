@@ -109,6 +109,7 @@ def ollama_chat(model, messages, options=None, base_url=None, think=None, *, jso
 LEGACY_EMBED_MODEL = "bge-m3"
 DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
 RETRIEVAL_TASK = "Given a search query, retrieve relevant Groundtruth cases or regressions."
+QWEN_EMBED_CONTEXT = 8192
 
 
 def embedding_model() -> str:
@@ -116,8 +117,12 @@ def embedding_model() -> str:
     return model.removesuffix(":latest")
 
 
+def is_qwen_embedding(model: str) -> bool:
+    return model.rsplit("/", 1)[-1].lower().split(":")[0] == "qwen3-embedding"
+
+
 def format_embed_query(text: str, model: str, task: str) -> str:
-    if model.rsplit("/", 1)[-1].lower().split(":")[0] == "qwen3-embedding":
+    if is_qwen_embedding(model):
         return f"Instruct: {task}\nQuery: {text}"
     return text
 
@@ -126,8 +131,11 @@ def embed_documents(texts: list[str], *, model: str | None = None, timeout: floa
     model = model or embedding_model()
     if not texts:
         return []
+    body = {"model": model, "input": texts}
+    if is_qwen_embedding(model):
+        body["options"] = {"num_ctx": QWEN_EMBED_CONTEXT}
     return telemetry.traced_call(model, lambda: httpx.post(
-        f"{ollama_url()}/api/embed", json={"model": model, "input": texts}, timeout=timeout,
+        f"{ollama_url()}/api/embed", json=body, timeout=timeout,
     ), operation="embeddings")["embeddings"]
 
 

@@ -27,6 +27,8 @@ class OllamaTransport(httpx.AsyncHTTPTransport):
         body = json.loads(request.content)
         model = body["model"]
         operation = "embeddings" if request.url.path.endswith("/embeddings") else "chat"
+        native_embed = operation == "embeddings" and providers.is_qwen_embedding(model)
+        url = request.url
         headers = {k: v for k, v in request.headers.items() if k.lower() != "content-length"}
         if operation == "chat":
             body = (k2.prepare_openai_request(self.profile, body) if self.profile is not None
@@ -40,16 +42,30 @@ class OllamaTransport(httpx.AsyncHTTPTransport):
             body["input"] = format_question(inputs) if isinstance(inputs, str) else [
                 format_question(text) for text in inputs
             ]
-        request = httpx.Request(request.method, request.url, headers=headers,
+            if native_embed:
+                # L'API compatible OpenAI d'Ollama ne transmet pas num_ctx.
+                url = url.copy_with(path=url.path.removesuffix("/v1/embeddings") + "/api/embed")
+                body["options"] = {"num_ctx": providers.QWEN_EMBED_CONTEXT}
+        request = httpx.Request(request.method, url, headers=headers,
                                 json=body, extensions=request.extensions)
         with telemetry.model_call(model, operation=operation) as call:
             response = await super().handle_async_request(request)
             await response.aread()
             if response.is_success:
                 try:
-                    call.record(response.json())
+                    data = response.json()
                 except ValueError:
                     pass  # Le SDK traite la réponse invalide.
+                else:
+                    call.record(data)
+                    if native_embed and isinstance(data.get("embeddings"), list):
+                        tokens = data.get("prompt_eval_count", 0)
+                        return httpx.Response(response.status_code, json={
+                            "object": "list", "model": model,
+                            "data": [{"object": "embedding", "index": index, "embedding": vector}
+                                     for index, vector in enumerate(data["embeddings"])],
+                            "usage": {"prompt_tokens": tokens, "total_tokens": tokens},
+                        })
             return response
 
 

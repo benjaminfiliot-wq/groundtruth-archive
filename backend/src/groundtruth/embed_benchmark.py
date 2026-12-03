@@ -1,9 +1,12 @@
 """Mesure du classement des cas fictifs avant reclassement K2."""
 
 import json
+from collections import defaultdict
+from functools import partial
 from hashlib import sha256
 from math import ceil, log2
 from pathlib import Path
+from random import Random
 from statistics import mean, median
 from time import perf_counter
 
@@ -57,7 +60,40 @@ def latency_summary(samples):
             "p95_ms": sorted(samples)[ceil(len(samples) * 0.95) - 1]}
 
 
-def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3):
+def paired_hybrid_intervals(reference, candidate, *, samples=20000, seed=7):
+    """Bootstrap des écarts en conservant ensemble les reformulations d'un cas."""
+    if reference["corpus_sha256"] != candidate["corpus_sha256"]:
+        raise ValueError("Rapports incompatibles : corpus différent")
+    baseline = {row["text"]: row for row in reference["results"]}
+    if baseline.keys() != {row["text"] for row in candidate["results"]}:
+        raise ValueError("Rapports incompatibles : requêtes différentes")
+
+    metrics = ("ndcg_at_10", "mrr_at_10")
+    groups = defaultdict(list)
+    for row in candidate["results"]:
+        previous = baseline[row["text"]]
+        if any(row.get(key) != previous.get(key) for key in ("relevant", "negative", "kind", "reason")):
+            raise ValueError("Rapports incompatibles : annotations différentes")
+        group = (tuple(row["relevant"]), row["negative"])
+        groups[group].append(tuple(row["hybrid"][key] - previous["hybrid"][key]
+                                   for key in metrics))
+    blocks = list(groups.values())
+    rng = Random(seed)
+    distributions = {key: [] for key in metrics}
+    for _ in range(samples):
+        draw = [pair for block in rng.choices(blocks, k=len(blocks)) for pair in block]
+        for key, differences in zip(metrics, zip(*draw), strict=True):
+            distributions[key].append(mean(differences))
+    return {
+        key: {
+            "delta": mean(pair[i] for block in blocks for pair in block),
+            "ci95": [sorted(distributions[key])[ceil(samples * p) - 1] for p in (0.025, 0.975)],
+        }
+        for i, key in enumerate(metrics)
+    }
+
+
+def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3, query_task=None, vector_weight=1):
     root = root or Path.cwd()
     if root.name == "backend" and not (root / "packs").exists():
         root = root.parent
@@ -82,7 +118,9 @@ def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3):
 
     providers.embed_documents([documents[0].text], model=model, timeout=providers.model_timeout())
     doc_vectors, doc_latency = measured_batches([doc.text for doc in documents], providers.embed_documents)
-    query_vectors, query_latency = measured_batches([query["text"] for query in queries], providers.embed_query)
+    query_task = query_task or providers.RETRIEVAL_TASK
+    query_vectors, query_latency = measured_batches(
+        [query["text"] for query in queries], partial(providers.embed_query, task=query_task))
     response = httpx.get(f"{providers.ollama_url()}/api/ps", timeout=5)
     response.raise_for_status()
     loaded = next((entry for entry in response.json()["models"]
@@ -95,7 +133,7 @@ def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3):
     results = []
     for query, vector in zip(queries, query_vectors, strict=True):
         vector_rank = index.search("benchmark", "cases", vector, threshold=-1.0, limit=RERANK_LIMIT)
-        hybrid_rank, _ = fuse(bm25(query["text"], documents), vector_rank)
+        hybrid_rank, _ = fuse(bm25(query["text"], documents), vector_rank, weights=(1, vector_weight))
         results.append({**query, "vector_ranking": vector_rank[:10], "hybrid_ranking": hybrid_rank[:10],
                         "vector": ranking_metrics(vector_rank, query["relevant"]),
                         "hybrid": ranking_metrics(hybrid_rank, query["relevant"])})
@@ -103,6 +141,8 @@ def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3):
         "model": model, "digest": loaded.get("digest"), "fixture_sha256": fixture_hash,
         "corpus_sha256": corpus_hash, "documents": len(documents), "queries": len(queries),
         "batch_size": batch_size, "repeats": repeats,
+        "query_task": query_task, "rrf_weights": {"bm25": 1, "vector": vector_weight},
+        "loaded_num_ctx": loaded.get("context_length"),
         "latency": {"documents": doc_latency, "queries": query_latency},
         "memory": {"loaded_bytes": size, "vram_bytes": vram,
                    "host_bytes_estimate": size - vram if size is not None and vram is not None else None},

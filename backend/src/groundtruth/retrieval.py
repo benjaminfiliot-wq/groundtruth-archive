@@ -55,11 +55,12 @@ def bm25(query, documents):
     return sorted(scores, key=lambda key: (-scores[key], key))
 
 
-def fuse(*rankings):
+def fuse(*rankings, weights=None):
     scores = Counter()
-    for ranking in rankings:
+    weights = (1,) * len(rankings) if weights is None else weights
+    for ranking, weight in zip(rankings, weights, strict=True):
         for rank, key in enumerate(ranking, 1):
-            scores[key] += 1 / (RRF_K + rank)
+            scores[key] += weight / (RRF_K + rank)
     return sorted(scores, key=lambda key: (-scores[key], key)), scores
 
 

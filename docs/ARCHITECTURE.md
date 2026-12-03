@@ -279,21 +279,26 @@ Les collections logiques `gt_cases` et `gt_failures` utilisent des vecteurs de
 `qwen3-embedding:0.6b`, pour la
 recherche, les agents, les contrôles sémantiques et Ragas. Qwen3-Embedding reçoit
 une consigne de tâche sur les requêtes de recherche et sur les questions comparées
-par Ragas. Les documents, les sorties comparées à une référence, le regroupement
+par Ragas. Les appels Qwen3 passent par `/api/embed` avec `num_ctx: 8192`.
+L'adaptateur Ragas convertit la réponse native d'Ollama au format du SDK.
+Les documents, les sorties comparées à une référence, le regroupement
 et la déduplication symétrique sont encodés sans consigne.
 
 Les collections historiques de bge-m3 gardent leur nom. Pour tout autre tag,
-la collection physique est suffixée par le SHA-256 du tag normalisé. Les
+la collection physique est suffixée par le SHA-256 du tag normalisé et, pour
+Qwen3, de la taille de contexte. Les
 recherches remplissent la nouvelle collection à la demande à partir des cas
 et verdicts existants. La sélection du moteur vectoriel est décrite au § 13.1.
 L'analyste regroupe les cas courants dans un index temporaire en mémoire et
 recherche les échecs passés via le moteur configuré.
+Compose transmet `GROUNDTRUTH_EMBED_MODEL` au service API depuis
+`infra/.env` ou l'environnement du processus Compose.
 
 ## 12. Suivi (observabilité)
 
 - Chaque appel de modèle crée une trace OpenTelemetry (`gen_ai.request.model`, tokens lus et écrits, durées de lecture et d'écriture, tokens/s tirés de la réponse Ollama), exportée en OTLP si `OTEL_EXPORTER_OTLP_ENDPOINT` est défini (Langfuse ou un collecteur) ; rien n'est envoyé sinon.
 - `GET /metrics` (Prometheus) : `groundtruth_model_tokens_per_second{model,phase}` (histogramme, phase = lecture|ecriture), `groundtruth_model_call_seconds{model}`, `groundtruth_campaign_seconds{pack,target}`, `groundtruth_decisions_total{decision}`, `groundtruth_cache_hits_total`, `groundtruth_cache_misses_total`.
-- Code : `backend/src/groundtruth/telemetry.py`. `providers.py` enveloppe chaque appel de modèle (`telemetry.traced_call`, y compris embeddings bge-m3 et fournisseur `openai`) ; `api.py` enveloppe la campagne (`telemetry.observe_campaign` : durée, décision, `cache.hits`/`cache.misses` du verdict § 4.1) et sert `GET /metrics`. Les tokens/s sont `prompt_eval_count / prompt_eval_duration` (phase `lecture`) et `eval_count / eval_duration` (phase `ecriture`), non calculés quand une valeur est nulle. Un appel de modèle qui ne passe pas par `providers.py` doit appeler `telemetry.traced_call` (ou `telemetry.model_call`) pour être suivi.
+- Code : `backend/src/groundtruth/telemetry.py`. `providers.py` enveloppe chaque appel de modèle (`telemetry.traced_call`, y compris le modèle vectoriel configuré et le fournisseur `openai`) ; `api.py` enveloppe la campagne (`telemetry.observe_campaign` : durée, décision, `cache.hits`/`cache.misses` du verdict § 4.1) et sert `GET /metrics`. Les tokens/s sont `prompt_eval_count / prompt_eval_duration` (phase `lecture`) et `eval_count / eval_duration` (phase `ecriture`), non calculés quand une valeur est nulle. Un appel de modèle qui ne passe pas par `providers.py` doit appeler `telemetry.traced_call` (ou `telemetry.model_call`) pour être suivi.
 - `infra/` : profil compose `observability` (collecteur OTel, Prometheus, Grafana) et tableau Grafana « Groundtruth - K2 local » (débit du modèle par phase et par modèle, latence des appels, durée des campagnes, décisions, cache). Ports sur 127.0.0.1 : Grafana 3002, Prometheus 9090, collecteur OTLP HTTP 4328. Détails et commandes : `infra/observability/README.md`.
 
 ## 13. Phase 3 : fin de la pile cible
@@ -329,6 +334,8 @@ Le corpus, les jugements de pertinence et les contre-exemples sont versionnés
 dans `backend/tests/fixtures/embed_queries.yaml`. Le JSON rapporte les classements
 par requête, les empreintes des données, les latences par lot et la mémoire
 du modèle chargé selon Ollama. Ce banc s'exécute sans reranker K2.
+`--query-task` et `--vector-weight` permettent de tester une autre consigne
+ou un autre poids dans RRF sur le banc.
 
 ### 13.3 Évaluation RAG avec Ragas (Codex, branche `evals-rag`)
 - Nouveaux contrôles `ragas_faithfulness`, `ragas_answer_relevancy` et `ragas_context_precision`, chacun avec un seuil `min` (0 à 1).
@@ -402,7 +409,7 @@ Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Play
 | résultats et dossier ASUS | Codex | résultats publiés dans [BENCHMARKS](BENCHMARKS.md), brouillon de candidature mis à jour dans le réseau neuronal et commandes de démo dans le [README](../README.md). Vérifié : comparaison des cibles stub (BLOCK, code 1) et suite backend hors Ollama (125 réussis, 7 sautés, 2 désélectionnés). La commande de démo K2 a été vérifiée dans le code. |
 | phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | fait : stockage SQLite/Postgres, recherche BM25 + bge-m3 + RRF, reranker K2 et repli déterministe, historique des régressions dans les agents, API et CLI. 66 tests réussis hors ligne, 3 ignorés (Ollama et Postgres). 2 tests Postgres/pgvector réussis dans un conteneur temporaire. |
 | phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | livré : 10/10 cas stub, 3/3 régressions bloquées, 1 changement neutre accepté, 0 faux positif. 73 tests réussis avec l'extra Ragas et HTTP simulé, 1 intégration Ollama ignorée. Commandes dans `backend/README.md`. |
-| modèle d'embedding et banc de recherche (§ 11, § 13.2) | Codex | Qwen3-Embedding 0.6B par défaut, consigne sur les requêtes et collections séparées par modèle. Les deux mesures réelles sur 42 requêtes fictives et 35 cas figurent dans [BENCHMARKS](BENCHMARKS.md). Suite hors Ollama avec Ragas vérifiée : 131 réussis, 7 sautés, 2 désélectionnés. |
+| modèle d'embedding et banc de recherche (§ 11, § 13.2) | Codex | Qwen3-Embedding 0.6B par défaut à 8 192 tokens. Comparaison réelle sur 42 requêtes fictives et 35 cas, avec deux variantes et bootstrap apparié dans [BENCHMARKS](BENCHMARKS.md). Surcharge du modèle vérifiée dans la configuration Compose. Suite hors Ollama avec Ragas : 132 réussis, 7 sautés, 2 désélectionnés. |
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | fait, **sans démarrer Langfuse** (RAM, campagne K2). Vérifié : `docker compose config` vert pour chacun des 9 profils (avec et sans `.env.example`) ; `caddy validate` et `caddy fmt` ; collecteur Langfuse validé (`otelcol-contrib validate`) ; shellcheck sans avertissement sur les 3 scripts ; `terraform fmt -check` et `validate` verts, `plan` : 12 ressources par défaut (inchangé), 55 avec tout activé, précondition qui refuse Langfuse sans secrets et la sauvegarde sans mot de passe ; images toutes épinglées (versions existantes vérifiées au registre). Essais réels brefs puis arrêtés (projet compose isolé, volumes supprimés) : postgres (pgvector 0.8.7 activé à l'init), qdrant 1.20.3 (`/healthz`), Caddy (`tls internal`, préflight CORS de l'API) ; sauvegarde Restic de bout en bout (pg_dump + `data/` + forget/prune) et **test de restauration** `infra/backup/test-restauration.sh` (dépôt temporaire, 3 sauvegardes, `restic check`, fichiers, SQLite et Postgres avec colonne `vector` identiques) vert dans l'image de sauvegarde, avec et sans Postgres, ainsi que les étapes de `restauration.md` rejouées à la lettre. Tests : 15 tests de cohérence `backend/tests/test_infra_phase3.py` (14 réussis, 1 sauté sans restic sous Windows) ; suite backend `-m "not ollama"` : 76 réussis, 1 sauté (après fusion de main). Non vérifié : démarrage réel de Langfuse v3 (ClickHouse 26.3 avec Langfuse 3.227.1, chemin OTLP `/api/public/otel/v1/traces`), Uptime Kuma, frontend reconstruit avec une autre URL d'API. Commandes : `infra/README.md`. |
 | phase 3 : frontend (§ 13.5) | T3 Code | fait : page campagne (sorties baseline/candidate côte à côte, analyse des causes avec repli sur `GET /runs/{id}/analysis`, badge cache, scores Ragas), `/packs/[id]/proposals` en lecture seule (« revue humaine requise »), `/search`, liens Grafana et `/metrics` ; 70 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Essayé dans le navigateur contre l'API réelle avec des cibles stub et Ollama désactivé : verdict BLOCK, analyse déterministe, propositions, `GET /search` en 404 ; badge cache non nul et scores Ragas vérifiés avec des valeurs fictives injectées dans une base jetable. Reste : essai avec `/search` et les contrôles Ragas réels une fois leurs branches fusionnées (commandes : `frontend/README.md`) |
 | phase 4 : page K2 Horizon (§ 15.3) | T3 Code, branche `frontend-k2` | fait côté frontend : type `K2Status`, `api.k2()` avec contrôle de forme, page `/k2` et lien de navigation, mode démo ; 89 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Non vérifié : essai contre l'API réelle et dans un navigateur (backend écrit en parallèle ; revue de Claude Code). Commandes : `npm --prefix frontend ci`, puis `npm --prefix frontend test`, `run typecheck`, `run lint`, `run build`, `run dev` (http://localhost:3000/k2) |
@@ -420,7 +427,7 @@ La démo compare `targets/k2-v1-09b.yaml` à `targets/k2-v2-09b.yaml`. La candid
 
 ### 15.1 Profil unique et budget par rôle
 
-`backend/src/groundtruth/k2.py` possède le registre `K2_VARIANTS` et les budgets `K2_BUDGETS`. `resolve_profile(role, *, model=None, base_url=None, options=None, think=None) -> K2Profile` résout le modèle, le transport, l'URL et les réglages effectifs. `chat(profile, messages, *, json_format=False) -> str` sert les appels natifs. `prepare_openai_request(profile, body) -> dict` sert le transport SDK de Ragas et les cibles K2 du fournisseur compatible OpenAI. Ces chemins ne tracent chaque appel qu'une fois via `telemetry.py`. Chaque nouvelle tentative Ragas repasse par le profil et compte dans la latence. Les embeddings bge-m3 gardent leur chemin dédié.
+`backend/src/groundtruth/k2.py` possède le registre `K2_VARIANTS` et les budgets `K2_BUDGETS`. `resolve_profile(role, *, model=None, base_url=None, options=None, think=None) -> K2Profile` résout le modèle, le transport, l'URL et les réglages effectifs. `chat(profile, messages, *, json_format=False) -> str` sert les appels natifs. `prepare_openai_request(profile, body) -> dict` sert le transport SDK de Ragas et les cibles K2 du fournisseur compatible OpenAI. Ces chemins ne tracent chaque appel qu'une fois via `telemetry.py`. Chaque nouvelle tentative Ragas repasse par le profil et compte dans la latence. Les embeddings gardent leur chemin dédié, avec le modèle sélectionné par `GROUNDTRUTH_EMBED_MODEL`.
 
 | Identifiant | Tag Ollama | Écriture observée le 03/12 |
 |---|---|---:|
