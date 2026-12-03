@@ -13,6 +13,7 @@ it.each([failure, null, undefined])("affiche l'échec de la campagne avec la rai
   const run: RunDetail = {
     id: "campagne-fictive",
     status: "error",
+    trigger: "manuel",
     pack: "fictif",
     baseline: "baseline",
     candidate: "candidate",

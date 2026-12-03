@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/benchmark", label: "Banc du détecteur" },
   { href: "/search", label: "Recherche" },
   { href: "/k2", label: "K2 Horizon" },
+  { href: "/orchestration", label: "Orchestration" },
 ];
 
 export function Nav() {
