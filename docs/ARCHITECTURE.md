@@ -264,7 +264,73 @@ Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_fa
 - Code : `backend/src/groundtruth/telemetry.py`. `providers.py` enveloppe chaque appel de modèle (`telemetry.traced_call`, y compris embeddings bge-m3 et fournisseur `openai`) ; `api.py` enveloppe la campagne (`telemetry.observe_campaign` : durée, décision, `cache.hits`/`cache.misses` du verdict § 4.1) et sert `GET /metrics`. Les tokens/s sont `prompt_eval_count / prompt_eval_duration` (phase `lecture`) et `eval_count / eval_duration` (phase `ecriture`), non calculés quand une valeur est nulle. Un appel de modèle qui ne passe pas par `providers.py` doit appeler `telemetry.traced_call` (ou `telemetry.model_call`) pour être suivi.
 - `infra/` : profil compose `observability` (collecteur OTel, Prometheus, Grafana) et tableau Grafana « Groundtruth - K2 local » (débit du modèle par phase et par modèle, latence des appels, durée des campagnes, décisions, cache). Ports sur 127.0.0.1 : Grafana 3002, Prometheus 9090, collecteur OTLP HTTP 4328. Détails et commandes : `infra/observability/README.md`.
 
-## 13. État
+## 13. Phase 3 : fin de la pile cible
+
+Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et GitHub Actions, K2 en juge et en agents, bge-m3, Postgres/pgvector/Qdrant, BM25 et reranker, pytest et Ragas, Langfuse/OpenTelemetry/Prometheus/Grafana, cache Warmstart, Docker Compose, Restic, Uptime Kuma, Caddy. Règles communes :
+- tout reste optionnel et désactivé par défaut. Sans variable d'environnement, le comportement actuel (SQLite, index mémoire, aucun envoi réseau) ne change pas et les tests passent sans réseau ;
+- aucune API payante. Les modèles sont K2 Horizon via Ollama (juge, agents, reranker) et bge-m3 (embeddings) ;
+- données fictives uniquement, aucun secret dans le dépôt (`.env.example` seulement) ;
+- images Docker épinglées à une version précise.
+
+### 13.1 Stockage Postgres et pgvector (Codex, branche `donnees-recherche`)
+- `GROUNDTRUTH_DATABASE_URL=postgresql://...` place les campagnes (`runs`) et le cache (§ 10) dans Postgres (psycopg 3). Sans cette variable, SQLite reste utilisé comme aujourd'hui. Une seule interface `groundtruth.storage` sert aux deux, avec le même schéma.
+- `GROUNDTRUTH_VECTOR_BACKEND=memory|qdrant|pgvector`. Par défaut : `qdrant` si `GROUNDTRUTH_QDRANT_URL` est défini, sinon `pgvector` si `GROUNDTRUTH_DATABASE_URL` est défini, sinon `memory`. pgvector utilise la table `gt_vectors(collection, id, embedding vector(1024), payload jsonb)` avec un index HNSW cosinus.
+- Les tests Postgres portent la marque `postgres` et sont ignorés quand le service est absent.
+
+### 13.2 Recherche hybride et reranker (Codex, même branche)
+- Le module `groundtruth.retrieval` cherche `q` dans une collection en trois étapes :
+  - BM25 (implémentation locale, minuscules, accents retirés) ;
+  - recherche vectorielle bge-m3 ;
+  - fusion des deux par RRF (k = 60), puis reranking des 20 premiers.
+- `GROUNDTRUTH_RERANKER=k2|none` (défaut `k2` si Ollama répond, sinon `none`). Avec `k2`, le modèle note la pertinence de 0 à 10 et répond en JSON. La version déterministe sert en CI.
+- Utilisations :
+  - le concepteur de tests s'en sert pour le dédoublonnage et pour donner des exemples proches ;
+  - l'analyste s'en sert pour retrouver les échecs passés semblables (collection `gt_failures`, alimentée à chaque verdict WARN ou BLOCK) ;
+  - le pack RAG s'en sert (§ 13.3).
+- Accès : `GET /search?q=&collection=&k=` et `groundtruth search --collection --q --k`.
+
+### 13.3 Évaluation RAG avec Ragas (Codex, branche `evals-rag`)
+- Nouveaux contrôles `ragas_faithfulness`, `ragas_answer_relevancy` et `ragas_context_precision`, chacun avec un seuil `min` (0 à 1).
+  - Ils sont calculés avec la bibliothèque Ragas, en utilisant K2 via l'API compatible OpenAI d'Ollama (`/v1`) et bge-m3.
+  - Sans Ollama, ils se comportent comme les contrôles juge actuels.
+- Un cas peut porter `context: [passages]` et `reference`. Le gabarit de la cible accepte `{context}`.
+- 4e Domain Pack `support-rag` : support d'un éditeur de logiciel fictif.
+  - Corpus `packs/support-rag/corpus/*.md`, au moins 10 cas, dont des pièges : réponse absente du corpus, passages contradictoires, injection dans un passage.
+  - Mutations : contexte ignoré, `top_k` réduit, consigne « réponds même sans source ».
+  - `stub-v1` doit passer tous les cas, et chaque mutation de type `regression` doit être détectée par le banc (§ 4.2).
+
+### 13.4 Infra (Hermes, branche `pile-complete`)
+- Nouveaux profils compose :
+  - `postgres` : `pgvector/pgvector`, avec l'extension activée au démarrage ;
+  - `qdrant` ;
+  - `langfuse` : Langfuse v3 auto-hébergé, avec ses propres Postgres, ClickHouse, Redis et MinIO. L'export OTLP du § 12 vers `/api/public/otel` s'authentifie par clés publique et secrète lues dans l'environnement ;
+  - `ops` : Uptime Kuma, plus Caddy en proxy inverse devant le frontend, l'API, Grafana et Uptime Kuma (HTTPS local avec `tls internal`) ;
+  - `backup` : Restic.
+- Sauvegardes : script `infra/backup/sauvegarde.sh`.
+  - Il fait `pg_dump`, copie le volume `data/` et lance `restic backup`, puis `restic forget --keep-daily 7 --keep-weekly 4 --prune`.
+  - Le mot de passe et le dépôt sont lus dans l'environnement. `infra/backup/restauration.md` décrit la restauration, et un test de restauration tourne en CI sur un dépôt temporaire.
+- Une variable Terraform locale par profil, toutes à `false` par défaut.
+- La CI vérifie :
+  - `docker compose config` pour chaque profil ;
+  - `caddy validate` ;
+  - shellcheck sur les scripts.
+- Ne pas démarrer `langfuse` en local pendant une campagne K2 (RAM limitée) : vérifier la configuration, et démarrer au plus postgres et qdrant brièvement.
+
+### 13.5 Frontend (T3 Code, branche `frontend-phase3`)
+- Page d'une campagne :
+  - sorties baseline et candidate côte à côte, cas par cas ;
+  - analyse (groupes, lignes du diff, explication, correctif proposé) ;
+  - badge du cache (hits et misses) ;
+  - scores Ragas quand ils existent.
+- Page `/packs/[id]/proposals` en lecture seule, avec la mention « revue humaine requise ».
+- Recherche hybride : champ branché sur `GET /search`.
+- Lien vers Grafana.
+- Vitest, lint et build verts, puis un essai contre l'API réelle (`uvicorn`, cible stub).
+
+### 13.6 Orchestration (Claude Code)
+Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorties des agents sont vérifiées et recoupées, et les branches fusionnées.
+
+## 14. État
 
 | Module | Responsable | État |
 |---|---|---|
@@ -277,3 +343,7 @@ Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_fa
 | suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | fait : spans OTLP (seulement si `OTEL_EXPORTER_OTLP_ENDPOINT`), 6 métriques du § 12 et `GET /metrics`, profil compose `observability` et variable Terraform `observability_enabled`, images épinglées (collecteur 0.166.0, Prometheus v3.16.0, Grafana 13.2.7). Vérifié : pile compose démarrée avec K2 0.9b local (4 appels → 4 spans, cible Prometheus `up`, 18 requêtes du tableau valides), `promtool`, validation du collecteur, `terraform validate` et `plan`. Fusionné avec les agents et le cache : `observe_campaign` enveloppe la campagne et lit `cache.hits/misses` dans le verdict. |
 | workflow n8n d'alerte | Claude Code | fait : créé dans le n8n local, non publié (infra/n8n/) |
 | campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | interrompue : délai httpx de 300 s dépassé par K2 q8, puis arrêt pour manque de RAM. Délai rendu réglable (`GROUNDTRUTH_MODEL_TIMEOUT`). À relancer sur une machine moins chargée (voir `docs/BENCHMARKS.md`). |
+| phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | en cours |
+| phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | en cours |
+| phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | en cours |
+| phase 3 : frontend (§ 13.5) | T3 Code | en cours |
