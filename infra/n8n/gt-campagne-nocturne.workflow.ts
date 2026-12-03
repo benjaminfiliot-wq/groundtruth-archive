@@ -146,7 +146,7 @@ const launch = node({
     name: "Lancer la campagne",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_API" },
+      workflowId: { __rl: true, mode: "id", value: "jcazlNjH7CqS1Odq" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {
@@ -298,7 +298,7 @@ const read = node({
     name: "Relire la campagne",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_API" },
+      workflowId: { __rl: true, mode: "id", value: "jcazlNjH7CqS1Odq" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {
@@ -531,7 +531,7 @@ const route = node({
     name: "Router le résultat de la campagne",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_ROUTAGE" },
+      workflowId: { __rl: true, mode: "id", value: "scineBJQVLza7rwd" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {

@@ -39,7 +39,7 @@ const apiStatus = node({
     name: "Vérifier l’API",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_API" },
+      workflowId: { __rl: true, mode: "id", value: "jcazlNjH7CqS1Odq" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: { method: "GET", path: "/orchestration/status", body: expr("{{ ({}) }}") },
@@ -429,6 +429,7 @@ const failed = node({
     {
       id: 1,
       statut: "echec",
+      fin: "2026-12-03T02:05:00.000Z",
       trigger: "n8n-nuit",
       run_id: "run-fictif",
       pack: "artisans-btp",
@@ -475,7 +476,7 @@ const retry = node({
     name: "Relancer la campagne nocturne",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_CAMPAGNE_NOCTURNE" },
+      workflowId: { __rl: true, mode: "id", value: "KIv6bvD9j6uLJ54S" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {
@@ -552,6 +553,6 @@ export default workflow('gt-surveillance', 'GT — surveillance')
   .add(kuma)
   .to(apiStatus)
   .group('Sonder les services', [apiStatus, ollamaStatus, probe], { description: 'Vérifie Groundtruth et la version Ollama sans génération.' })
-  .group('Détecter les transitions', [previous, changes, report], { description: 'Compare les sondes au dernier état mémorisé par service.' })
+  .group('Détecter les transitions', [previous, changes, report, send, save, shouldRecover], { description: 'Compare les sondes au dernier état mémorisé par service.' })
   .group('Relancer après le retour', [failed, recent, retry], { description: 'Relance les échecs nocturnes récents via la campagne nocturne.' })
   .add(note);

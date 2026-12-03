@@ -1,6 +1,6 @@
 # Orchestration n8n de Groundtruth
 
-Les sept workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
+Les huit workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
 
 | Fichier | Rôle |
 |---|---|
@@ -11,6 +11,7 @@ Les sept workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. 
 | `gt-revue-humaine.workflow.ts` | Rappelle les revues en attente chaque heure, avec un comptage plafonné à 100. Le formulaire « Revue rapide » envoie la revue à l’API avant de confirmer l’enregistrement. |
 | `gt-campagne-nocturne.workflow.ts` | À 02 h ou sur déclenchement manuel, traite jusqu’à 50 lignes actives. La clé idempotente combine le jour et l’identifiant de la ligne. Le suivi relit l’API chaque minute pendant 24 h au plus et inscrit le résultat dans l’historique avant de le router. |
 | `gt-surveillance.workflow.ts` | Toutes les 5 minutes et à réception d’un signal Uptime Kuma, sonde l’API et la version d’Ollama. Compare aux états mémorisés et journalise les transitions. Lorsque les deux services sont à nouveau disponibles, demande la relance d’au plus 50 échecs nocturnes enregistrés dans les sept derniers jours. |
+| `gt-assistant.workflow.ts` | Répond dans le chat local avec K2 Horizon 0.9B et sept outils HTTP GET. |
 
 ### Déploiement
 
@@ -25,8 +26,19 @@ Les sept workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. 
    | Groundtruth — état des services | `service, etat, depuis, detail` |
 
 3. Les trois nœuds HTTP de `GT — API` utilisent `authentication: "none"` tant que le jeton est vide. Pour activer `GROUNDTRUTH_API_TOKEN`, Benjamin crée l’identifiant Header Auth « Groundtruth API » dans n8n, avec l’en-tête `Authorization` et la valeur `Bearer <jeton>`. Sur les deux nœuds **POST**, choisir `genericCredentialType`, le type `httpHeaderAuth` et cet identifiant. Le nœud GET conserve `authentication: "none"`.
-4. Les workflows **GT — notifier** (`Qq604IiH5xhRuS2p`) et **GT — erreurs** (`9jjsuf7XqoDe4LWl`) sont déjà publiés dans le projet. Passer les autres fichiers dans `validate_workflow`, puis les importer avec `create_workflow_from_code`. Conserver `A_RENSEIGNER_GT_API` jusqu’à la publication de **GT — API**, puis remplacer les marqueurs d’identifiants à mesure que les sous-workflows sont publiés. Ordre restant : **API**, **routage des verdicts**, **revue humaine**, **campagne nocturne**, **surveillance**. Dans les réglages n8n des workflows opérationnels, sélectionner **GT — erreurs** (`9jjsuf7XqoDe4LWl`) comme workflow d’erreur. La référence SDK fournie ne documente pas le réglage `errorWorkflow`. Les erreurs du journal et du gestionnaire d’erreurs restent visibles dans les exécutions n8n pour éviter une boucle.
+4. Pour une nouvelle instance, valider chaque fichier avec `validate_workflow`, puis l’importer et publier les dépendances en premier. Suivre l’ordre du tableau et remplacer dans les fichiers les identifiants de sous-workflows par ceux de l’instance cible. Régler `errorWorkflow` sur l’identifiant de **GT — erreurs** via `update_workflow`, sauf pour ce workflow lui-même. Pour l’Assistant, le nœud Chat Ollama requiert un identifiant Ollama configuré avec `http://host.docker.internal:11434`.
 5. Au moment de publier le routage, désactiver l’ancien workflow d’alerte pour libérer le chemin `groundtruth-alerte`. Conserver l’URL du webhook dans `GROUNDTRUTH_WEBHOOKS`. Pour WARN et BLOCK, le webhook du moteur déclenche la notification. Le routeur reçoit également le verdict du suivi nocturne avec `livre_par_webhook: true`, ce qui supprime le deuxième envoi. Brancher, le cas échéant, la notification Uptime Kuma sur `POST /webhook/groundtruth-surveillance`.
+
+| Workflow | Identifiant | Nœuds | Publié | Essai sur l’instance |
+|---|---|---:|---|---|
+| GT — notifier | `Qq604IiH5xhRuS2p` | 6 | Oui | Ligne BLOCK nº 5 dans les alertes |
+| GT — erreurs | `9jjsuf7XqoDe4LWl` | 6 | Oui | Exécution nº 17 déclenchée par le formulaire invalide, succès |
+| GT — API | `jcazlNjH7CqS1Odq` | 9 | Oui | Exécution nº 21, `GET /orchestration/status` HTTP 200 |
+| GT — routage des verdicts | `scineBJQVLza7rwd` | 7 | Oui | Webhook BLOCK fictif, alerte haute nº 5 |
+| GT — revue humaine | `abhLtOQY3ZktVbVZ` | 10 | Oui | Exécution nº 19, revue `devis-robinet` visible dans `GET /reviews` |
+| GT — campagne nocturne | `KIv6bvD9j6uLJ54S` | 15 | Oui | Exécution nº 7, stub/stub PASS, historique nº 1 |
+| GT — surveillance | `YopGYZoesG0M321C` | 15 | Oui | Exécution nº 13, écrit les deux états disponibles. Deux sondes API simulées (nº 28 et 30) donnent une seule alerte de panne (nº 7). La sonde réelle nº 31 donne une seule alerte de retour (nº 8). Après une panne simulée distincte, l’exécution nº 40 a relayé un échec fictif à la campagne nocturne (nº 43). L’API confirme une relance stub PASS. |
+| GT — assistant | `aS9QuUvN91sN4Q5n` | 12 | Brouillon | Publication refusée et cinq essais arrêtés avant l’inférence, identifiant Ollama absent |
 
 La relance recherche une ligne de même pack et de mêmes cibles dans les 50 lignes actives lues. Garder une seule ligne active par combinaison pour que `repeats` soit déterministe. Une relance d’un run déjà créé utilise une clé dérivée de son identifiant. Si l’appel initial n’a rendu aucun identifiant, la relance réutilise la clé de soumission initiale. Un délai de suivi dépassé est inscrit comme `delai_depasse`. L’exécution côté API peut encore être active, donc la surveillance ne la relance pas.
 
@@ -59,7 +71,7 @@ git diff --check
 
 ### Ancien workflow d’alerte
 
-Publié (actif) dans le n8n local (projet personnel, id `zWivEJ3S8eKxN7bs`), testé de bout en bout le 03/12/2026 avec un verdict BLOCK et un verdict WARN fictifs.
+Dépublié lors de la reprise du webhook par **GT — routage des verdicts** (id historique `zWivEJ3S8eKxN7bs`). L’ancien workflow avait été testé avec des verdicts BLOCK et WARN fictifs.
 
 - Déclencheur : webhook `POST /webhook/groundtruth-alerte`. Le moteur y poste le verdict JSON quand la décision vaut WARN ou BLOCK.
 - Côté Groundtruth : `GROUNDTRUTH_WEBHOOKS=http://localhost:5678/webhook/groundtruth-alerte`. On peut mettre plusieurs URL, séparées par des virgules. `n8n.localhost` n'est résolu que par les navigateurs et curl, pas par Python ; en conteneur, utiliser `http://<hôte n8n>:5678/...`.

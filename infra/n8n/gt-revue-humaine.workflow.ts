@@ -63,7 +63,7 @@ const read = node({
     name: "Lire la file de revue",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_API" },
+      workflowId: { __rl: true, mode: "id", value: "jcazlNjH7CqS1Odq" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: { method: "GET", path: "/reviews/queue?limit=100", body: expr("{{ ({}) }}") },
@@ -226,7 +226,7 @@ const save = node({
     name: "Enregistrer la revue",
     parameters: {
       source: "database",
-      workflowId: { __rl: true, mode: "id", value: "A_RENSEIGNER_GT_API" },
+      workflowId: { __rl: true, mode: "id", value: "jcazlNjH7CqS1Odq" },
       workflowInputs: {
         mappingMode: "defineBelow",
         value: {
