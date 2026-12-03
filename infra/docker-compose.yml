@@ -14,6 +14,9 @@ services:
       GROUNDTRUTH_DB: ${GROUNDTRUTH_DB:-/data/groundtruth.db}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       GROUNDTRUTH_WEBHOOKS: ${GROUNDTRUTH_WEBHOOKS:-http://webhook:8910/webhook}
+      # Traces OTLP : vide = rien n'est envoyé. Avec le profil observability :
+      # OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
       - "127.0.0.1:8100:8000"
     volumes:
@@ -96,6 +99,51 @@ services:
       - webhook-data:/data
     networks: [groundtruth]
 
+  # Suivi (docs/ARCHITECTURE.md § 12) : profil `observability`, cumulable avec un profil Ollama
+  # (COMPOSE_PROFILES=rocm,observability). Les traces arrivent si l'API a
+  # OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 ; Prometheus collecte api:8000/metrics.
+  # Ports publiés sur 127.0.0.1 seulement, modifiables (OTEL_HTTP_PORT, PROMETHEUS_PORT, GRAFANA_PORT).
+  otel-collector:
+    image: otel/opentelemetry-collector:${OTEL_COLLECTOR_IMAGE_TAG:-0.166.0}
+    profiles: [observability]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:${OTEL_HTTP_PORT:-4328}:4318"
+    networks: [groundtruth]
+
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_IMAGE_TAG:-v3.16.0}
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    networks: [groundtruth]
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_IMAGE_TAG:-13.2.7}
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3002}:3000"
+    depends_on:
+      - prometheus
+    networks: [groundtruth]
+
 networks:
   groundtruth:
     name: groundtruth
@@ -104,3 +152,5 @@ volumes:
   api-data:
   ollama-data:
   webhook-data:
+  prometheus-data:
+  grafana-data:

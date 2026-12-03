@@ -9,3 +9,9 @@ ollama_gpu    = false
 
 groundtruth_db                = "/data/groundtruth.db"
 ollama_image_tag              = "0.40.19"
+
+# Suivi : collecteur OpenTelemetry, Prometheus, Grafana (tableau Groundtruth - K2 local).
+observability_enabled = false
+grafana_port          = 3002
+prometheus_port       = 9090
+otel_http_port        = 4328

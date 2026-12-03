@@ -1,0 +1,12 @@
+# Prometheus de Groundtruth : collecte GET /metrics de l'API (docs/ARCHITECTURE.md § 12).
+# `api:8000` est le nom DNS de l'API dans docker-compose (alias réseau identique avec Terraform).
+# API lancée sur la machine (hors Docker) : remplacer par host.docker.internal:8100.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: groundtruth-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]

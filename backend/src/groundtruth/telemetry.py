@@ -1,0 +1,191 @@
+"""Suivi des appels de modèle : traces OpenTelemetry et métriques Prometheus (docs/ARCHITECTURE.md § 12).
+
+- Chaque appel de modèle crée un span (`gen_ai.request.model`, tokens lus et écrits, durées Ollama,
+  tokens/s tirés de la réponse). Les spans ne sont exportés en OTLP que si
+  `OTEL_EXPORTER_OTLP_ENDPOINT` est défini ; sinon rien ne quitte le processus.
+- Les métriques sont servies par `GET /metrics`. Elles vivent dans un registre privé pour que la
+  sortie reste exactement celle du contrat.
+"""
+
+import os
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from time import perf_counter
+
+from fastapi import Response
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter
+from opentelemetry.trace import SpanKind, Tracer
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Histogram,
+    disable_created_metrics,
+    generate_latest,
+)
+
+PHASE_READ = "lecture"  # évaluation du prompt (prompt_eval_*)
+PHASE_WRITE = "ecriture"  # génération (eval_*)
+DECISIONS = ("PASS", "WARN", "BLOCK")
+
+disable_created_metrics()  # sinon chaque métrique ajoute une série *_created absente du contrat
+REGISTRY = CollectorRegistry()
+TOKENS_PER_SECOND = Histogram(
+    "groundtruth_model_tokens_per_second",
+    "Débit du modèle en tokens par seconde, par phase (lecture du prompt, écriture de la réponse).",
+    ["model", "phase"],
+    buckets=(1, 2, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000),
+    registry=REGISTRY,
+)
+MODEL_CALL_SECONDS = Histogram(
+    "groundtruth_model_call_seconds",
+    "Durée d'un appel de modèle, mesurée côté client.",
+    ["model"],
+    buckets=(0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600),
+    registry=REGISTRY,
+)
+CAMPAIGN_SECONDS = Histogram(
+    "groundtruth_campaign_seconds",
+    "Durée d'une campagne baseline + candidate.",
+    ["pack", "target"],
+    buckets=(1, 5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200),
+    registry=REGISTRY,
+)
+DECISIONS_TOTAL = Counter(
+    "groundtruth_decisions_total", "Verdicts rendus, par décision.", ["decision"], registry=REGISTRY,
+)
+CACHE_HITS = Counter(
+    "groundtruth_cache_hits_total", "Résultats réutilisés depuis le cache de campagne.", registry=REGISTRY,
+)
+CACHE_MISSES = Counter(
+    "groundtruth_cache_misses_total", "Appels de modèle non trouvés dans le cache.", registry=REGISTRY,
+)
+for _decision in DECISIONS:
+    DECISIONS_TOTAL.labels(_decision)
+
+_lock = threading.Lock()
+_provider: TracerProvider | None = None
+
+
+def _otlp_exporter() -> SpanExporter:
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+
+    return OTLPSpanExporter()  # lit OTEL_EXPORTER_OTLP_ENDPOINT, _HEADERS, _PROTOCOL
+
+
+def configure(exporter: SpanExporter | None = None, *, force: bool = False) -> TracerProvider:
+    """Crée le fournisseur de traces (une seule fois, sauf `force`).
+
+    Sans `exporter`, un export OTLP est ajouté uniquement si OTEL_EXPORTER_OTLP_ENDPOINT est défini.
+    Un `exporter` explicite (tests) est branché de façon synchrone.
+    """
+    global _provider
+    with _lock:
+        if _provider is not None and not force:
+            return _provider
+        attributes = {} if os.getenv("OTEL_SERVICE_NAME") else {"service.name": "groundtruth-api"}
+        provider = TracerProvider(resource=Resource.create(attributes))
+        if exporter is not None:
+            provider.add_span_processor(SimpleSpanProcessor(exporter))
+        elif os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT"):
+            provider.add_span_processor(BatchSpanProcessor(_otlp_exporter()))
+        _provider = provider
+        return provider
+
+
+def tracer() -> Tracer:
+    return (_provider or configure()).get_tracer("groundtruth")
+
+
+def tokens_per_second(tokens, duration_ns) -> float | None:
+    """Débit tiré des champs Ollama (`*_count` et `*_duration` en nanosecondes) ; None si inexploitable."""
+    if not tokens or not duration_ns or tokens < 0 or duration_ns <= 0:
+        return None
+    return tokens / (duration_ns / 1e9)
+
+
+class ModelCall:
+    def __init__(self, span, model: str):
+        self.span = span
+        self.model = model
+
+    def record(self, data: dict) -> None:
+        """Lit la réponse d'un modèle (format Ollama, ou `usage` au format OpenAI) dans le span et les métriques."""
+        usage = data.get("usage") or {}
+        prompt_tokens = data.get("prompt_eval_count", usage.get("prompt_tokens"))
+        completion_tokens = data.get("eval_count", usage.get("completion_tokens"))
+        prompt_ns = data.get("prompt_eval_duration")
+        eval_ns = data.get("eval_duration")
+        attributes = {
+            "gen_ai.response.model": data.get("model"),
+            "gen_ai.usage.input_tokens": prompt_tokens,
+            "gen_ai.usage.output_tokens": completion_tokens,
+            "gen_ai.usage.prompt_tokens": prompt_tokens,
+            "gen_ai.usage.completion_tokens": completion_tokens,
+            "groundtruth.prompt_eval_seconds": prompt_ns / 1e9 if prompt_ns is not None else None,
+            "groundtruth.eval_seconds": eval_ns / 1e9 if eval_ns is not None else None,
+            "groundtruth.load_seconds": (
+                data["load_duration"] / 1e9 if data.get("load_duration") is not None else None
+            ),
+        }
+        for phase, tokens, duration_ns, attribute in (
+            (PHASE_READ, prompt_tokens, prompt_ns, "groundtruth.prompt_tokens_per_second"),
+            (PHASE_WRITE, completion_tokens, eval_ns, "groundtruth.tokens_per_second"),
+        ):
+            rate = tokens_per_second(tokens, duration_ns)
+            if rate is not None:
+                attributes[attribute] = rate
+                TOKENS_PER_SECOND.labels(self.model, phase).observe(rate)
+        self.span.set_attributes({key: value for key, value in attributes.items() if value is not None})
+
+
+@contextmanager
+def model_call(model: str, operation: str = "chat", system: str = "ollama") -> Iterator[ModelCall]:
+    """Span + durée d'un appel de modèle ; une exception est enregistrée dans le span puis relancée."""
+    attributes = {
+        "gen_ai.system": system,
+        "gen_ai.operation.name": operation,
+        "gen_ai.request.model": model,
+    }
+    start = perf_counter()
+    try:
+        with tracer().start_as_current_span(
+            f"{operation} {model}", kind=SpanKind.CLIENT, attributes=attributes,
+        ) as span:
+            yield ModelCall(span, model)
+    finally:
+        MODEL_CALL_SECONDS.labels(model).observe(perf_counter() - start)
+
+
+def traced_call(model: str, send: Callable, *, operation: str = "chat", system: str = "ollama") -> dict:
+    """Exécute `send()` (renvoie une `httpx.Response`), lit le JSON de la réponse et le trace."""
+    with model_call(model, operation, system) as call:
+        response = send()
+        response.raise_for_status()
+        data = response.json()
+        call.record(data)
+    return data
+
+
+def observe_campaign(pack: str, target: str, run: Callable[..., dict], *args, **kwargs) -> dict:
+    """Exécute une campagne `run(*args, **kwargs)` et enregistre sa durée, sa décision et le cache."""
+    start = perf_counter()
+    verdict = run(*args, **kwargs)
+    CAMPAIGN_SECONDS.labels(pack, target).observe(perf_counter() - start)
+    record_verdict(verdict)
+    return verdict
+
+
+def record_verdict(verdict: dict) -> None:
+    if verdict.get("decision") in DECISIONS:
+        DECISIONS_TOTAL.labels(verdict["decision"]).inc()
+    cache = verdict.get("cache") or {}
+    CACHE_HITS.inc(cache.get("hits", 0))
+    CACHE_MISSES.inc(cache.get("misses", 0))
+
+
+def metrics_response() -> Response:
+    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
