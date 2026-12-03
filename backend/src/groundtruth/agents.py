@@ -29,8 +29,15 @@ DESTRUCTIVE = re.compile(
 
 
 class Reasoner:
-    def __init__(self):
-        self.enabled = True
+    """Appelle K2 via Ollama pour les nœuds qui raisonnent.
+
+    GROUNDTRUTH_AGENTS=off coupe K2 (versions déterministes seulement), =on le force.
+    Par défaut (auto), K2 est utilisé sauf si l'appelant demande le mode déterministe,
+    par exemple pour une campagne entre cibles stub (CI, démo, porte de régression)."""
+
+    def __init__(self, enabled: bool = True):
+        mode = os.getenv("GROUNDTRUTH_AGENTS", "auto").lower()
+        self.enabled = mode == "on" or (mode != "off" and enabled)
 
     def ask(self, instructions, data):
         if not self.enabled:
@@ -225,7 +232,7 @@ def attach_analysis(verdict, diff, pack=None, *, reasoner=None):
 
 
 def compare_with_agents(pack, baseline, candidate, campaign, compare, *, analyze):
-    reasoner = Reasoner()
+    reasoner = Reasoner(enabled=not (baseline.provider == candidate.provider == "stub"))
     graph = StateGraph(AgentState)
 
     def before(_state):

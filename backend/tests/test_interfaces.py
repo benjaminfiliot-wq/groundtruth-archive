@@ -80,6 +80,7 @@ def test_api(tmp_path, monkeypatch):
         }
         assert client.post("/runs", json={**request, "candidate": "../database.sqlite"}).status_code == 404
         assert client.post("/runs", json={**request, "repeats": 0}).status_code == 422
+        assert client.post("/runs", json={**request, "candidate": "../database"}).status_code == 404
         response = client.post("/runs", json=request)
         assert response.status_code == 200
         assert response.json()["status"] == "queued"
@@ -148,6 +149,9 @@ def test_api(tmp_path, monkeypatch):
         assert connection.execute("SELECT case_id, label, note FROM reviews").fetchall() == [
             ("voyant", "ko", "Voyant absent"),
         ]
+        # une cible peut aussi être désignée par son nom, sans extension
+        assert client.post("/runs", json={**request, "baseline": "baseline"}).status_code == 200
+
 
 
 def test_review_schema_migration(tmp_path):

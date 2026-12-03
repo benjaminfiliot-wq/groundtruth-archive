@@ -116,3 +116,21 @@ def test_real_ollama_agent_and_embeddings():
     assert Reasoner().ask('Réponds avec le JSON {"ok":true}.', {}) == {"ok": True}
     vector, = providers.embed(["Scénario fictif"])
     assert len(vector) == DIMENSIONS
+
+
+
+def test_cibles_stub_sans_k2(monkeypatch, pack, baseline, candidate):
+    """Une campagne entre cibles stub n'appelle jamais K2, même si Ollama répond."""
+    from groundtruth import agents
+    from groundtruth.engine import compare_targets
+
+    appels = []
+    monkeypatch.setattr(agents.providers, "ollama_chat", lambda *a, **k: appels.append(a) or "{}")
+    monkeypatch.setattr(agents.providers, "ollama_available", lambda: True)
+    verdict = compare_targets(pack, baseline, candidate, repeats=1, no_cache=True, analyze=True)
+    assert verdict["decision"] in {"PASS", "WARN", "BLOCK"}
+    assert appels == []
+    monkeypatch.setenv("GROUNDTRUTH_AGENTS", "on")
+    assert agents.Reasoner(enabled=False).enabled
+    monkeypatch.setenv("GROUNDTRUTH_AGENTS", "off")
+    assert not agents.Reasoner().enabled

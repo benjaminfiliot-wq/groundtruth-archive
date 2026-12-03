@@ -113,7 +113,8 @@ def create_app(root: Path | None = None, db: Path | None = None) -> FastAPI:
                 return load_target(source, cwd=root)
             except (ValueError, yaml.YAMLError, subprocess.SubprocessError) as exc:
                 raise HTTPException(422, "Cible Git illisible ou invalide") from exc
-        path = catalog_path(targets, source.removeprefix("targets/"))
+        name = source.removeprefix("targets/")
+        path = catalog_path(targets, name if name.endswith(".yaml") else f"{name}.yaml")
         if path.suffix != ".yaml" or not path.is_file():
             raise HTTPException(404, "Cible introuvable")
         return load_target(str(path))
