@@ -148,3 +148,36 @@ def test_ragas_skips_unavailable_judge(monkeypatch, pack, status):
     case = pack.cases[0].model_copy(update={"context": ["Cobalt."]})
     check = Check(type="ragas_faithfulness", min=0.5)
     assert evaluate(check, "Cobalt.", case, pack, ollama=True, judge="juge-fictif").passed is None
+
+
+def test_juge_ragas_sans_reflexion(monkeypatch):
+    from groundtruth.ragas_metrics import with_reasoning
+
+    monkeypatch.delenv("GROUNDTRUTH_AGENT_THINK", raising=False)
+    assert with_reasoning({"model": "k2"}) == {"model": "k2", "reasoning_effort": "none"}
+    assert with_reasoning({"model": "k2", "reasoning_effort": "high"})["reasoning_effort"] == "high"
+    monkeypatch.setenv("GROUNDTRUTH_AGENT_THINK", "true")
+    assert "reasoning_effort" not in with_reasoning({"model": "k2"})
+
+
+def test_transport_ollama_ajoute_reasoning_effort(monkeypatch):
+    import asyncio
+
+    from groundtruth import ragas_metrics
+
+    monkeypatch.delenv("GROUNDTRUTH_AGENT_THINK", raising=False)
+    sent = []
+
+    async def fake_send(self, request):
+        assert int(request.headers["content-length"]) == len(request.content)
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"choices": [], "usage": {}})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", fake_send)
+    transport = ragas_metrics.OllamaTransport()
+    for path in ("/v1/chat/completions", "/v1/embeddings"):
+        request = httpx.Request("POST", f"http://ollama:11434{path}", json={"model": "k2", "input": "x"})
+        asyncio.run(transport.handle_async_request(request))
+    (_, chat), (_, embed) = sent
+    assert chat == {"model": "k2", "input": "x", "reasoning_effort": "none"}
+    assert "reasoning_effort" not in embed

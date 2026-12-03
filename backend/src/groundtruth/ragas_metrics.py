@@ -9,10 +9,24 @@ from . import providers, telemetry
 from .models import Case
 
 
+def with_reasoning(body: dict) -> dict:
+    """Applique GROUNDTRUTH_AGENT_THINK au juge Ragas via /v1 : `reasoning_effort` (« none »
+    coupe la réflexion de K2 ; sans lui, K2 peut épuiser ses tokens avant de répondre)."""
+    think = providers.helper_think()
+    if "reasoning_effort" in body or think is True:
+        return body
+    return {**body, "reasoning_effort": "none" if think is False else think}
+
+
 class OllamaTransport(httpx.AsyncHTTPTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        model = json.loads(request.content)["model"]
+        body = json.loads(request.content)
+        model = body["model"]
         operation = "embeddings" if request.url.path.endswith("/embeddings") else "chat"
+        if operation == "chat":
+            headers = {k: v for k, v in request.headers.items() if k.lower() != "content-length"}
+            request = httpx.Request(request.method, request.url, headers=headers,
+                                    json=with_reasoning(body), extensions=request.extensions)
         with telemetry.model_call(model, operation=operation) as call:
             response = await super().handle_async_request(request)
             await response.aread()
