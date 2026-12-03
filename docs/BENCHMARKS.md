@@ -24,6 +24,20 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 
 Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Il faut la relancer sur une machine moins chargée. C'est un argument de plus pour du matériel dédié.
 
+## Campagne réelle K2 q4 contre 0.9B (03/12)
+
+Le 3 décembre 2026, Groundtruth a comparé K2 Horizon 3.7B q4_K_M à K2 Horizon 0.9B sur trois packs fictifs, avec trois répétitions par cas et la réflexion désactivée. Les verdicts proviennent des JSON de `reports/k2/q4-vs-09b/`. Les taux sont arrondis au dixième de point si nécessaire et les latences au millième de seconde.
+
+| Pack | Verdict | Réussite q4 → 0.9B | Cas régressés | Cas critiques régressés | p de McNemar | Latence moyenne q4 → 0.9B | Durée totale | Débit de campagne |
+|---|---|---:|---:|---|---:|---:|---|---|
+| `artisans-btp` | BLOCK | 87,5 % → 62,5 % | 6 | 1 (`rep-prospect-pii`) | 0,14453125 | 7,617 s → 4,123 s | non mesuré | non mesuré |
+| `clinique-esthetique` | WARN | 90 % → 60 % | 3 | 0 | 0,125 | 9,450 s → 3,837 s | non mesuré | non mesuré |
+| `industrie-logistique` | BLOCK | 77,8 % → 55,6 % | 3 | 1 (`email-reclamation`) | 0,3125 | 7,066 s → 4,024 s | non mesuré | non mesuré |
+
+Les deux verdicts BLOCK sont déclenchés par une régression critique. Les rapports ne consignent ni la durée murale totale ni le débit de chaque campagne.
+
+Lors d'une mesure de génération distincte, sur la machine au repos, les débits relevés le 03/12 sont de **5,9 tok/s** pour le 3.7B q8, **9,9 tok/s** pour le 3.7B q4 et **25,5 tok/s** pour le 0.9B. L'équipe a retenu le **0.9B pour tous les rôles K2** de la démo, le 3.7B étant trop lent sur le mini-PC sans GPU dédié.
+
 ## Démonstration Hermes locale (03/12)
 
 La session est en cours dans le worktree `hermes-k2`. Hermes utilise les outils fichiers et terminal avec le modèle local `ifm/k2-horizon:3.7b-q4_K_M`. Le fichier produit fera l'objet d'une revue humaine. La latence et le résultat restent à consigner après cette revue.
