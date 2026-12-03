@@ -10,7 +10,8 @@ from time import perf_counter
 import httpx
 
 from . import providers
-from .cache import CampaignCache, cache_key, database_path
+from .cache import CampaignCache, cache_key
+from .storage import database_path
 from .checks import CheckResult, evaluate
 from .models import DomainPack, Target
 
@@ -182,7 +183,7 @@ def compare_targets(pack, baseline, candidate, *, repeats=3, workers=2, judge=No
     settings = dict(repeats=repeats, workers=workers, judge=judge, no_cache=no_cache, db=db)
     return compare_with_agents(
         pack, baseline, candidate, lambda target: run_campaign(pack, target, **settings),
-        compare, analyze=analyze,
+        compare, analyze=analyze, db=db,
     )
 
 

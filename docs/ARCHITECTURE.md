@@ -200,6 +200,7 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | POST | `/packs/{id}/proposals` | lance le concepteur de tests → `{id, status}` |
 | GET | `/packs/{id}/proposals` | cas proposés en attente de revue humaine |
 | GET | `/metrics` | métriques Prometheus (§ 12) |
+| GET | `/search?q=&collection=&k=` | `[{id, text, payload, rrf_score, rerank_score}]` (§ 13.2), `collection` vaut `gt_failures` (défaut) ou `gt_cases`, `k` vaut 10 par défaut |
 | POST | `/reviews` | `{run_id, case_id, label: ok|ko, note}` (notes humaines, calibrage du juge) |
 | GET | `/reviews/queue` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
 | GET | `/reviews` | `[{run_id, case_id, label, note, created_at}]` |
@@ -255,7 +256,7 @@ cache (mode forcé ou fournisseur stub), les deux compteurs valent zéro.
 
 ## 11. Base vectorielle
 
-Qdrant si `GROUNDTRUTH_QDRANT_URL` est défini (collections `gt_cases` et `gt_failures`, vecteurs bge-m3 de 1 024 dimensions), sinon index en mémoire : même interface, utilisée par le concepteur de tests (dédoublonnage) et par l'analyste (regroupement).
+Les collections `gt_cases` et `gt_failures` utilisent des vecteurs bge-m3 de 1 024 dimensions. La sélection du moteur vectoriel est décrite au § 13.1. L'analyste regroupe les cas courants dans un index temporaire en mémoire et recherche les échecs passés via le moteur configuré.
 
 ## 12. Suivi (observabilité)
 
@@ -288,6 +289,8 @@ Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et Gi
   - l'analyste s'en sert pour retrouver les échecs passés semblables (collection `gt_failures`, alimentée à chaque verdict WARN ou BLOCK) ;
   - le pack RAG s'en sert (§ 13.3).
 - Accès : `GET /search?q=&collection=&k=` et `groundtruth search --collection --q --k`.
+- `gt_cases` expose les entrées des packs et `gt_failures` les cas régressés des verdicts WARN/BLOCK sauvegardés. La liste des résultats expose la note RRF et la note du reranker, qui vaut `null` lorsqu'aucun reclassement n'a été appliqué au résultat. Le mode `none` conserve l'ordre fusionné. Une réponse K2 inutilisable est remplacée par une note déterministe de recouvrement lexical. En l'absence de bge-m3, le classement repose sur BM25.
+- Les verdicts persistés font foi pour `gt_failures`. Les vecteurs sont ajoutés lors de la publication si le moteur persistant et bge-m3 sont disponibles. La recherche complète les vecteurs manquants à la demande, y compris pour les campagnes antérieures.
 
 ### 13.3 Évaluation RAG avec Ragas (Codex, branche `evals-rag`)
 - Nouveaux contrôles `ragas_faithfulness`, `ragas_answer_relevancy` et `ragas_context_precision`, chacun avec un seuil `min` (0 à 1).
@@ -343,7 +346,7 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 | suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | fait : spans OTLP (seulement si `OTEL_EXPORTER_OTLP_ENDPOINT`), 6 métriques du § 12 et `GET /metrics`, profil compose `observability` et variable Terraform `observability_enabled`, images épinglées (collecteur 0.166.0, Prometheus v3.16.0, Grafana 13.2.7). Vérifié : pile compose démarrée avec K2 0.9b local (4 appels → 4 spans, cible Prometheus `up`, 18 requêtes du tableau valides), `promtool`, validation du collecteur, `terraform validate` et `plan`. Fusionné avec les agents et le cache : `observe_campaign` enveloppe la campagne et lit `cache.hits/misses` dans le verdict. |
 | workflow n8n d'alerte | Claude Code | fait : créé dans le n8n local, non publié (infra/n8n/) |
 | campagne K2 réelle (k2-v1 contre k2-v1-q4) | Claude Code + K2 | interrompue : délai httpx de 300 s dépassé par K2 q8, puis arrêt pour manque de RAM. Délai rendu réglable (`GROUNDTRUTH_MODEL_TIMEOUT`). À relancer sur une machine moins chargée (voir `docs/BENCHMARKS.md`). |
-| phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | en cours |
+| phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | fait : stockage SQLite/Postgres, recherche BM25 + bge-m3 + RRF, reranker K2 et repli déterministe, historique des régressions dans les agents, API et CLI. 66 tests réussis hors ligne, 3 ignorés (Ollama et Postgres). 2 tests Postgres/pgvector réussis dans un conteneur temporaire. |
 | phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | en cours |
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | en cours |
 | phase 3 : frontend (§ 13.5) | T3 Code | en cours |

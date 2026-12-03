@@ -15,7 +15,9 @@ from pydantic import BaseModel, ValidationError
 
 from . import providers
 from .models import Case, DomainPack, Target, read_yaml
-from .vectors import CASES, FAILURES, embeddings, vector_store
+from .retrieval import Document, failure_documents, failure_text, search_documents, vector_matches
+from .storage import database_path
+from .vectors import CASES, FAILURES, MemoryStore, embeddings, vector_store
 
 DEFAULT_MODEL = "ifm/k2-horizon:3.7b-q4_K_M"
 INJECTION = re.compile(
@@ -131,8 +133,8 @@ def cluster_cases(pack, regressed):
             groups.setdefault((case["task"], tuple(case["failed_checks"])), []).append(case["case_id"])
         return list(groups.values())
 
-    index = vector_store()
-    scope = uuid4().hex
+    index = MemoryStore()
+    scope = "cluster"
     for key, vector in zip(ids, vectors, strict=True):
         index.upsert(FAILURES, scope, key, vector)
     neighbors = {
@@ -160,10 +162,15 @@ class Explanation(BaseModel):
     suggested_fix: str
 
 
-def analyze_clusters(verdict, diff, reasoner, pack=None):
+def analyze_clusters(verdict, diff, reasoner, pack=None, *, history=()):
     regressed = {case["case_id"]: case for case in verdict["cases"] if case["status"] == "regressed"}
     clusters = []
     for group in cluster_cases(pack, list(regressed.values())) if regressed else []:
+        cases = [regressed[key] for key in group]
+        examples = search_documents(
+            " ".join(failure_text(case) for case in cases), FAILURES, history,
+            k=3, use_reranker=False,
+        )
         changes = [line for line in diff if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
         fallback = Explanation(
             explanation="Ces cas échouent avec la candidate. Vérifier les changements de configuration et les contrôles en échec.",
@@ -172,7 +179,7 @@ def analyze_clusters(verdict, diff, reasoner, pack=None):
         answer = reasoner.ask(
             'Analyse les régressions à partir du diff. Retourne {"explanation":"...", '
             '"suggested_fix":"...", "line_numbers":[1]} avec les numéros des lignes pertinentes.',
-            {"diff": list(enumerate(changes, 1)), "cases": [regressed[key] for key in group]},
+            {"diff": list(enumerate(changes, 1)), "cases": cases, "echecs_anterieurs": examples},
         ) or {}
         try:
             explanation = Explanation.model_validate(answer)
@@ -203,12 +210,12 @@ def report_analysis(analysis, reasoner):
     )
 
 
-def attach_analysis(verdict, diff, pack=None, *, reasoner=None):
+def attach_analysis(verdict, diff, pack=None, *, reasoner=None, history=()):
     reasoner = reasoner or Reasoner()
     graph = StateGraph(AgentState)
 
     def analyst(state):
-        return {"analysis": analyze_clusters(state["verdict"], diff, reasoner, pack)}
+        return {"analysis": analyze_clusters(state["verdict"], diff, reasoner, pack, history=history)}
 
     def reporter(state):
         return {"verdict": {
@@ -224,7 +231,7 @@ def attach_analysis(verdict, diff, pack=None, *, reasoner=None):
     return graph.compile().invoke({"verdict": verdict})["verdict"]
 
 
-def compare_with_agents(pack, baseline, candidate, campaign, compare, *, analyze):
+def compare_with_agents(pack, baseline, candidate, campaign, compare, *, analyze, db=None):
     reasoner = Reasoner()
     graph = StateGraph(AgentState)
 
@@ -251,6 +258,7 @@ def compare_with_agents(pack, baseline, candidate, campaign, compare, *, analyze
         if analyze and verdict["decision"] != "PASS":
             verdict = attach_analysis(
                 verdict, configuration_diff(baseline, candidate), pack, reasoner=reasoner,
+                history=failure_documents(db or database_path(), pack_id=pack.id),
             )
         return {"verdict": verdict}
 
@@ -282,28 +290,33 @@ def select_proposals(pack, candidates, previous, count):
     seen = {" ".join(case.input.casefold().split()) for case in existing}
     vectors = embeddings([case.input for case in existing + candidates])
     index = vector_store() if vectors is not None else None
-    scope = uuid4().hex
+    scope = f"proposals:{pack.id}"
+    keys = set()
     if index:
-        for offset, vector in enumerate(vectors[:len(existing)]):
-            index.upsert(CASES, scope, str(offset), vector)
+        for case, vector in zip(existing, vectors[:len(existing)], strict=True):
+            key = Document(case.id, case.input, {}).vector_key
+            index.upsert(CASES, scope, key, vector)
+            keys.add(key)
     selected = []
     for offset, case in enumerate(candidates, len(existing)):
         text = " ".join(case.input.casefold().split())
         if case.id in ids or not text or text in seen:
             continue
-        if index and index.search(CASES, scope, vectors[offset], threshold=0.90, limit=1):
+        if index and vector_matches(index, CASES, scope, vectors[offset], keys, threshold=0.90, limit=1):
             continue
         selected.append(case.model_dump(mode="json", exclude_unset=True))
         ids.add(case.id)
         seen.add(text)
         if index:
-            index.upsert(CASES, scope, str(offset), vectors[offset])
+            key = Document(case.id, case.input, {}).vector_key
+            index.upsert(CASES, scope, key, vectors[offset])
+            keys.add(key)
         if len(selected) == count:
             break
     return selected
 
 
-def design_proposals(directory: Path, pack: DomainPack, count: int, *, logs=None):
+def design_proposals(directory: Path, pack: DomainPack, count: int, *, logs=None, db=None):
     reasoner = Reasoner()
     previous = [
         Case.model_validate(case) for batch in proposal_batches(directory) for case in batch["cases"]
@@ -311,9 +324,13 @@ def design_proposals(directory: Path, pack: DomainPack, count: int, *, logs=None
     graph = StateGraph(AgentState)
 
     def designer(_state):
+        query = " ".join(logs or [task.description or task.id for task in pack.tasks])
+        history = failure_documents(db or database_path(), pack_id=pack.id)
+        examples = search_documents(query, FAILURES, history, k=3, use_reranker=False)
         answer = reasoner.ask(
             f'Propose {count} cas pièges inédits au format du pack. Retourne {{"cases":[...]}}.',
-            {"pack": pack.model_dump(mode="json"), "journaux_anonymises": logs or []},
+            {"pack": pack.model_dump(mode="json"), "journaux_anonymises": logs or [],
+             "echecs_anterieurs": examples},
         ) or {}
         candidates = []
         proposed = answer.get("cases")

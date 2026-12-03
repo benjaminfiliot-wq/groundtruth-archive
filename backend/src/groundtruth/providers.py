@@ -57,11 +57,12 @@ def ollama_available() -> bool:
         return False
 
 
-def ollama_chat(model, messages, options=None, base_url=None) -> str:
+def ollama_chat(model, messages, options=None, base_url=None, *, json_format=False) -> str:
     data = telemetry.traced_call(model, lambda: httpx.post(
         f"{(base_url or ollama_url()).rstrip('/')}/api/chat",
         json={
             "model": model, "messages": messages, "stream": False, "options": options or {},
+            **({"format": "json"} if json_format else {}),
         },
         timeout=model_timeout(),
     ))

@@ -22,6 +22,9 @@ def offline(monkeypatch, request, tmp_path):
     monkeypatch.setenv("GROUNDTRUTH_DB", str(tmp_path / "groundtruth.db"))
     monkeypatch.delenv("GROUNDTRUTH_WEBHOOKS", raising=False)
     monkeypatch.delenv("GROUNDTRUTH_QDRANT_URL", raising=False)
+    monkeypatch.delenv("GROUNDTRUTH_DATABASE_URL", raising=False)
+    monkeypatch.delenv("GROUNDTRUTH_VECTOR_BACKEND", raising=False)
+    monkeypatch.delenv("GROUNDTRUTH_RERANKER", raising=False)
 
 
 @pytest.fixture
