@@ -9,6 +9,10 @@ FROM node:22-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY frontend/ .
+# Next.js intègre NEXT_PUBLIC_* au build : l'URL de l'API vue du navigateur se fixe ici
+# (docker-compose : build.args ; derrière Caddy : https://api.groundtruth.localhost:8443).
+ARG NEXT_PUBLIC_GROUNDTRUTH_API=http://127.0.0.1:8100
+ENV NEXT_PUBLIC_GROUNDTRUTH_API=$NEXT_PUBLIC_GROUNDTRUTH_API
 RUN npm run build
 
 FROM node:22-slim AS run
