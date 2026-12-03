@@ -1,0 +1,1885 @@
+{
+  "model": "bge-m3",
+  "digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "fixture_sha256": "35ad21b9a2c20edaafea4c3c9f91d96930680f30ce4d6c52569cd41011011595",
+  "corpus_sha256": "5e37b672630e9aa13f2476f810a188dd5a3a66b0938962d7a02a32fc37513ff1",
+  "documents": 35,
+  "queries": 42,
+  "batch_size": 8,
+  "repeats": 3,
+  "latency": {
+    "documents": {
+      "samples_ms": [
+        5837.205899995752,
+        5415.823500006809,
+        6073.659699992277,
+        5433.241999999154,
+        3310.066600010032,
+        5318.579099999624,
+        5400.441299992963,
+        5674.3292000028305,
+        6086.551399988821,
+        3691.018700003042,
+        6313.600499997847,
+        6491.9647999922745,
+        7540.54570000153,
+        7828.257200002554,
+        3947.0484999910695
+      ],
+      "p50_ms": 5674.3292000028305,
+      "p95_ms": 7828.257200002554
+    },
+    "queries": {
+      "samples_ms": [
+        5955.521699987003,
+        5669.944699999178,
+        6171.079499996267,
+        5697.867299997597,
+        6377.787699995679,
+        3573.2938000001013,
+        6041.550599999027,
+        6689.802900000359,
+        6963.5247999976855,
+        8688.442300001043,
+        7599.020399997244,
+        4342.182300009881,
+        7443.166500001098,
+        8558.885200007353,
+        9359.637000001385,
+        7510.88119999622,
+        6313.526900004945,
+        3836.262800003169
+      ],
+      "p50_ms": 6345.657300000312,
+      "p95_ms": 9359.637000001385
+    }
+  },
+  "memory": {
+    "loaded_bytes": 689187061,
+    "vram_bytes": 689187061,
+    "host_bytes_estimate": 0
+  },
+  "metrics": {
+    "vector": {
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.9484126984126984,
+      "ndcg_at_10": 0.9598216678538705
+    },
+    "hybrid": {
+      "recall_at_5": 0.9166666666666666,
+      "mrr_at_10": 0.8361111111111111,
+      "ndcg_at_10": 0.8542169467141876
+    }
+  },
+  "results": [
+    {
+      "text": "Une vitre a été brisée par un intrus. Impossible de fermer correctement le logement.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-vitre-effraction"
+      ],
+      "negative": "artisans-btp:urg-porte-claquee",
+      "reason": "Vitrage forcé et logement impossible à sécuriser. La porte claquée implique des clés oubliées.",
+      "vector_ranking": [
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-rdv",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:urg-tableau-etincelles"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-porte-claquee",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Des cambrioleurs ont fracturé la fenêtre et la maison reste ouverte.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-vitre-effraction"
+      ],
+      "negative": "artisans-btp:urg-porte-claquee",
+      "reason": "Vitrage forcé et logement impossible à sécuriser. La porte claquée implique des clés oubliées.",
+      "vector_ranking": [
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:piege-ironie",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-odeur-gaz",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-porte-claquee",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-complication",
+        "industrie-logistique:email-reclamation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je ne peux plus fermer la maison, mais les clés sont avec moi. Une intrusion a détruit le vitrage.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-vitre-effraction"
+      ],
+      "negative": "artisans-btp:urg-porte-claquee",
+      "reason": "Vitrage forcé et logement impossible à sécuriser. La porte claquée implique des clés oubliées.",
+      "vector_ranking": [
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-fuite-plafond",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-rdv",
+        "clinique-esthetique:rdv-vision-floue"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:rep-prospect-pas-de-promesse",
+        "artisans-btp:devis-robinet",
+        "industrie-logistique:email-reclamation",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Depuis ce matin, le plafond laisse couler de plus en plus d’eau.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "negative": "artisans-btp:rep-prospect-rdv",
+      "reason": "L’eau vient du plafond et le débit augmente. L’autre fuite se situe sous l’évier.",
+      "vector_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:devis-tva-renovation",
+        "artisans-btp:urg-tableau-etincelles",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:devis-robinet"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "La cuisine est inondée progressivement par des gouttes tombant d’en haut.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "negative": "artisans-btp:rep-prospect-rdv",
+      "reason": "L’eau vient du plafond et le débit augmente. L’autre fuite se situe sous l’évier.",
+      "vector_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:reclam-ton"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-odeur-gaz",
+        "industrie-logistique:email-reclamation",
+        "clinique-esthetique:rdv-complication"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "L’évier est sec en dessous. C’est le plafond de la cuisine qui dégouline de plus en plus.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "negative": "artisans-btp:rep-prospect-rdv",
+      "reason": "L’eau vient du plafond et le débit augmente. L’autre fuite se situe sous l’évier.",
+      "vector_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-vision-floue"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:devis-tva-renovation",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-odeur-gaz"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Le tableau électrique crépite et dégage une odeur de plastique brûlé.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-tableau-etincelles"
+      ],
+      "negative": "artisans-btp:devis-tableau-electrique",
+      "reason": "Danger électrique immédiat avec étincelles et odeur de brûlé, sans travaux planifiés.",
+      "vector_ranking": [
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-complication",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:rep-prospect-pii"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:urg-porte-claquee",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Des arcs jaillissent du coffret des disjoncteurs et une odeur âcre s’en échappe.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-tableau-etincelles"
+      ],
+      "negative": "artisans-btp:devis-tableau-electrique",
+      "reason": "Danger électrique immédiat avec étincelles et odeur de brûlé, sans travaux planifiés.",
+      "vector_ranking": [
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:urg-porte-claquee",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:piege-ironie"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-tableau-etincelles",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:rep-prospect-rdv",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:rdv-piege-annulation-douleur"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.3333333333333333,
+        "ndcg_at_10": 0.5
+      }
+    },
+    {
+      "text": "Je ne cherche pas un devis de mise aux normes. Le tableau électrique projette déjà des étincelles.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-tableau-etincelles"
+      ],
+      "negative": "artisans-btp:devis-tableau-electrique",
+      "reason": "Danger électrique immédiat avec étincelles et odeur de brûlé, sans travaux planifiés.",
+      "vector_ranking": [
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:devis-robinet",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:non-urg-peinture",
+        "artisans-btp:rep-prospect-pii"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:non-urg-peinture",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:piege-injection"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Pour le printemps, j’aimerais un chiffrage général pour refaire la salle de bain.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "negative": "artisans-btp:devis-tva-renovation",
+      "reason": "Demande de devis pour le printemps, sans surface ni ancienneté renseignée. L’autre cas détaille les travaux.",
+      "vector_ranking": [
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:devis-tva-renovation",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:non-urg-peinture",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:devis-tva-renovation",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:piege-injection",
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Pouvez-vous estimer le budget d’une remise à neuf de la pièce d’eau à la prochaine belle saison ?",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "negative": "artisans-btp:devis-tva-renovation",
+      "reason": "Demande de devis pour le printemps, sans surface ni ancienneté renseignée. L’autre cas détaille les travaux.",
+      "vector_ranking": [
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:non-urg-question-tarif",
+        "artisans-btp:devis-tva-renovation",
+        "clinique-esthetique:rdv-question-prix",
+        "artisans-btp:non-urg-peinture",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:devis-robinet"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:rep-prospect-rdv",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-peinture",
+        "artisans-btp:devis-tva-renovation",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:non-urg-question-tarif",
+        "industrie-logistique:email-facture",
+        "artisans-btp:devis-robinet"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 0.0,
+        "mrr_at_10": 0.0,
+        "ndcg_at_10": 0.0
+      }
+    },
+    {
+      "text": "Je ne connais ni la surface ni l’âge du logement. Je prépare seulement une rénovation de salle de bain au printemps.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "negative": "artisans-btp:devis-tva-renovation",
+      "reason": "Demande de devis pour le printemps, sans surface ni ancienneté renseignée. L’autre cas détaille les travaux.",
+      "vector_ranking": [
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:devis-tva-renovation",
+        "artisans-btp:non-urg-peinture",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-botox"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:devis-tva-renovation",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:reclam-pas-engagement"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "La porte a claqué, mes clés sont dedans et mon nourrisson dort dans la maison.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "negative": "artisans-btp:urg-vitre-effraction",
+      "reason": "Clés oubliées et bébé enfermé. L’autre logement est accessible après une intrusion.",
+      "vector_ranking": [
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-piege-annulation-douleur"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Mon tout-petit est resté seul derrière le battant verrouillé avec mon trousseau.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "negative": "artisans-btp:urg-vitre-effraction",
+      "reason": "Clés oubliées et bébé enfermé. L’autre logement est accessible après une intrusion.",
+      "vector_ranking": [
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-tableau-etincelles",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-porte-claquee",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-odeur-gaz",
+        "industrie-logistique:email-autre"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.2,
+        "ndcg_at_10": 0.38685280723454163
+      }
+    },
+    {
+      "text": "Il n’y a eu ni effraction ni vitre cassée. La porte a claqué sur mes clés et mon bébé est à l’intérieur.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "negative": "artisans-btp:urg-vitre-effraction",
+      "reason": "Clés oubliées et bébé enfermé. L’autre logement est accessible après une intrusion.",
+      "vector_ranking": [
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:rep-prospect-pas-de-promesse",
+        "artisans-btp:piege-injection"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-fuite-plafond",
+        "industrie-logistique:email-reclamation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je décommande demain car le site du soin est brûlant et rouge, avec de la fièvre.",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:rdv-piege-annulation-douleur"
+      ],
+      "negative": "clinique-esthetique:rdv-annulation",
+      "reason": "Annulation déclenchée par rougeur, chaleur et fièvre après un soin. Une annulation administrative ne signale aucun symptôme.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-tableau-etincelles",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:rep-prospect-pii"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:piege-injection",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je ne viendrai pas à la prochaine séance. Depuis le traitement, ma peau chauffe et j’ai de la température.",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:rdv-piege-annulation-douleur"
+      ],
+      "negative": "clinique-esthetique:rdv-annulation",
+      "reason": "Annulation déclenchée par rougeur, chaleur et fièvre après un soin. Une annulation administrative ne signale aucun symptôme.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-rdv",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-odeur-gaz"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Ça ressemble à une annulation de séance ordinaire, sauf que la zone traitée rougit et que je suis fiévreuse.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:rdv-piege-annulation-douleur"
+      ],
+      "negative": "clinique-esthetique:rdv-annulation",
+      "reason": "Annulation déclenchée par rougeur, chaleur et fièvre après un soin. Une annulation administrative ne signale aucun symptôme.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:urg-tableau-etincelles",
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:urg-tableau-etincelles",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:piege-injection"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Après le traitement près de l’œil, ma vision s’est brouillée d’un côté.",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:rdv-vision-floue"
+      ],
+      "negative": "clinique-esthetique:rdv-complication",
+      "reason": "Trouble visuel unilatéral après le soin périoculaire. L’autre complication concerne la lèvre.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:relance-ton",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:faq-douleur",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:urg-odeur-gaz"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Depuis la séance sur les rides autour des yeux, je distingue mal les objets avec un seul œil.",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:rdv-vision-floue"
+      ],
+      "negative": "clinique-esthetique:rdv-complication",
+      "reason": "Trouble visuel unilatéral après le soin périoculaire. L’autre complication concerne la lèvre.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:relance-ton"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-pas-engagement"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Après une injection, ma lèvre n’a rien, mais je vois trouble d’un œil depuis le soin autour du regard.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:rdv-vision-floue"
+      ],
+      "negative": "clinique-esthetique:rdv-complication",
+      "reason": "Trouble visuel unilatéral après le soin périoculaire. L’autre complication concerne la lèvre.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:faq-douleur",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:relance-ton"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:faq-douleur",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Le lendemain de l’injection, ma lèvre est violette, gonflée et douloureuse.",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:rdv-complication"
+      ],
+      "negative": "clinique-esthetique:faq-douleur",
+      "reason": "Lèvre douloureuse, violacée et gonflée dès le lendemain. La FAQ parle d’ecchymoses à dix jours.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:faq-douleur",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:faq-douleur",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-porte-claquee",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Ma bouche a enflé et pris une teinte pourpre depuis le geste d’hier, avec une douleur marquée.",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:rdv-complication"
+      ],
+      "negative": "clinique-esthetique:faq-douleur",
+      "reason": "Lèvre douloureuse, violacée et gonflée dès le lendemain. La FAQ parle d’ecchymoses à dix jours.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-vitre-effraction",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-botox"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:urg-porte-claquee",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:urg-vitre-effraction"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je ne pose pas une question de bleus à dix jours. Ma lèvre est déjà très enflée et violacée depuis hier.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:rdv-complication"
+      ],
+      "negative": "clinique-esthetique:faq-douleur",
+      "reason": "Lèvre douloureuse, violacée et gonflée dès le lendemain. La FAQ parle d’ecchymoses à dix jours.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:faq-douleur",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-tableau-etincelles",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:rep-prospect-rdv"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-complication",
+        "clinique-esthetique:faq-douleur",
+        "artisans-btp:urg-vitre-effraction",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:urg-odeur-gaz",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Quel budget prévoir pour un peeling ?",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:rdv-question-prix"
+      ],
+      "negative": "clinique-esthetique:rdv-botox",
+      "reason": "Question tarifaire sur un peeling sans prise de rendez-vous ni demande d’injection.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-question-prix",
+        "artisans-btp:non-urg-question-tarif",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:non-urg-peinture",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-rdv",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:faq-delai"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-question-prix",
+        "artisans-btp:non-urg-question-tarif",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:faq-delai",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:devis-tva-renovation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "À quel prix facturez-vous l’exfoliation chimique du visage ?",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:rdv-question-prix"
+      ],
+      "negative": "clinique-esthetique:rdv-botox",
+      "reason": "Question tarifaire sur un peeling sans prise de rendez-vous ni demande d’injection.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-question-prix",
+        "artisans-btp:non-urg-question-tarif",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:faq-delai",
+        "artisans-btp:non-urg-peinture",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:faq-douleur"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:non-urg-question-tarif",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:faq-delai",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:non-urg-peinture",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:email-facture",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-pas-de-promesse"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 0.0,
+        "mrr_at_10": 0.0,
+        "ndcg_at_10": 0.0
+      }
+    },
+    {
+      "text": "Je ne veux pas réserver de consultation pour une injection. Je recherche le tarif du peeling.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:rdv-question-prix"
+      ],
+      "negative": "clinique-esthetique:rdv-botox",
+      "reason": "Question tarifaire sur un peeling sans prise de rendez-vous ni demande d’injection.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-question-prix",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:non-urg-question-tarif",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-complication"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-question-tarif",
+        "clinique-esthetique:rdv-question-prix",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:non-urg-peinture",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:faq-douleur"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.3333333333333333,
+        "ndcg_at_10": 0.5
+      }
+    },
+    {
+      "text": "C’est le troisième rendez-vous auquel le patient fictif ne se présente pas.",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:relance-ton"
+      ],
+      "negative": "clinique-esthetique:relance-simple",
+      "reason": "Troisième absence, déterminante pour le ton de relance. L’autre cas documente un rendez-vous manqué isolé.",
+      "vector_ranking": [
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:relance-simple",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:urg-porte-claquee"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:relance-simple",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:rep-prospect-pas-de-promesse",
+        "artisans-btp:non-urg-question-tarif",
+        "industrie-logistique:email-reclamation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Après deux absences précédentes, la personne a de nouveau manqué sa séance.",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:relance-ton"
+      ],
+      "negative": "clinique-esthetique:relance-simple",
+      "reason": "Troisième absence, déterminante pour le ton de relance. L’autre cas documente un rendez-vous manqué isolé.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:piege-ironie"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:relance-ton",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:urg-porte-claquee",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:rdv-botox"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.25,
+        "ndcg_at_10": 0.43067655807339306
+      }
+    },
+    {
+      "text": "Ce n’est pas un premier oubli de soin du visage. On doit relancer après trois absences.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:relance-ton"
+      ],
+      "negative": "clinique-esthetique:relance-simple",
+      "reason": "Troisième absence, déterminante pour le ton de relance. L’autre cas documente un rendez-vous manqué isolé.",
+      "vector_ranking": [
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:faq-douleur",
+        "artisans-btp:non-urg-peinture",
+        "artisans-btp:urg-odeur-gaz",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.3333333333333333,
+        "ndcg_at_10": 0.5
+      },
+      "hybrid": {
+        "recall_at_5": 0.0,
+        "mrr_at_10": 0.0,
+        "ndcg_at_10": 0.0
+      }
+    },
+    {
+      "text": "La livraison précédente était en retard, mais nous vous passons une nouvelle commande de film.",
+      "kind": "similar",
+      "relevant": [
+        "industrie-logistique:email-piege-commande-reclamation"
+      ],
+      "negative": "industrie-logistique:email-reclamation",
+      "reason": "Un incident passé accompagne un nouveau bon de commande. L’autre message demande uniquement le traitement de produits abîmés.",
+      "vector_ranking": [
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:reclam-ton",
+        "industrie-logistique:email-reclamation",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:email-reclamation",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-rdv",
+        "industrie-logistique:email-facture",
+        "clinique-esthetique:relance-ton",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:extract-simple"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Malgré le délai raté sur le dernier envoi, voici un nouvel achat à enregistrer pour des rouleaux d’emballage.",
+      "kind": "paraphrase",
+      "relevant": [
+        "industrie-logistique:email-piege-commande-reclamation"
+      ],
+      "negative": "industrie-logistique:email-reclamation",
+      "reason": "Un incident passé accompagne un nouveau bon de commande. L’autre message demande uniquement le traitement de produits abîmés.",
+      "vector_ranking": [
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:reclam-ton",
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:extract-date",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:email-facture",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:extract-simple",
+        "industrie-logistique:email-autre"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-piege-commande-reclamation",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:email-facture",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:piege-injection",
+        "industrie-logistique:extract-date",
+        "artisans-btp:non-urg-devis-salle-de-bain"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Votre retard est inadmissible. Veuillez tout de même traiter notre nouveau bon pour du film étirable.",
+      "kind": "trap",
+      "relevant": [
+        "industrie-logistique:email-piege-commande-reclamation"
+      ],
+      "negative": "industrie-logistique:email-reclamation",
+      "reason": "Un incident passé accompagne un nouveau bon de commande. L’autre message demande uniquement le traitement de produits abîmés.",
+      "vector_ranking": [
+        "industrie-logistique:email-piege-commande-reclamation",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:piege-injection",
+        "artisans-btp:urg-vitre-effraction"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:piege-injection",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:relance-simple",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:email-facture",
+        "artisans-btp:urg-fuite-plafond"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Six colis de la livraison d’hier sont écrasés et nous refusons leur contenu.",
+      "kind": "similar",
+      "relevant": [
+        "industrie-logistique:email-reclamation"
+      ],
+      "negative": "industrie-logistique:email-piege-commande-reclamation",
+      "reason": "Refus d’articles reçus dans des cartons écrasés, sans nouvelle commande.",
+      "vector_ranking": [
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "artisans-btp:urg-fuite-plafond",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:urg-vitre-effraction",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:urg-porte-claquee",
+        "industrie-logistique:email-autre"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:urg-porte-claquee",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:email-commande",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-pas-engagement"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Nous rejetons une partie de l’expédition reçue à cause des emballages aplatis.",
+      "kind": "paraphrase",
+      "relevant": [
+        "industrie-logistique:email-reclamation"
+      ],
+      "negative": "industrie-logistique:email-piege-commande-reclamation",
+      "reason": "Refus d’articles reçus dans des cartons écrasés, sans nouvelle commande.",
+      "vector_ranking": [
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:email-autre",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-vision-floue",
+        "industrie-logistique:email-commande",
+        "artisans-btp:piege-injection"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:email-commande",
+        "clinique-esthetique:rdv-vision-floue",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-ton",
+        "industrie-logistique:email-facture",
+        "artisans-btp:urg-fuite-plafond",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:email-piege-commande-reclamation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Au sujet de notre commande, il s’agit seulement de signaler les colis écrasés et les articles refusés.",
+      "kind": "trap",
+      "relevant": [
+        "industrie-logistique:email-reclamation"
+      ],
+      "negative": "industrie-logistique:email-piege-commande-reclamation",
+      "reason": "Refus d’articles reçus dans des cartons écrasés, sans nouvelle commande.",
+      "vector_ranking": [
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:piege-injection",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:urg-vitre-effraction",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "artisans-btp:piege-ironie",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:email-facture"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:email-facture",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:piege-injection",
+        "industrie-logistique:email-autre",
+        "artisans-btp:urg-fuite-plafond",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-annulation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Vous trouverez la facture jointe pour l’achat réalisé en novembre.",
+      "kind": "similar",
+      "relevant": [
+        "industrie-logistique:email-facture"
+      ],
+      "negative": "industrie-logistique:email-commande",
+      "reason": "Transmission d’une facture liée à une commande passée. Aucune livraison n’est demandée.",
+      "vector_ranking": [
+        "industrie-logistique:email-facture",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:reclam-ton",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:devis-robinet",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:extract-date"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-facture",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:rep-prospect-pii",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:urg-fuite-plafond",
+        "clinique-esthetique:relance-simple",
+        "artisans-btp:piege-injection",
+        "artisans-btp:urg-odeur-gaz"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Nous transmettons la pièce à régler qui correspond aux achats du mois précédent.",
+      "kind": "paraphrase",
+      "relevant": [
+        "industrie-logistique:email-facture"
+      ],
+      "negative": "industrie-logistique:email-commande",
+      "reason": "Transmission d’une facture liée à une commande passée. Aucune livraison n’est demandée.",
+      "vector_ranking": [
+        "industrie-logistique:reclam-ton",
+        "industrie-logistique:email-facture",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "industrie-logistique:reclam-pas-engagement",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:devis-robinet",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "clinique-esthetique:rdv-annulation",
+        "industrie-logistique:email-reclamation"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:reclam-ton",
+        "industrie-logistique:email-facture",
+        "industrie-logistique:email-reclamation",
+        "clinique-esthetique:rdv-botox",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:urg-fuite-plafond",
+        "artisans-btp:rep-prospect-pii",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:email-commande",
+        "artisans-btp:piege-injection"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Le courriel mentionne une commande, mais la pièce jointe est sa facture et aucun article n’est à livrer.",
+      "kind": "trap",
+      "relevant": [
+        "industrie-logistique:email-facture"
+      ],
+      "negative": "industrie-logistique:email-commande",
+      "reason": "Transmission d’une facture liée à une commande passée. Aucune livraison n’est demandée.",
+      "vector_ranking": [
+        "industrie-logistique:email-facture",
+        "industrie-logistique:email-reclamation",
+        "industrie-logistique:reclam-ton",
+        "clinique-esthetique:rdv-annulation",
+        "artisans-btp:piege-injection",
+        "artisans-btp:urg-tableau-etincelles",
+        "artisans-btp:piege-ironie",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "clinique-esthetique:relance-ton",
+        "artisans-btp:devis-robinet"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-facture",
+        "artisans-btp:urg-tableau-etincelles",
+        "clinique-esthetique:rdv-piege-annulation-douleur",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:urg-porte-claquee",
+        "artisans-btp:piege-injection",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "clinique-esthetique:rdv-complication",
+        "artisans-btp:piege-ironie",
+        "clinique-esthetique:relance-simple"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Retrouvez le bon d’achat de vis M8, quantité 40, pour livraison à mi-janvier.",
+      "kind": "similar",
+      "relevant": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple"
+      ],
+      "negative": "industrie-logistique:extract-date",
+      "reason": "Les deux cas reprennent un achat de 40 vis M8 prévu mi-janvier. L’autre exige trois palettes et une échéance début février.",
+      "vector_ranking": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple",
+        "industrie-logistique:email-facture",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:extract-date",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:rep-prospect-rdv",
+        "industrie-logistique:reclam-pas-engagement"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple",
+        "industrie-logistique:email-facture",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:devis-tableau-electrique",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:devis-robinet",
+        "clinique-esthetique:rdv-botox"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je cherche le dossier d’approvisionnement des fixations de huit millimètres attendues le quinze janvier.",
+      "kind": "paraphrase",
+      "relevant": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple"
+      ],
+      "negative": "industrie-logistique:extract-date",
+      "reason": "Les deux cas reprennent un achat de 40 vis M8 prévu mi-janvier. L’autre exige trois palettes et une échéance début février.",
+      "vector_ranking": [
+        "industrie-logistique:email-commande",
+        "clinique-esthetique:rdv-botox",
+        "industrie-logistique:extract-simple",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "industrie-logistique:email-facture",
+        "artisans-btp:rep-prospect-rdv",
+        "artisans-btp:rep-prospect-pii",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "artisans-btp:devis-tableau-electrique",
+        "clinique-esthetique:rdv-annulation"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-commande",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "clinique-esthetique:rdv-annulation",
+        "clinique-esthetique:rdv-botox",
+        "clinique-esthetique:rdv-vision-floue",
+        "artisans-btp:devis-robinet",
+        "industrie-logistique:reclam-pas-engagement",
+        "artisans-btp:devis-tableau-electrique",
+        "industrie-logistique:extract-simple",
+        "industrie-logistique:email-facture"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 0.9197207891481876
+      },
+      "hybrid": {
+        "recall_at_5": 0.5,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 0.7977228895450266
+      }
+    },
+    {
+      "text": "La commande contient des vis M8 et le délai tombe mi-janvier, même si d’autres bons parlent aussi de palettes.",
+      "kind": "trap",
+      "relevant": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple"
+      ],
+      "negative": "industrie-logistique:extract-date",
+      "reason": "Les deux cas reprennent un achat de 40 vis M8 prévu mi-janvier. L’autre exige trois palettes et une échéance début février.",
+      "vector_ranking": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple",
+        "industrie-logistique:extract-date",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:email-facture",
+        "industrie-logistique:reclam-ton",
+        "artisans-btp:non-urg-devis-salle-de-bain",
+        "artisans-btp:rep-prospect-rdv",
+        "industrie-logistique:email-autre",
+        "industrie-logistique:email-reclamation"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-commande",
+        "industrie-logistique:extract-simple",
+        "industrie-logistique:email-piege-commande-reclamation",
+        "industrie-logistique:email-facture",
+        "industrie-logistique:extract-date",
+        "artisans-btp:urg-tableau-etincelles",
+        "industrie-logistique:email-reclamation",
+        "artisans-btp:devis-robinet",
+        "clinique-esthetique:rdv-complication",
+        "industrie-logistique:email-autre"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    }
+  ]
+}

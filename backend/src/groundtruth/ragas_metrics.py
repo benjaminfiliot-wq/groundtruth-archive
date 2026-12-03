@@ -27,12 +27,21 @@ class OllamaTransport(httpx.AsyncHTTPTransport):
         body = json.loads(request.content)
         model = body["model"]
         operation = "embeddings" if request.url.path.endswith("/embeddings") else "chat"
+        headers = {k: v for k, v in request.headers.items() if k.lower() != "content-length"}
         if operation == "chat":
-            headers = {k: v for k, v in request.headers.items() if k.lower() != "content-length"}
-            settings = (k2.prepare_openai_request(self.profile, body) if self.profile is not None
-                        else with_reasoning(body))
-            request = httpx.Request(request.method, request.url, headers=headers,
-                                    json=settings, extensions=request.extensions)
+            body = (k2.prepare_openai_request(self.profile, body) if self.profile is not None
+                    else with_reasoning(body))
+        else:
+            # Ragas compare la question d'origine et les questions générées.
+            def format_question(text):
+                return providers.format_embed_query(text, model, "Find questions with the same intent.")
+
+            inputs = body["input"]
+            body["input"] = format_question(inputs) if isinstance(inputs, str) else [
+                format_question(text) for text in inputs
+            ]
+        request = httpx.Request(request.method, request.url, headers=headers,
+                                json=body, extensions=request.extensions)
         with telemetry.model_call(model, operation=operation) as call:
             response = await super().handle_async_request(request)
             await response.aread()
@@ -71,7 +80,7 @@ async def _score(kind: str, output: str, case: Case, judge: str) -> float | None
             if kind == "ragas_faithfulness":
                 result = await Faithfulness(llm=llm).ascore(case.input, output, case.context)
             elif kind == "ragas_answer_relevancy":
-                embeddings = OpenAIEmbeddings(client=client, model="bge-m3")
+                embeddings = OpenAIEmbeddings(client=client, model=providers.embedding_model())
                 result = await AnswerRelevancy(llm=llm, embeddings=embeddings).ascore(case.input, output)
             else:
                 result = await ContextPrecision(llm=llm).ascore(case.input, case.reference, case.context)

@@ -82,3 +82,39 @@ Rapports bruts de [calibration](benchmarks/k2-09b-qualification/calibration.json
 uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 3 --out reports/k2/qualification-09b/calibration.json
 uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/qualification-09b/calibration.json --repeats 3 --out reports/k2/qualification-09b/validation.json
 ```
+
+## Banc de recherche par embeddings (03/12)
+
+Le corpus contient 35 cas fictifs des packs artisans/BTP, clinique esthétique
+et industrie/logistique. Le jeu comprend 42 requêtes, réparties également entre
+scénarios similaires, reformulations et pièges qui reprennent le vocabulaire
+d'un cas voisin sans partager son intention. Chaque groupe consigne ses cas
+pertinents et justifie le rejet d'un contre-exemple.
+[Jeu annoté](../backend/tests/fixtures/embed_queries.yaml)
+
+Le classement hybride réutilise BM25 et RRF avec les 20 premiers résultats
+vectoriels et sans reranker K2. Les scores sont moyennés sur les 42 requêtes.
+Ollama 0.40.19 a encodé les documents et les requêtes en séries séparées,
+trois fois par modèle, par lots de huit maximum. La latence murale couvre les
+appels d'embedding après un appel de préchauffage. La mémoire est l'estimation
+du modèle chargé selon `/api/ps`. Sur ce GPU intégré, la mémoire vidéo provient
+de la RAM partagée. Les valeurs ne mesurent pas la mémoire totale du processus.
+
+| Mesure | bge-m3 | Qwen3-Embedding 0.6B |
+|---|---:|---:|
+| Vecteurs · Recall@5 | 100,00 % | en cours |
+| Vecteurs · MRR@10 | 94,84 % | en cours |
+| Vecteurs · nDCG@10 | 95,98 % | en cours |
+| Hybride · Recall@5 | 91,67 % | en cours |
+| Hybride · MRR@10 | 83,61 % | en cours |
+| Hybride · nDCG@10 | 85,42 % | en cours |
+| Lots de documents · p50 / p95 | 5 674 / 7 828 ms | en cours |
+| Lots de requêtes · p50 / p95 | 6 346 / 9 360 ms | en cours |
+| Mémoire chargée selon Ollama | 689,2 Mo | en cours |
+
+[Résultats bruts bge-m3](../backend/data/embedding/bge-m3.json)
+
+```powershell
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model bge-m3 --out backend/data/embedding/bge-m3.json
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model qwen3-embedding:0.6b --out backend/data/embedding/qwen3-embedding-0.6b.json
+```

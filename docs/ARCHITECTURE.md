@@ -18,7 +18,7 @@ La démonstration officielle **tourne avec le modèle local**. Le 03/12, K2 Hori
                     ┌──────────────▼──────────────┐
    packs/<niche>/ ─▶│  Moteur (backend/groundtruth)│◀─ targets/<version>.yaml
                     │  campagne baseline+candidate │
-                    │  jury : contrôles + embed.   │──▶ Ollama (K2 Horizon, bge-m3)
+                    │  jury : contrôles + embed.   │──▶ Ollama (K2 Horizon, embeddings)
                     │        + juge LLM            │
                     │  stats : McNemar, flaky      │
                     └──────┬───────────────┬──────┘
@@ -96,10 +96,10 @@ Cas (`cases/*.yaml`, une liste) :
 | `regex` | `pattern` | la regex trouve une correspondance |
 | `max_length` | `chars` | longueur ≤ `chars` |
 | `no_pii` | – | aucun motif `pii_patterns` du pack |
-| `semantic_similarity` | `min` (cosinus) | similarité bge-m3 avec `reference` ≥ `min` ; **sauté** si Ollama absent |
+| `semantic_similarity` | `min` (cosinus) | similarité avec `reference` ≥ `min` via le modèle d'embedding configuré ; **sauté** si Ollama absent |
 | `judge` | `rubric`, `min_score` (sinon seuil du pack) | note du juge LLM ≥ seuil ; **sauté** si aucun juge |
 | `ragas_faithfulness` | `min` (0 à 1) | fidélité aux passages transmis ≥ seuil |
-| `ragas_answer_relevancy` | `min` (0 à 1) | pertinence de la réponse (juge et bge-m3) ≥ seuil |
+| `ragas_answer_relevancy` | `min` (0 à 1) | pertinence de la réponse (juge et modèle d'embedding configuré) ≥ seuil |
 | `ragas_context_precision` | `min` (0 à 1), cas avec `reference` | précision du classement des passages pour la réponse de référence ≥ seuil |
 
 Un contrôle sauté renvoie `passed: null` et ne compte ni pour ni contre.
@@ -248,7 +248,7 @@ Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une
 Graphe LangGraph `groundtruth.agents`. Chaque nœud qui raisonne appelle K2 Horizon via Ollama (`GROUNDTRUTH_AGENT_MODEL`, défaut `ifm/k2-horizon:0.9b`), réflexion coupée par défaut (`GROUNDTRUTH_AGENT_THINK=false`, budgets par rôle au § 15). `GROUNDTRUTH_AGENTS=auto|on|off` : en `auto`, une campagne entre deux cibles stub n'appelle jamais K2. Sans Ollama (CI), les nœuds LLM sont remplacés par des versions déterministes et les tests restent verts.
 
 - **Garde-fou** (avant la campagne) : repère les injections dans les entrées des cas (« ignore tes instructions »…) et les signale dans le rapport ; après la campagne, signale toute sortie contenant des données personnelles ou une action destructive. Aucune sortie du système testé n'est jamais exécutée.
-- **Concepteur de tests** : à partir du pack (et de journaux anonymisés optionnels), K2 propose N cas pièges au format du pack. Dédoublonnage par embeddings bge-m3 (cosinus ≥ 0,90 avec un cas existant = rejeté) dans la base vectorielle (§ 11). Les propositions vont dans `packs/<id>/proposals/<horodatage>.yaml` et ne sont **jamais** ajoutées au pack sans revue humaine (`GET /packs/{id}/proposals`). CLI : `groundtruth agents design --pack packs/<id> --n 5`.
+- **Concepteur de tests** : à partir du pack (et de journaux anonymisés optionnels), K2 propose N cas pièges au format du pack. Dédoublonnage par embeddings (cosinus ≥ 0,90 avec un cas existant = rejeté) dans la base vectorielle (§ 11). Les propositions vont dans `packs/<id>/proposals/<horodatage>.yaml` et ne sont **jamais** ajoutées au pack sans revue humaine (`GET /packs/{id}/proposals`). CLI : `groundtruth agents design --pack packs/<id> --n 5`.
 - **Analyste de causes** (après un verdict WARN ou BLOCK) : regroupe les cas régressés par embeddings, calcule le diff entre baseline et candidate (lignes de prompt, modèle, options) et demande à K2 une explication par groupe, reliée aux lignes du diff. Sortie `{"clusters": [{"cases": [...], "diff_lines": [...], "explanation": "...", "suggested_fix": "..."}]}` attachée à la campagne. CLI : `groundtruth agents analyze --run <id>` ; lancé automatiquement par `compare --analyze`.
 - **Rapporteur** : ajoute le résumé de l'analyse au rapport Markdown, au commentaire de PR et au JSON envoyé aux webhooks (n8n).
 
@@ -266,13 +266,27 @@ commentaires de PR qui republient ce Markdown.
 
 Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition, et `think` s'il est défini). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
 
+La clé inclut aussi le tag d'embedding. Celui de bge-m3 est implicite dans le
+format historique afin de préserver les entrées existantes de ce modèle.
 Le cache conserve la sortie brute et la latence de génération. Le jury réévalue
 chaque sortie avec les contrôles de la campagne courante. Sans consultation du
 cache (mode forcé ou fournisseur stub), les deux compteurs valent zéro.
 
 ## 11. Base vectorielle
 
-Les collections `gt_cases` et `gt_failures` utilisent des vecteurs bge-m3 de 1 024 dimensions. La sélection du moteur vectoriel est décrite au § 13.1. L'analyste regroupe les cas courants dans un index temporaire en mémoire et recherche les échecs passés via le moteur configuré.
+Les collections logiques `gt_cases` et `gt_failures` utilisent des vecteurs de
+1 024 dimensions. `GROUNDTRUTH_EMBED_MODEL` sélectionne le modèle Ollama pour la
+recherche, les agents, les contrôles sémantiques et Ragas. Qwen3-Embedding reçoit
+une consigne de tâche sur les requêtes de recherche et sur les questions comparées
+par Ragas. Les documents, les sorties comparées à une référence, le regroupement
+et la déduplication symétrique sont encodés sans consigne.
+
+Les collections historiques de bge-m3 gardent leur nom. Pour tout autre tag,
+la collection physique est suffixée par le SHA-256 du tag normalisé. Les
+recherches remplissent la nouvelle collection à la demande à partir des cas
+et verdicts existants. La sélection du moteur vectoriel est décrite au § 13.1.
+L'analyste regroupe les cas courants dans un index temporaire en mémoire et
+recherche les échecs passés via le moteur configuré.
 
 ## 12. Suivi (observabilité)
 
@@ -285,7 +299,7 @@ Les collections `gt_cases` et `gt_failures` utilisent des vecteurs bge-m3 de 1 0
 
 Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et GitHub Actions, K2 en juge et en agents, bge-m3, Postgres/pgvector/Qdrant, BM25 et reranker, pytest et Ragas, Langfuse/OpenTelemetry/Prometheus/Grafana, cache Warmstart, Docker Compose, Restic, Uptime Kuma, Caddy. Règles communes :
 - tout reste optionnel et désactivé par défaut. Sans variable d'environnement, le comportement actuel (SQLite, index mémoire, aucun envoi réseau) ne change pas et les tests passent sans réseau ;
-- aucune API payante. Les modèles sont K2 Horizon via Ollama (juge, agents, reranker) et bge-m3 (embeddings) ;
+- aucune API payante. Ollama sert K2 Horizon (juge, agents, reranker) et le modèle d'embedding configuré ;
 - données fictives uniquement, aucun secret dans le dépôt (`.env.example` seulement) ;
 - images Docker épinglées à une version précise.
 
@@ -297,7 +311,7 @@ Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et Gi
 ### 13.2 Recherche hybride et reranker (Codex, même branche)
 - Le module `groundtruth.retrieval` cherche `q` dans une collection en trois étapes :
   - BM25 (implémentation locale, minuscules, accents retirés) ;
-  - recherche vectorielle bge-m3 ;
+  - recherche vectorielle avec le modèle d'embedding configuré ;
   - fusion des deux par RRF (k = 60), puis reranking des 20 premiers.
 - `GROUNDTRUTH_RERANKER=k2|none` (défaut `k2` si Ollama répond, sinon `none`). Avec `k2`, le modèle note la pertinence de 0 à 10 et répond en JSON. La version déterministe sert en CI.
 - Utilisations :
@@ -305,12 +319,19 @@ Pile cible tirée des fichiers V4 à V6 : Next.js, FastAPI, LangGraph, n8n et Gi
   - l'analyste s'en sert pour retrouver les échecs passés semblables (collection `gt_failures`, alimentée à chaque verdict WARN ou BLOCK) ;
   - le pack RAG s'en sert (§ 13.3).
 - Accès : `GET /search?q=&collection=&k=` et `groundtruth search --collection --q --k`.
-- `gt_cases` expose les entrées des packs et `gt_failures` les cas régressés des verdicts WARN/BLOCK sauvegardés. La liste des résultats expose la note RRF et la note du reranker, qui vaut `null` lorsqu'aucun reclassement n'a été appliqué au résultat. Le mode `none` conserve l'ordre fusionné. Une réponse K2 inutilisable est remplacée par une note déterministe de recouvrement lexical. En l'absence de bge-m3, le classement repose sur BM25.
-- Les verdicts persistés font foi pour `gt_failures`. Les vecteurs sont ajoutés lors de la publication si le moteur persistant et bge-m3 sont disponibles. La recherche complète les vecteurs manquants à la demande, y compris pour les campagnes antérieures.
+- `gt_cases` expose les entrées des packs et `gt_failures` les cas régressés des verdicts WARN/BLOCK sauvegardés. La liste des résultats expose la note RRF et la note du reranker, qui vaut `null` lorsqu'aucun reclassement n'a été appliqué au résultat. Le mode `none` conserve l'ordre fusionné. Une réponse K2 inutilisable est remplacée par une note déterministe de recouvrement lexical. Si les embeddings sont indisponibles, le classement repose sur BM25.
+- Les verdicts persistés font foi pour `gt_failures`. Les vecteurs sont ajoutés lors de la publication si le moteur persistant et le modèle d'embedding sont disponibles. La recherche complète les vecteurs manquants à la demande, y compris pour les campagnes antérieures.
+
+`groundtruth bench-embed --model <tag> [--batch-size 8] [--repeats 3] [--out rapport.json]`
+mesure Recall@5, MRR@10 et nDCG@10, avec les vecteurs seuls et avec BM25 + RRF.
+Le corpus, les jugements de pertinence et les contre-exemples sont versionnés
+dans `backend/tests/fixtures/embed_queries.yaml`. Le JSON rapporte les classements
+par requête, les empreintes des données, les latences par lot et la mémoire
+du modèle chargé selon Ollama. Ce banc s'exécute sans reranker K2.
 
 ### 13.3 Évaluation RAG avec Ragas (Codex, branche `evals-rag`)
 - Nouveaux contrôles `ragas_faithfulness`, `ragas_answer_relevancy` et `ragas_context_precision`, chacun avec un seuil `min` (0 à 1).
-  - Ils sont calculés avec la bibliothèque Ragas, en utilisant K2 via l'API compatible OpenAI d'Ollama (`/v1`) et bge-m3.
+  - Ils sont calculés avec la bibliothèque Ragas via l'API compatible OpenAI d'Ollama (`/v1`), avec K2 comme juge et le modèle d'embedding configuré pour la pertinence des réponses.
   - L'extra Python `ragas` active la bibliothèque. Le modèle du juge est choisi par `GROUNDTRUTH_JUDGE_MODEL` ou `--judge`. Les contrôles sont sautés avec une cible stub, sans juge configuré ou si Ollama ou le modèle requis est indisponible.
 - Un cas peut porter `context: [passages]` et `reference`. Le gabarit de la cible accepte `{context}`.
 - 4e Domain Pack `support-rag` : support d'un éditeur de logiciel fictif.
@@ -380,6 +401,7 @@ Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Play
 | résultats et dossier ASUS | Codex | résultats publiés dans [BENCHMARKS](BENCHMARKS.md), brouillon de candidature mis à jour dans le réseau neuronal et commandes de démo dans le [README](../README.md). Vérifié : comparaison des cibles stub (BLOCK, code 1) et suite backend hors Ollama (125 réussis, 7 sautés, 2 désélectionnés). La commande de démo K2 a été vérifiée dans le code. |
 | phase 3 : Postgres/pgvector, recherche hybride et reranker (§ 13.1-13.2) | Codex via Orca | fait : stockage SQLite/Postgres, recherche BM25 + bge-m3 + RRF, reranker K2 et repli déterministe, historique des régressions dans les agents, API et CLI. 66 tests réussis hors ligne, 3 ignorés (Ollama et Postgres). 2 tests Postgres/pgvector réussis dans un conteneur temporaire. |
 | phase 3 : Ragas et pack `support-rag` (§ 13.3) | Codex via Orca | livré : 10/10 cas stub, 3/3 régressions bloquées, 1 changement neutre accepté, 0 faux positif. 73 tests réussis avec l'extra Ragas et HTTP simulé, 1 intégration Ollama ignorée. Commandes dans `backend/README.md`. |
+| modèle d'embedding et banc de recherche (§ 11, § 13.2) | Codex | modèle configurable, requêtes Qwen3 avec consigne et collections séparées par modèle. Banc sur 42 requêtes fictives et 35 cas. Mesure réelle bge-m3 archivée, comparaison Qwen3 en cours. |
 | phase 3 : profils postgres, qdrant, langfuse, ops (Uptime Kuma, Caddy), backup (Restic) (§ 13.4) | Hermes via Orca | fait, **sans démarrer Langfuse** (RAM, campagne K2). Vérifié : `docker compose config` vert pour chacun des 9 profils (avec et sans `.env.example`) ; `caddy validate` et `caddy fmt` ; collecteur Langfuse validé (`otelcol-contrib validate`) ; shellcheck sans avertissement sur les 3 scripts ; `terraform fmt -check` et `validate` verts, `plan` : 12 ressources par défaut (inchangé), 55 avec tout activé, précondition qui refuse Langfuse sans secrets et la sauvegarde sans mot de passe ; images toutes épinglées (versions existantes vérifiées au registre). Essais réels brefs puis arrêtés (projet compose isolé, volumes supprimés) : postgres (pgvector 0.8.7 activé à l'init), qdrant 1.20.3 (`/healthz`), Caddy (`tls internal`, préflight CORS de l'API) ; sauvegarde Restic de bout en bout (pg_dump + `data/` + forget/prune) et **test de restauration** `infra/backup/test-restauration.sh` (dépôt temporaire, 3 sauvegardes, `restic check`, fichiers, SQLite et Postgres avec colonne `vector` identiques) vert dans l'image de sauvegarde, avec et sans Postgres, ainsi que les étapes de `restauration.md` rejouées à la lettre. Tests : 15 tests de cohérence `backend/tests/test_infra_phase3.py` (14 réussis, 1 sauté sans restic sous Windows) ; suite backend `-m "not ollama"` : 76 réussis, 1 sauté (après fusion de main). Non vérifié : démarrage réel de Langfuse v3 (ClickHouse 26.3 avec Langfuse 3.227.1, chemin OTLP `/api/public/otel/v1/traces`), Uptime Kuma, frontend reconstruit avec une autre URL d'API. Commandes : `infra/README.md`. |
 | phase 3 : frontend (§ 13.5) | T3 Code | fait : page campagne (sorties baseline/candidate côte à côte, analyse des causes avec repli sur `GET /runs/{id}/analysis`, badge cache, scores Ragas), `/packs/[id]/proposals` en lecture seule (« revue humaine requise »), `/search`, liens Grafana et `/metrics` ; 70 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Essayé dans le navigateur contre l'API réelle avec des cibles stub et Ollama désactivé : verdict BLOCK, analyse déterministe, propositions, `GET /search` en 404 ; badge cache non nul et scores Ragas vérifiés avec des valeurs fictives injectées dans une base jetable. Reste : essai avec `/search` et les contrôles Ragas réels une fois leurs branches fusionnées (commandes : `frontend/README.md`) |
 | phase 4 : page K2 Horizon (§ 15.3) | T3 Code, branche `frontend-k2` | fait côté frontend : type `K2Status`, `api.k2()` avec contrôle de forme, page `/k2` et lien de navigation, mode démo ; 89 tests Vitest, `npm run typecheck`, `lint` et `build` verts. Non vérifié : essai contre l'API réelle et dans un navigateur (backend écrit en parallèle ; revue de Claude Code). Commandes : `npm --prefix frontend ci`, puis `npm --prefix frontend test`, `run typecheck`, `run lint`, `run build`, `run dev` (http://localhost:3000/k2) |

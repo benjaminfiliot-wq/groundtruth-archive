@@ -1,5 +1,6 @@
 import json
 import os
+from hashlib import sha256
 from math import hypot, isfinite
 from typing import Protocol
 from uuid import NAMESPACE_URL, uuid5
@@ -13,6 +14,12 @@ from .storage import schema_connection, connect
 DIMENSIONS = 1024
 CASES = "gt_cases"
 FAILURES = "gt_failures"
+
+
+def model_collection(collection: str, model: str) -> str:
+    if model == providers.LEGACY_EMBED_MODEL:
+        return collection
+    return f"{collection}_{sha256(model.encode()).hexdigest()}"
 
 
 class VectorStore(Protocol):
@@ -51,9 +58,10 @@ class MemoryStore:
 
 
 class QdrantStore:
-    def __init__(self, client: QdrantClient):
+    def __init__(self, client: QdrantClient, *, model=providers.LEGACY_EMBED_MODEL):
         self.client = client
-        for name in (CASES, FAILURES):
+        for collection in (CASES, FAILURES):
+            name = model_collection(collection, model)
             if not client.collection_exists(name):
                 try:
                     client.create_collection(
@@ -161,26 +169,33 @@ def vector_backend() -> str:
     )
 
 
-def vector_store() -> VectorStore:
+def vector_store(*, model: str | None = None) -> VectorStore:
     backend = vector_backend()
     qdrant_url = os.getenv("GROUNDTRUTH_QDRANT_URL")
     database = os.getenv("GROUNDTRUTH_DATABASE_URL")
     if backend == "memory":
         return MemoryStore()
     if backend == "qdrant" and qdrant_url:
-        return QdrantStore(QdrantClient(url=qdrant_url))
+        return QdrantStore(QdrantClient(url=qdrant_url), model=model or providers.embedding_model())
     if backend == "pgvector" and database:
         return PgvectorStore(database)
     raise ValueError(f"Configuration du stockage vectoriel invalide : {backend}")
 
 
-def embeddings(texts: list[str]) -> list[list[float]] | None:
+def valid_embeddings(vectors, count: int) -> bool:
+    return len(vectors) == count and all(
+        len(vector) == DIMENSIONS and all(isfinite(x) for x in vector) and hypot(*vector) > 0
+        for vector in vectors
+    )
+
+
+def embeddings(texts: list[str], *, model: str | None = None, query=False) -> list[list[float]] | None:
     try:
-        vectors = providers.embed(texts)
-        if len(vectors) == len(texts) and all(
-            len(vector) == DIMENSIONS and all(isfinite(x) for x in vector) and hypot(*vector) > 0
-            for vector in vectors
-        ):
+        if query:
+            vectors = providers.embed_query(texts, model=model)
+        else:
+            vectors = providers.embed_documents(texts, model=model)
+        if valid_embeddings(vectors, len(texts)):
             return vectors
     except (httpx.HTTPError, ValueError, TypeError, KeyError):
         pass

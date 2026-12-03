@@ -106,7 +106,36 @@ def ollama_chat(model, messages, options=None, base_url=None, think=None, *, jso
     return data["message"]["content"]
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    return telemetry.traced_call("bge-m3", lambda: httpx.post(
-        f"{ollama_url()}/api/embed", json={"model": "bge-m3", "input": texts}, timeout=60,
+LEGACY_EMBED_MODEL = "bge-m3"
+DEFAULT_EMBED_MODEL = LEGACY_EMBED_MODEL
+RETRIEVAL_TASK = "Given a search query, retrieve relevant Groundtruth cases or regressions."
+
+
+def embedding_model() -> str:
+    model = os.getenv("GROUNDTRUTH_EMBED_MODEL", "").strip().lower() or DEFAULT_EMBED_MODEL
+    return model.removesuffix(":latest")
+
+
+def format_embed_query(text: str, model: str, task: str) -> str:
+    if model.rsplit("/", 1)[-1].lower().split(":")[0] == "qwen3-embedding":
+        return f"Instruct: {task}\nQuery: {text}"
+    return text
+
+
+def embed_documents(texts: list[str], *, model: str | None = None, timeout: float = 60) -> list[list[float]]:
+    model = model or embedding_model()
+    if not texts:
+        return []
+    return telemetry.traced_call(model, lambda: httpx.post(
+        f"{ollama_url()}/api/embed", json={"model": model, "input": texts}, timeout=timeout,
     ), operation="embeddings")["embeddings"]
+
+
+def embed_query(texts: list[str], *, model: str | None = None,
+                task: str = RETRIEVAL_TASK) -> list[list[float]]:
+    model = model or embedding_model()
+    return embed_documents([format_embed_query(text, model, task) for text in texts], model=model)
+
+
+def embed(texts: list[str]) -> list[list[float]]:
+    return embed_documents(texts)

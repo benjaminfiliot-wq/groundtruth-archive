@@ -75,6 +75,7 @@ def test_generate_dispatches_k2_profile(monkeypatch, provider):
 def test_target_cache_migration_only_when_profile_changes(monkeypatch):
     import hashlib
 
+    monkeypatch.setenv("GROUNDTRUTH_EMBED_MODEL", "bge-m3")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
     target = Target(name="k2", provider="ollama", model=k2.K2_VARIANTS["0.9b"].model,
                     options={"num_ctx": 32768, "num_predict": -1, "seed": 1}, think=False)

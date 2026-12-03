@@ -16,7 +16,7 @@ from . import k2, providers
 from .models import load_pack
 from .runs import initialize_runs
 from .storage import connect, database_path
-from .vectors import CASES, FAILURES, embeddings, vector_backend, vector_store
+from .vectors import CASES, FAILURES, embeddings, model_collection, vector_backend, vector_store
 
 COLLECTIONS = (CASES, FAILURES)
 RRF_K = 60
@@ -111,12 +111,13 @@ def vector_matches(index, collection, scope, vector, keys, *, threshold, limit):
     return index.search(collection, scope, vector, threshold=threshold, limit=limit, keys=keys)
 
 
-def index_documents(index, collection, by_key):
+def index_documents(index, collection, by_key, *, model):
+    collection = model_collection(collection, model)
     indexed = index.indexed_keys(collection, VECTOR_SCOPE)
     missing = [doc for key, doc in by_key.items() if key not in indexed]
     for start in range(0, len(missing), 32):
         batch = missing[start:start + 32]
-        vectors = embeddings([doc.text for doc in batch])
+        vectors = embeddings([doc.text for doc in batch], model=model)
         if vectors is not None:
             for doc, vector in zip(batch, vectors, strict=True):
                 index.upsert(collection, VECTOR_SCOPE, doc.vector_key, vector, {**doc.payload, "text": doc.text})
@@ -125,14 +126,15 @@ def index_documents(index, collection, by_key):
 
 
 def semantic_ranking(query, documents, collection, *, limit):
-    query_vectors = embeddings([query])
+    model = providers.embedding_model()
+    query_vectors = embeddings([query], model=model, query=True)
     if query_vectors is None:
         return []
-    index = vector_store()
+    index = vector_store(model=model)
     by_key = {doc.vector_key: doc for doc in documents}
-    keys = index_documents(index, collection, by_key)
+    keys = index_documents(index, collection, by_key, model=model)
     return [by_key[key].id for key in vector_matches(
-        index, collection, VECTOR_SCOPE, query_vectors[0], keys,
+        index, model_collection(collection, model), VECTOR_SCOPE, query_vectors[0], keys,
         threshold=-1.0, limit=limit,
     )]
 
@@ -198,6 +200,18 @@ def failure_text(case):
     ))
 
 
+def case_documents(root, packs=None):
+    documents = []
+    for path in sorted((root / "packs").glob("*/pack.yaml")):
+        if packs is not None and path.parent.name not in packs:
+            continue
+        pack = load_pack(path.parent)
+        documents.extend(Document(f"{pack.id}:{case.id}", case.input, {
+            "pack": pack.id, "case_id": case.id, "task": case.task,
+        }) for case in pack.cases)
+    return documents
+
+
 def search(query, collection=FAILURES, *, k=10, db=None, root=None):
     if collection not in COLLECTIONS:
         raise ValueError(f"Collection inconnue : {collection}")
@@ -207,10 +221,5 @@ def search(query, collection=FAILURES, *, k=10, db=None, root=None):
     if collection == FAILURES:
         documents = failure_documents(db or database_path(root))
     else:
-        documents = []
-        for path in sorted((root / "packs").glob("*/pack.yaml")):
-            pack = load_pack(path.parent)
-            documents.extend(Document(f"{pack.id}:{case.id}", case.input, {
-                "pack": pack.id, "case_id": case.id, "task": case.task,
-            }) for case in pack.cases)
+        documents = case_documents(root)
     return search_documents(query, collection, documents, k=k)

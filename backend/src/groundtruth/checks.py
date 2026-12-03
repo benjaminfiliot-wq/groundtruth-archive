@@ -138,7 +138,7 @@ def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
         passed = None
         if ollama and case.reference is not None:
             try:
-                left, right = providers.embed([output, case.reference])
+                left, right = providers.embed_documents([output, case.reference])
                 passed = cosine(left, right) >= check.min
             except httpx.RequestError:
                 pass

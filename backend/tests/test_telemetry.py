@@ -103,6 +103,7 @@ def test_erreur_http_marque_le_span_en_erreur_et_mesure_quand_meme(spans, ollama
 
 
 def test_embeddings_et_format_openai(spans, monkeypatch):
+    monkeypatch.setenv("GROUNDTRUTH_EMBED_MODEL", "bge-m3")
     monkeypatch.setattr(httpx, "post", lambda *a, **k: response({
         "embeddings": [[0.1, 0.2]], "prompt_eval_count": 7, "total_duration": 1,
     }))

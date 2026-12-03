@@ -9,6 +9,7 @@ import yaml
 
 from .agents import attach_analysis, configuration_diff, design_proposals
 from .benchmark import benchmark
+from .embed_benchmark import benchmark_embeddings
 from . import k2, k2_eval, k2_reports
 from .storage import DATABASE_ERRORS, database_path
 from .engine import alert, compare_targets, run_campaign
@@ -33,6 +34,11 @@ def main(argv: list[str] | None = None) -> int:
     lookup.add_argument("--collection", choices=COLLECTIONS, default=FAILURES)
     lookup.add_argument("--q", required=True)
     lookup.add_argument("--k", type=positive, default=10)
+    embed_bench = commands.add_parser("bench-embed")
+    embed_bench.add_argument("--model", required=True)
+    embed_bench.add_argument("--batch-size", type=positive, default=8)
+    embed_bench.add_argument("--repeats", type=positive, default=3)
+    embed_bench.add_argument("--out", type=Path)
     agents = commands.add_parser("agents").add_subparsers(dest="agent", required=True)
     design = agents.add_parser("design")
     design.add_argument("--pack", type=Path, required=True)
@@ -71,6 +77,12 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "bench-embed":
+            report = json_report(benchmark_embeddings(args.model, batch_size=args.batch_size, repeats=args.repeats))
+            if args.out:
+                args.out.write_text(report, encoding="utf-8")
+            print(report, end="")
+            return 0
         if args.command == "k2":
             return run_k2_command(args)
         if args.command == "search":
