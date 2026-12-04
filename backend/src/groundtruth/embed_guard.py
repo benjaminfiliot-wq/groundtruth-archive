@@ -1,6 +1,7 @@
 """Classification sélective sur embeddings locaux."""
 
 import json
+import logging
 import math
 import os
 from functools import lru_cache
@@ -23,6 +24,9 @@ LABELS = {
 }
 
 
+logger = logging.getLogger(__name__)
+
+
 def model_name():
     # Même normalisation que le reste du moteur (casse, espaces, « :latest »).
     return providers.embedding_model()
@@ -38,7 +42,12 @@ def profile_path():
 
 
 def configured():
-    return bool(profile_path())
+    path = profile_path()
+    if path and not Path(path).is_file():
+        # Un profil absent ne doit pas passer pour un garde-fou actif qui s'abstient en silence.
+        logger.warning("Profil du garde-fou par embedding introuvable : %s", path)
+        return False
+    return bool(path)
 
 
 def embed(texts):
