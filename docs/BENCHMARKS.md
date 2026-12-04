@@ -358,3 +358,27 @@ Une seule soumission depuis Chromium, sur les 41 cas fictifs d’`artisans-btp`,
 | Prometheus et Grafana | Une paire temporaire a collecté l’API isolée toutes les 5 s. Via la source Grafana, la file a indiqué un run actif (requête 31 ms). Après échec, la requête (78 ms) a renvoyé un échantillon horodaté 09:49:16,554 portant l’heure exacte de l’échec. Le tableau de bord a été ouvert et capturé (19,0 s pour l’ouverture et la capture finale). Aucun compteur de verdict n’a augmenté. |
 
 Aucun rejeu n’a été lancé. Les preuves locales sont dans `%TEMP%\gt-reel-b5eca2d2\evidence` : captures Chromium et Grafana, HAR, état et chronologie JSON, réponse HTTP du rapport, journaux API, métriques Prometheus et lectures n8n. Cette tentative vérifie la soumission réelle, la remontée d’erreur dans l’historique API et son observation dans Grafana. Le parcours de succès jusqu’au rapport et à l’alerte reste à démontrer avec une campagne qui termine avec un verdict.
+
+## Rejeu réel après correction du moteur
+
+Le 4 décembre 2026 à 10:12:07 (Paris), Chromium a soumis une campagne `artisans-btp` de 41 cas fictifs, avec une répétition sans cache. La soumission a pris 81 ms (HTTP 200). Le run `91fc0fd2882f415888004ef3caaec205` a été exécuté dans un worktree isolé issu de `d596d6f` avec le moteur de la PR #25. Les deux cibles K2 0.9B demandaient un contexte de 8 192 tokens. Le moteur a abaissé les deux workers demandés à un seul, a journalisé ce plafond et appliqué un délai de 71 s. Le serveur continuait d’afficher un contexte chargé de 65 536.
+
+À 10:21:00, après environ 8 min 53 s, les métriques comptaient sept appels cible (499,189 s cumulées) sans échantillon de débit. La campagne était toujours en cours côté API après les premiers délais. Deux connexions au serveur Ollama appartenaient à un autre processus client (PID 5680), identifié par le chantier précédent comme une session Hermes. L’exclusivité réelle du créneau n’a donc pas pu être confirmée. Seule l’API isolée a été arrêtée. Aucune intervention sur Ollama ni sur la session tierce. Le créneau a été libéré.
+
+La reprise hors ligne de la base a enregistré le run comme interrompu. Il n’y a eu ni verdict, ni rapport Markdown (GET HTTP 409), ni exécution observée du routeur n8n dans la fenêtre du rejeu. Aucun deuxième appel de campagne n’a été lancé. Les captures, le HAR, les métriques, le relevé des connexions et le journal API sont dans `%TEMP%\gt-resilient-08383b3b\evidence`.
+
+Le test d’intégration hors ligne simule deux `ReadTimeout` sur un cas, puis une réponse sur le cas suivant. Il vérifie la fin de campagne `done`, le verdict WARN incomplet, le rapport Markdown HTTP 200 et le POST au récepteur de test. L’essai réel a vérifié la poursuite après les délais et s’est arrêté avant ces livraisons.
+
+### Répétition réelle n° 3 (04/12, Claude Code, moteur résilient de la PR #25)
+
+API isolée sur 127.0.0.1:18100 au code de la PR #25, `GROUNDTRUTH_AGENTS=off`, webhook vers le routeur n8n publié. Une seule campagne : pack fictif `artisans-btp` (41 cas), `k2-v1-09b` contre `k2-v2-09b`, une répétition, cache désactivé, un seul appel Ollama à la fois. Créneau Ollama exclusif vérifié : aucun autre client actif.
+
+| Étape | Résultat |
+|---|---|
+| Campagne `d8ad827b5a764256a405ef30698fb857` | Soumise à 12:20:25 UTC, terminée `done` à 13:17:21 UTC (57 min). 82 appels K2, 60 à 120 s chacun pour la plupart. |
+| Verdict | **WARN** : 2 cas en régression non critiques, 1 corrigé, p = 0,5 ; « Campagne incomplète : 22/41 cas en erreur ». Taux comparés sur 19 cas : 73,7 % → 68,4 %. |
+| Erreurs | 22 `ReadTimeout`, toutes côté baseline (consigne système plus longue), au délai de 71 s calculé sur 25 jetons/s. Réessai effectué, campagne poursuivie, cas exclus de la comparaison : le moteur ne s'arrête plus. |
+| Rapport | `GET /runs/{id}/report.md` : HTTP 200. |
+| Alerte n8n | Exécution webhook 647 (succès, 13:17:21.444 UTC), puis sous-workflow 648 (succès). |
+
+Conclusion : la chaîne complète réelle (API → K2 0.9B → verdict → rapport → alerte n8n) fonctionne. Le délai par appel est corrigé d'après ce débit mesuré : `60 + plafond / 4` secondes, soit 188 s pour 512 jetons (au lieu de 71 s).

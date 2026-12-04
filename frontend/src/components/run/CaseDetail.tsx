@@ -16,6 +16,15 @@ export function CaseDetail({ c }: { c: CaseResult }) {
         Une sortie représentative par version.
         {outputs.identical ? " Les deux sorties affichées sont identiques." : null}
       </p>
+      {c.errors && (
+        <ul className="text-sm text-red-800">
+          {Object.entries(c.errors).flatMap(([side, errors]) =>
+            errors.map(({ repeat, reason }) => (
+              <li key={`${side}-${repeat}`}>{side === "baseline" ? "Référence" : "Candidate"} · répétition {repeat} · {reason}</li>
+            )),
+          )}
+        </ul>
+      )}
       <Ragas c={c} />
     </div>
   );

@@ -60,7 +60,7 @@ def generate(target: Target, task: str, source: str, context: Sequence[str] = ()
         headers={"Authorization": f"Bearer {key}"} if key else {},
         timeout=model_timeout(),
     ), system="openai")
-    return data["choices"][0]["message"]["content"]
+    return response_content(data, openai=True)
 
 
 def model_timeout() -> float:
@@ -103,7 +103,18 @@ def ollama_chat(model, messages, options=None, base_url=None, think=None, *, jso
         json=body,
         timeout=model_timeout(),
     ))
-    return data["message"]["content"]
+    return response_content(data)
+
+
+def response_content(data, *, openai=False) -> str:
+    try:
+        message = data["choices"][0]["message"] if openai else data["message"]
+        content = message["content"]
+    except (KeyError, TypeError, IndexError) as exc:
+        raise k2.InvalidModelResponse("Réponse du modèle invalide") from exc
+    if not isinstance(content, str):
+        raise k2.InvalidModelResponse("Contenu du modèle invalide")
+    return content
 
 
 LEGACY_EMBED_MODEL = "bge-m3"

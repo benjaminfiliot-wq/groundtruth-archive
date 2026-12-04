@@ -141,3 +141,54 @@ def test_webhooks(monkeypatch):
     verdict = {"decision": "WARN"}
     alert(verdict)
     assert calls == [("http://un.invalid", verdict), ("http://deux.invalid", verdict)]
+
+@pytest.mark.parametrize("fails_twice", [False, True])
+def test_model_timeout_retries_and_preserves_other_cases(
+    pack, baseline, monkeypatch, caplog, fails_twice,
+):
+    from groundtruth import engine
+    from groundtruth.reports import markdown_report
+
+    reference = run_campaign(pack, baseline, repeats=1)
+    target = baseline.model_copy(update={"provider": "ollama"})
+    inputs = []
+    delays = []
+    real_generate = providers.generate
+
+    def generate(_target, task, source, context):
+        inputs.append(source)
+        if source == pack.cases[0].input and len(inputs) <= (2 if fails_twice else 1):
+            raise httpx.ReadTimeout("details must stay out of the report")
+        return real_generate(baseline, task, source, context)
+
+    monkeypatch.delenv("OLLAMA_NUM_PARALLEL", raising=False)
+    monkeypatch.setattr(engine, "sleep", delays.append)
+    monkeypatch.setattr(providers, "ollama_available", lambda: False)
+    monkeypatch.setattr(providers, "generate", generate)
+    campaign = run_campaign(pack, target, repeats=1, workers=4, no_cache=True)
+    assert inputs == [pack.cases[0].input, *(case.input for case in pack.cases)]
+    assert delays == [0.25]
+    assert "OLLAMA_NUM_PARALLEL" in caplog.text
+
+    verdict = compare(pack, reference, campaign)
+    if fails_twice:
+        repeat = campaign.as_json()["cases"][0]["repeats"][0]
+        assert (repeat["passed"], repeat["checks"], repeat["error"]) == (False, [], "ReadTimeout")
+        assert verdict["cases"][0]["errors"] == {
+            "baseline": [], "candidate": [{"repeat": 1, "reason": "ReadTimeout"}],
+        }
+        assert verdict["cases"][0]["status"] == "error"
+        assert verdict["compared_cases"] == len(pack.cases) - 1
+        assert verdict["decision"] == "WARN"
+        assert verdict["regressed"] == 0
+        assert "ReadTimeout" in markdown_report(verdict)
+        sent = []
+        monkeypatch.setenv("GROUNDTRUTH_WEBHOOKS", "http://local.invalid/webhook")
+        monkeypatch.setattr(httpx, "post", lambda url, **kwargs: (
+            sent.append(kwargs["json"]) or httpx.Response(200, request=httpx.Request("POST", url))
+        ))
+        alert(verdict)
+        assert sent == [verdict]
+    else:
+        assert verdict["error_cases"] == 0
+        assert verdict["decision"] == "PASS"

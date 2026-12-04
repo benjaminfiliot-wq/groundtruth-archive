@@ -26,6 +26,8 @@ def markdown_report(verdict: dict) -> str:
         f"{verdict['candidate_latency_s']:.3f} s",
     ]
     lines.extend(f"- {reason}" for reason in verdict["reasons"])
+    if verdict.get("error_cases"):
+        lines.append(f"- Cas comparés : {verdict['compared_cases']}")
     if cache := verdict.get("cache"):
         lines.append(f"- Cache Warmstart : {cache['hits']} réutilisations, {cache['misses']} absences")
     if flags := verdict.get("guardrail"):
@@ -35,14 +37,19 @@ def markdown_report(verdict: dict) -> str:
         lines.extend(["", "## Analyse des régressions", "", markdown_text(summary)])
     lines.extend([
         "", "## Cas", "",
-        "| Cas | Tâche | Critique | Référence | Candidate | Statut | Instable | Contrôles en échec |",
+        "| Cas | Tâche | Critique | Référence | Candidate | Statut | Instable | Contrôles en échec et erreurs modèle |",
         "|---|---|---|---:|---:|---|---|---|",
     ])
     for case in verdict["cases"]:
+        errors = case.get("errors", {})
+        details = [
+            f"{side}, répétition {error['repeat']} : {error['reason']}"
+            for side, entries in errors.items() for error in entries
+        ]
         cells = [
             case["case_id"], case["task"], "oui" if case["critical"] else "non",
             f"{case['baseline_rate']:.0%}", f"{case['candidate_rate']:.0%}", case["status"],
-            "oui" if case["flaky"] else "non", ", ".join(case["failed_checks"]),
+            "oui" if case["flaky"] else "non", ", ".join(case["failed_checks"] + details),
         ]
         lines.append("| " + " | ".join(
             cell.replace("|", r"\|").replace("\n", " ").replace("\r", " ") for cell in cells

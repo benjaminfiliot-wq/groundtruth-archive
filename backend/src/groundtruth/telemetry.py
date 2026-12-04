@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from time import perf_counter
 
 from fastapi import Response
+from httpx import DecodingError
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter
@@ -186,6 +187,8 @@ def traced_call(
         response = send()
         response.raise_for_status()
         data = response.json()
+        if not isinstance(data, dict):
+            raise DecodingError("Le JSON du modèle doit être un objet")
         call.record(data)
     return data
 

@@ -270,9 +270,12 @@ def test_delai_k2_libere_la_file(app, tmp_path, monkeypatch, caplog):
     with TestClient(app) as client:
         first = submit(client, baseline="premiere")
         second = submit(client, baseline="deuxieme")
-        failed = finished_run(client, first["id"])
-        assert failed["status"] == "error"
-        assert failed["failure_reason"] == "Délai du fournisseur de modèle dépassé"
+        # Moteur résilient (PR #25) : un délai dépassé ne tue plus la campagne ;
+        # les cas sont marqués en erreur et le verdict signale une campagne incomplète.
+        incomplete = finished_run(client, first["id"])
+        assert incomplete["status"] == "done"
+        assert incomplete["verdict"]["decision"] in {"WARN", "BLOCK"}
+        assert incomplete["verdict"]["error_cases"] > 0
+        assert any("incomplète" in reason for reason in incomplete["verdict"]["reasons"])
         assert finished_run(client, second["id"])["status"] == "done"
-        assert "run_failed" in caplog.text
         assert "adresse interne fictive" not in caplog.text

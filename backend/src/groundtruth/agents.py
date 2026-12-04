@@ -341,7 +341,7 @@ def compare_with_agents(pack, baseline, candidate, campaign, compare, *, analyze
         entries = [
             (f"{side}/{case.case_id}/{index}", repeat.output)
             for side in ("baseline", "candidate") for case in state[side].cases
-            for index, repeat in enumerate(case.repeats, 1)
+            for index, repeat in enumerate(case.repeats, 1) if not repeat.error
         ]
         flags = guardrail(pack, entries, phase="output", reasoner=reasoner)
         verdict = compare(pack, state["baseline"], state["candidate"])

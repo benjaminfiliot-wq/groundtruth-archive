@@ -56,6 +56,6 @@ prompts:
     Passages :
     {context}
 options:
-  num_ctx: 32768
+  num_ctx: 8192
   temperature: 0.6
   seed: 7

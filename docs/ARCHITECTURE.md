@@ -160,6 +160,10 @@ transmis. Groundtruth retire toujours cette option avant l'appel au modèle.
   - `PASS` sinon.
 - **Alertes** : si décision ≠ PASS, POST JSON du verdict vers chaque URL de `GROUNDTRUTH_WEBHOOKS` (séparées par des virgules ; n8n en premier).
 
+Pour Ollama, le moteur plafonne le nombre de workers demandés à `OLLAMA_NUM_PARALLEL` (1 par défaut dans le processus Groundtruth) et journalise tout plafonnement. Indiquer la même valeur que celle du serveur Ollama. Les deux cibles de démo 0.9B demandent 8 192 tokens de contexte. Pour une cible K2 via Ollama avec un plafond positif, le délai est de `30 + ceil(2 × plafond / 25)` secondes, soit 71 s pour 512 tokens. Les 30 s couvrent la lecture et la mise en route. La marge de 2 applique la mesure CPU de 25 tok/s avec un débit de dimensionnement de 12,5 tok/s. `GROUNDTRUTH_MODEL_TIMEOUT` reste prioritaire. Les profils auxiliaires, les autres transports et les générations sans plafond positif conservent leurs délais par défaut.
+
+Une erreur de transport HTTP, de statut HTTP ou de réponse modèle inexploitable lors de la génération d’une répétition est réessayée une fois après 250 ms. Après deux échecs, la répétition brute a `passed: false`, `checks: []` et un champ `error` indiquant le type d’erreur et, le cas échéant, le statut HTTP. Elle reste hors cache et les autres répétitions continuent. Une erreur de configuration ou de programmation peut encore interrompre le run.
+
 ### 4.1 Verdict (JSON, identique dans le CLI, l'API et le frontend)
 
 ```json
@@ -181,6 +185,8 @@ transmis. Groundtruth retire toujours cette option avant l'appel au modèle.
 `sample_output` = `candidate_output` (compatibilité). `cache` vient du § 10 ; `analysis` est rempli par l'agent analyste de causes (§ 9) quand il a tourné.
 Les comparaisons enrichies incluent `guardrail: [{phase, entry, kind}]` et, après
 analyse, `analysis_summary` contient le résumé utilisé dans le rapport Markdown.
+
+Les verdicts récents exposent `error_cases` et `compared_cases`. Une paire dont au moins une répétition a une erreur définitive a le statut `error`, avec `errors: {baseline: [{repeat, reason}], candidate: [{repeat, reason}]}` (index de répétition à partir de 1). Les deux côtés de cette paire sont exclus des taux globaux, de McNemar et des régressions. Les taux globaux valent 0 en l’absence de paire comparable et le rapport indique alors zéro cas comparés. La tolérance est de zéro paire en erreur. Dès la première, le verdict mentionne « Campagne incomplète » et un PASS devient WARN. Un BLOCK établi par les paires comparables reste prioritaire. Le run produit le verdict et le rapport et suit le routage habituel des WARN et BLOCK. Les anciens verdicts gardent leur forme.
 
 ### 4.2 Banc du détecteur (`groundtruth benchmark`)
 `mutations.yaml` du pack : liste `{id, label: regression|neutral, providers?: [ollama, openai, stub], description?, apply: {...}}` (sans `providers` : toutes les cibles ; une mutation dont le fournisseur de la cible n'est pas listé est ignorée) avec `apply` parmi `drop_prompt_line: <n>`, `replace_prompt: {from, to}`, `swap_model: <modèle>`, `set_option: {clé: valeur}`, `drop_stub_rule: {task, index}`, `noop_whitespace: true`. Pour chaque mutation : campagne candidate, prédiction = décision `BLOCK` (et `WARN` en variante). Sorties : précision, rappel, faux positifs, temps moyen de détection.
@@ -425,6 +431,8 @@ uv tool run ruff check backend --statistics
 uv tool run bandit -q -r backend/src
 uv tool run pip-audit --path backend/.venv/Lib/site-packages --progress-spinner off
 ```
+
+La résilience des appels modèle, le plafond de parallélisme Ollama et le verdict incomplet sont couverts par des tests hors ligne dans `backend/tests/test_engine.py` et `backend/tests/test_interfaces.py` (rapport et webhook simulé). Suite hors Ollama : 170 tests réussis, 7 sautés et 2 désélectionnés. Frontend : 102 tests réussis, typecheck et lint verts. Voir les mesures de répétition dans [BENCHMARKS.md](BENCHMARKS.md).
 
 Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Playwright sur Chromium avec FastAPI, SQLite temporaire et un build de production Next.js. Le parcours vérifié sous Windows couvre la campagne `stub-v1` contre elle-même sur `artisans-btp`, le verdict PASS, le téléchargement et la lecture de `report.md`, la file de revue vide, la recherche et l'état partiel de K2 sans Ollama. Un échec local a confirmé la production d'une capture et d'une trace. Les commandes locales figurent dans [le guide frontend](../frontend/README.md#essai-contre-lapi-réelle-sans-ollama).
 
