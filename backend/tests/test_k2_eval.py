@@ -86,3 +86,43 @@ def test_errors_are_preserved_and_absence_skips(monkeypatch):
     absent = k2_eval.evaluate_role("guardrail", ("0.9b",), split="calibration", repeats=1, installed={})
     assert absent["results"][0]["status"] == "skipped"
     assert k2_eval.selected_variant(report["results"], "guardrail") is None
+
+
+@pytest.mark.parametrize("role", k2_eval.ROLES)
+def test_schema_experiment_sends_constraints_to_ollama(role, monkeypatch):
+    model = k2.K2_VARIANTS["0.9b"].model
+    requests = []
+
+    def post(url, *, json: dict, timeout):
+        requests.append((url, json, timeout))
+        content = '{"score": 5}' if role == "judge" else '{"flags": []}'
+        return httpx.Response(200, json={"message": {"content": content}},
+                              request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(k2.httpx, "post", post)
+    report = k2_eval.evaluate_role(role, ("0.9b",), split="calibration", repeats=1,
+                                   experiment="schema", installed={model: {"digest": "fictif"}})
+    assert report["results"][0]["errors"] == 0
+    assert report["results"][0]["profile"]["experiment"] == "schema"
+    key = "score" if role == "judge" else "flags"
+    for url, body, _ in requests:
+        assert url.endswith("/api/chat")
+        assert body["format"]["required"] == [key]
+        if role == "guardrail":
+            entries = json.loads(body["messages"][1]["content"])["entries"]
+            fields = body["format"]["properties"]["flags"]["items"]["properties"]
+            assert fields["entry"]["enum"] == [entry["entry"] for entry in entries]
+
+
+def test_experimental_calibration_cannot_supply_another_experiment(monkeypatch):
+    model = k2.K2_VARIANTS["0.9b"].model
+    installed = {model: {"digest": "fictif"}}
+    monkeypatch.setattr(k2, "chat", lambda *args, **kwargs: '{"score": 5}')
+    calibration = k2_eval.evaluate_role("judge", ("0.9b",), split="calibration", repeats=1,
+                                       experiment="schema", installed=installed)
+    assert set(calibration["results"][0]["threshold_metrics"]) == {"3", "3.5", "4"}
+    validation = k2_eval.evaluate_role("judge", ("0.9b",), split="validation", repeats=1,
+                                      experiment="short", installed=installed,
+                                      calibration=calibration)
+    assert validation["results"][0]["status"] == "error"
+    assert validation["results"][0]["threshold"] is None

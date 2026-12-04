@@ -54,11 +54,13 @@ def main(argv: list[str] | None = None) -> int:
     calibrate.add_argument("--split", choices=("calibration", "validation"), required=True)
     calibrate.add_argument("--repeats", type=positive, default=1)
     calibrate.add_argument("--thresholds-from", type=Path)
+    calibrate.add_argument("--experiment", choices=k2_eval.EXPERIMENTS, default="reference")
     calibrate.add_argument("--out", type=Path, required=True)
     embed_guard = k2_commands.add_parser("embed-guard")
     embed_guard.add_argument("--profile", type=Path, required=True)
     embed_guard.add_argument("--out", type=Path, required=True)
     embed_guard.add_argument("--compare-k2", action="store_true")
+    embed_guard.add_argument("--k2-schema", action="store_true")
     summarize = k2_commands.add_parser("summarize")
     summarize.add_argument("--reports", type=Path, required=True)
     summarize.add_argument("--benchmarks", type=Path, required=True)
@@ -169,13 +171,17 @@ def run_k2_command(args):
     if args.k2_command == "embed-guard":
         from .embed_guard_eval import run
 
-        run(args.profile, args.out, compare_k2=args.compare_k2)
+        if args.k2_schema and not args.compare_k2:
+            raise ValueError("--k2-schema exige --compare-k2")
+        run(args.profile, args.out, compare_k2=args.compare_k2, constrained=args.k2_schema)
         return 0
     if args.k2_command == "summarize":
         rows = k2_reports.collect_reports(args.reports)
         k2_reports.update_benchmarks(args.benchmarks, rows)
         return 0
     roles = k2_eval.ROLES if args.role == "all" else (args.role,)
+    if args.experiment == "scale" and roles != ("judge",):
+        raise ValueError("L’expérience scale exige --role judge")
     variants = tuple(k2.K2_VARIANTS) if args.variant == "all" else (args.variant,)
     calibration = k2_reports.read_json(args.thresholds_from) if args.thresholds_from else None
     if args.split == "validation" and "judge" in roles:
@@ -188,7 +194,8 @@ def run_k2_command(args):
               "fixture_sha256": {}, "results": []}
     for role in roles:
         part = k2_eval.evaluate_role(role, variants, split=args.split, repeats=args.repeats,
-                                    calibration=calibration, installed=installed)
+                                    calibration=calibration, installed=installed,
+                                    experiment=args.experiment)
         report["fixture_sha256"].update(part["fixture_sha256"])
         report["results"].extend(part["results"])
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -197,5 +204,9 @@ def run_k2_command(args):
         print("Validation diagnostique : la qualification exige trois répétitions.")
     elif args.split == "validation":
         for role in roles:
-            print(f"{role} : {k2_eval.selected_variant(report['results'], role) or 'aucun profil validé'}")
+            model = k2_eval.selected_variant(report["results"], role)
+            if args.experiment == "reference":
+                print(f"{role} : {model or 'aucun profil validé'}")
+            else:
+                print(f"{role} : {model or 'aucun modèle aux seuils'} (expérience {args.experiment})")
     return 2 if any(result["status"] == "error" for result in report["results"]) else 0
