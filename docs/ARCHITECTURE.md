@@ -224,13 +224,15 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/benchmarks` | `[{id, created_at, pack, target, status, block: {precision, recall, false_positives}}]` |
 | GET | `/benchmarks/{id}` | `{id, status, created_at, finished_at, pack, target, result}` (`result` = sortie JSON du banc, § 4.2) |
 
-`status` ∈ `queued`, `running`, `done`, `error`. Les campagnes interrompues à la suite d'un arrêt de l'API passent à `error` au redémarrage. Stockage : SQLite (`GROUNDTRUTH_DB`, défaut `data/groundtruth.db`), Postgres en option. CORS autorisé pour `http://localhost:3000`.
+`status` ∈ `queued`, `running`, `done`, `error`. Les campagnes interrompues à la suite d'un arrêt de l'API passent à `error` au redémarrage. Un délai dépassé du fournisseur fait passer la campagne en `error` avec une raison dédiée. Stockage : SQLite (`GROUNDTRUTH_DB`, défaut `data/groundtruth.db`), Postgres en option.
+Les origines CORS doivent être explicites. Par défaut, `http://localhost:3000` et `http://127.0.0.1:3000` sont autorisées avec GET et POST et les en-têtes `Authorization` et `Content-Type`. Les erreurs de validation (422) conservent les champs `loc`, `msg` et `type`. Les erreurs inattendues (500) rendent un message générique dans `detail`.
 Les campagnes de l'API analysent automatiquement les verdicts WARN et BLOCK.
 `POST /runs` et `POST /benchmarks` acceptent aussi `no_cache: true`.
 `POST /packs/{id}/proposals` accepte un corps facultatif `{n: 5, logs: [...]}`
 et répond `{id, status: "done"}` après écriture du lot. Les journaux, s'ils sont
 fournis, sont déjà anonymisés. La lecture renvoie `[{id, cases}]`, un élément par
 fichier de propositions.
+Les champs `repeats`, `n` et `k` de l'API vont de 1 à 100. La requête de recherche est limitée à 4 096 caractères. Un `request_id` fourni contient de 1 à 256 caractères, et une note de revue jusqu'à 8 192 caractères. Ces deux champs refusent le caractère nul.
 
 Dans la file de revue, la première raison applicable est retenue dans l'ordre `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Les anciennes campagnes peuvent renvoyer `baseline_output: null` et les anciens avis `created_at: null`. Les champs `block` et `result` du benchmark valent `null` tant qu'aucun résultat n'est disponible.
 
@@ -394,6 +396,22 @@ Choix retenus (détails : `infra/README.md`, `infra/langfuse/README.md`, `infra/
 Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorties des agents sont vérifiées et recoupées, et les branches fusionnées.
 
 ## 14. État
+
+Validation backend du 04/12 sur Postgres 17 et pgvector 0.8.7 jetables. Une base vide et une base issue du premier commit Postgres de `main` (`8c072fc`) ont démarré. Deux démarrages successifs sur la base historique ont conservé la campagne, son rapport et sa revue. Sous charge, 20 campagnes stub ont rendu BLOCK, avec 1 920 lectures concurrentes en 32,48 s et des compteurs Prometheus cohérents. Après arrêt forcé du PID de test, la campagne en cours est passée à `error` et celle en attente à `done`. Les événements de fin de campagne portent l'identifiant et le verdict, et les événements d'échec portent l'identifiant et le type d'erreur, sous forme JSON dans les journaux du processus.
+
+La suite avec l'extra Ragas compte 176 réussites et trois sauts hors Postgres. Le délai K2 est vérifié sur un transport HTTP simulé. L'audit du jeu de dépendances de base ne signale aucune vulnérabilité connue. L'extra Ragas conserve un avis sans correctif proposé pour `diskcache 5.6.3` (`PYSEC-2026-2447`). Bandit signale six alertes de sévérité faible. Le contrôle Ruff `E9,F` passe et le profil étendu conserve des alertes.
+
+Depuis la racine, avec `GROUNDTRUTH_TEST_POSTGRES_URL` vers une instance jetable et `OLLAMA_BASE_URL=http://127.0.0.1:1` pour la suite :
+
+```powershell
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -rs
+# Pour l'essai HTTP, sélectionner une base jetable vide dans GROUNDTRUTH_TEST_POSTGRES_URL.
+uv run --project backend --python 3.12 --locked --extra ragas python backend/tests/check_production.py
+uv tool run ruff check backend --select E9,F
+uv tool run ruff check backend --statistics
+uv tool run bandit -q -r backend/src
+uv tool run pip-audit --path backend/.venv/Lib/site-packages --progress-spinner off
+```
 
 Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Playwright sur Chromium avec FastAPI, SQLite temporaire et un build de production Next.js. Le parcours vérifié sous Windows couvre la campagne `stub-v1` contre elle-même sur `artisans-btp`, le verdict PASS, le téléchargement et la lecture de `report.md`, la file de revue vide, la recherche et l'état partiel de K2 sans Ollama. Un échec local a confirmé la production d'une capture et d'une trace. Les commandes locales figurent dans [le guide frontend](../frontend/README.md#essai-contre-lapi-réelle-sans-ollama).
 
