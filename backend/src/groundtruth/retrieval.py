@@ -103,7 +103,10 @@ class HybridConfig:
     vector_limit: int = RERANK_LIMIT
 
 
-DEFAULT_HYBRID = HybridConfig()
+# Réglage retenu sur le jeu de calibration seul, puis mesuré sur le jeu de validation (docs/BENCHMARKS.md).
+# Poids vectoriel dix fois supérieur et k = 10 : BM25 départage les quasi-égalités et rattrape les mots
+# exacts (identifiants, références) sans plus noyer le classement vectoriel.
+DEFAULT_HYBRID = HybridConfig(rrf_k=10, vector_weight=10, lexical_limit=20)
 
 
 def hybrid_ranking(query, documents, vector_ranking, config=None):

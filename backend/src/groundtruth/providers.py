@@ -119,8 +119,12 @@ def response_content(data, *, openai=False) -> str:
 
 LEGACY_EMBED_MODEL = "bge-m3"
 DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
-RETRIEVAL_TASK = "Given a search query, retrieve relevant Groundtruth cases or regressions."
-QWEN_EMBED_CONTEXT = 8192
+# Consigne de l'exemple de l'éditeur pour la recherche de passages ; mesurée à égalité ou mieux que
+# les autres consignes essayées (docs/BENCHMARKS.md, « Recherche hybride réglée »).
+RETRIEVAL_TASK = "Given a web search query, retrieve relevant passages that answer the query"
+# Contexte d'embedding : le plus long texte réel fait 135 jetons et le pire cas (deux sorties de 512 jetons)
+# environ 880 ; les vecteurs sont identiques à 8 192 et la mémoire chargée passe de 1,28 à 0,88 Go.
+QWEN_EMBED_CONTEXT = 2048
 
 
 def embedding_model() -> str:

@@ -31,8 +31,9 @@ def test_hybrid_reranking_and_invalid_json(monkeypatch):
     ])
     before = search_documents("DEFAUT", FAILURES, docs)
     assert [item["id"] for item in before] == ["lex", "vec"]
-    assert before[0]["rrf_score"] == 1 / 61 + 1 / 62
-    assert before[1]["rrf_score"] == 1 / 61
+    # Réglage par défaut : k = 10, poids 1 pour BM25 et 10 pour les vecteurs.
+    assert before[0]["rrf_score"] == 1 / 11 + 10 / 12
+    assert before[1]["rrf_score"] == 10 / 11
 
     def chat(profile, messages, *, json_format):
         assert profile.model == "ifm/k2-horizon:0.9b"

@@ -63,8 +63,25 @@ def test_hybride_ordonne_selon_les_poids_et_borne_les_listes():
 
 
 def test_reglage_par_defaut_est_celui_mesure():
-    assert DEFAULT_HYBRID == HybridConfig(**DEFAULT_HYBRID.__dict__)
-    assert hybrid_ranking("x", [Document("a", "x", {})], ["a"]) == hybrid_ranking("x", [Document("a", "x", {})], ["a"], DEFAULT_HYBRID)
+    # Réglage retenu sur la calibration (docs/BENCHMARKS.md) : changer une valeur exige de remesurer.
+    assert DEFAULT_HYBRID == HybridConfig(analyzer="plain", rrf_k=10, vector_weight=10, lexical_weight=1,
+                                          lexical_limit=20, vector_limit=20)
+    assert providers.RETRIEVAL_TASK == "Given a web search query, retrieve relevant passages that answer the query"
+    documents = [Document("a", "x", {})]
+    assert hybrid_ranking("x", documents, ["a"]) == hybrid_ranking("x", documents, ["a"], DEFAULT_HYBRID)
+
+
+def test_le_reglage_par_defaut_ne_noie_plus_les_vecteurs():
+    """Cause de la dégradation : à poids égaux, un mot commun placé haut par BM25 doublait un cas hors sujet."""
+    documents = [Document(key, text, {}) for key, text in (
+        ("pertinent", "Des cambrioleurs ont fracturé une fenêtre."),
+        ("voisin", "Je ne peux plus fermer la maison, les clés sont avec moi."),
+        ("autre", "Devis pour peindre les boiseries."))]
+    # BM25 aime « maison » et « plus » (cas voisin), les vecteurs aiment le cas pertinent.
+    query = "La maison ne ferme plus après un cambriolage"
+    vector = ["pertinent", "autre", "voisin"]
+    assert hybrid_ranking(query, documents, vector, HybridConfig())[0][0] == "voisin"
+    assert hybrid_ranking(query, documents, vector)[0][0] == "pertinent"
 
 
 def test_jeux_de_calibration_et_de_validation_sont_disjoints():

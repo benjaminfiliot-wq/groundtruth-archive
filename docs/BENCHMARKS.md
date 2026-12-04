@@ -396,7 +396,7 @@ Chantier `hermes-embeddings-cache`, créneau Ollama exclusif de 15:00 à 15:14 (
 | 4 096 | 1,01 Go (1 010 953 092 o) | non, de peu |
 | 2 048 | 0,88 Go (877 783 940 o) | oui |
 
-Le critère « ≤ 1 Go » n'est atteint qu'à 2 048 tokens. Le défaut du produit reste 8 192 (documents longs, contexte documenté au § 11) : ce n'est pas modifié pour faire passer le critère.
+Le critère « ≤ 1 Go » n'est atteint qu'à 2 048 tokens. Le défaut du produit restait 8 192 dans ce chantier : ce n'est pas modifié pour faire passer le critère. Il est passé à 2 048 ensuite, sur mesure de la longueur réelle des textes (section « Recherche hybride réglée et contexte d'embedding »).
 
 Défaut trouvé et corrigé : le garde-fou par embedding (`embed_guard.embed`) n'envoyait pas `num_ctx`. Avec le garde-fou actif, la recherche (8 192) et le garde-fou (32 768) se rechargeaient mutuellement dans Ollama et le modèle occupait 2,88 Go. Il envoie maintenant le même contexte que la recherche et lit le modèle normalisé comme le reste du moteur (casse, espaces, `:latest`). Après correction, `/api/ps` indique 8 192 et 1,28 Go après un appel du garde-fou puis un appel de recherche. Tests : `test_guard_embeds_with_the_same_qwen_context_as_retrieval` et `test_guard_profile_is_tied_to_the_embedding_model` (ils échouent sur l'ancien code).
 
@@ -453,6 +453,119 @@ uv run --project backend --python 3.12 --locked python scripts/mesure_memoire_em
 bash scripts/preuve_cache_froid_chaud.sh docs/benchmarks/embeddings-cache
 GROUNDTRUTH_DB=<base de la passe froide> bash scripts/preuve_cache_invalidation.sh <dossier de travail> docs/benchmarks/embeddings-cache
 uv run --project backend --python 3.12 --locked pytest backend/tests/test_embeddings_cache.py -q
+```
+
+## Recherche hybride réglée et contexte d'embedding (04/12, Hermes, créneau Ollama exclusif)
+
+Chantier `hermes-embeddings-hybride`, créneau Ollama de 16:59 à 17:24 (Paris), `qwen3-embedding:0.6b` (empreinte `ac6da0df…15621d`), machine décrite plus haut, données fictives, aucun appel à K2. Scripts : `scripts/mesure_hybride.py` (étapes `collect`, `evaluate`, `lengths`, `contexts`). Résultats bruts : `docs/benchmarks/embeddings-hybride/` (`variantes.json`, `intervalles.json`, `longueurs.json`, `contextes.json`, `contextes-troncature.json`, `bench-calibration-final.json`, `bench-validation-final.json`). Les vecteurs ne sont pas versionnés.
+
+**Constat de départ.** Le « 0,643 contre 0,893 » de la PR 36 est un Rappel@3 sur 28 requêtes passant par l'API. Sur le banc de 42 requêtes, la même dégradation se mesure en nDCG@10 : hybride 0,813 contre 0,969 pour les vecteurs seuls (consigne Groundtruth, `num_ctx` 8 192).
+
+### Protocole
+
+- **Jeu de calibration** : `embed_queries.yaml`, 42 requêtes (14 groupes de 3), corpus de 35 cas. Seul jeu utilisé pour choisir un paramètre.
+- **Jeu de validation** : `embed_queries_validation.yaml`, 30 requêtes (10 groupes), corpus de 86 cas des packs, **aucun cas et aucune requête en commun** avec la calibration (vérifié par `test_jeux_de_calibration_et_de_validation_sont_disjoints`). Jamais regardé avant le choix du réglage.
+- Les documents et les requêtes ont été encodés une seule fois par consigne (4 consignes : aucune, Groundtruth actuelle, « web » de l'éditeur, « cas-clients » rédigée pour ce corpus), puis 360 réglages de fusion ont été rejoués hors ligne sur ces vecteurs : analyseur lexical (simple ou français avec mots vides et racine légère), k de RRF (60, 20, 10), poids vectoriel (1, 2, 3, 5, 10), liste BM25 (entière, 20, 5). Choix sur la calibration seule (meilleur nDCG@10 hybride), puis mesure sur la validation. Les intervalles à 95 % sont des bootstraps appariés par groupe (20 000 tirages, graine 7) ; avec 10 groupes en validation ils sont larges.
+
+### Pourquoi l'hybride dégradait
+
+| Constat (calibration, réglage d'avant : k = 60, poids 1/1, lexique simple) | Valeur |
+|---|---|
+| nDCG@10 BM25 seul / vecteurs seuls / hybride | 0,763 / 0,969 / 0,813 |
+| requêtes où l'hybride est pire / meilleur que les vecteurs seuls | 13 / 2 sur 42 |
+| `similar` (14) : vecteurs / hybride | 1,000 / 1,000 |
+| `paraphrase` (14) : vecteurs / hybride | 0,974 / **0,625** |
+| `trap` (14) : vecteurs / hybride | 0,932 / **0,814** |
+| BM25 place le contre-exemple en première position | 4 requêtes sur 42 |
+| écart hybride − vecteurs seuls (bootstrap) | −15,6 points, IC 95 % de −24,5 à −7,4 |
+
+Causes, par effet mesuré en isolant chaque levier depuis le réglage d'avant (nDCG@10 hybride) :
+
+| Levier | Calibration | Validation |
+|---|---:|---:|
+| réglage d'avant | 0,813 | 0,939 |
+| lexique français (mots vides + racine) | 0,905 | 0,939 |
+| poids vecteurs 3 | 0,892 | 0,926 |
+| poids vecteurs 2 | 0,883 | 0,926 |
+| k = 10 | 0,840 | 0,939 |
+| k = 20 | 0,832 | 0,939 |
+| BM25 limité à 5 résultats | 0,824 | 0,934 |
+| consigne « cas-clients » | 0,840 | 0,951 |
+| consigne « web » | 0,831 | 0,951 |
+| aucune consigne | 0,824 | 0,951 |
+
+1. **Poids égaux et k = 60 : le classement le plus faible pèse autant que le meilleur.** Un cas placé 15ᵉ et 18ᵉ dans les deux listes (1/75 + 1/78) bat le premier d'une seule liste (1/61). Les paraphrases partagent peu de mots avec le bon cas : BM25 les classe au hasard des mots vides communs et ce bruit s'ajoute aux voix vectorielles.
+2. **Tokenisation française absente.** « de », « la », « un »… comptent comme des termes, « fuite » ne rejoint pas « fuites ». Le lexique français remonte l'hybride de 0,813 à 0,905 à poids égaux, sans changer le nDCG de BM25 seul (0,763 contre 0,761).
+3. **Consigne d'instruction : effet faible.** +1,1 à +2,7 points d'hybride en calibration. Pour les vecteurs seuls, la consigne n'aide pas : sans consigne 0,979 (calibration) et 0,946 (validation), avec la consigne Groundtruth 0,969 et 0,926. Les requêtes et les cas sont des demandes de même nature, sans asymétrie requête/passage.
+
+### Réglages gardés et résultat honnête
+
+Les cinq meilleurs réglages de la grille en calibration sont tous à k = 10 et poids vecteurs 10 (le maximum essayé), donc des vecteurs seuls dont BM25 ne fait que départager les égalités.
+
+| Réglage | nDCG@10 calibration | nDCG@10 validation | MRR@10 validation |
+|---|---:|---:|---:|
+| avant (k = 60, 1/1, consigne Groundtruth) | 0,813 | 0,939 | 0,917 |
+| **retenu** : consigne web, k = 10, poids 1/10, BM25 limité à 20 | **0,967** | 0,926 | 0,900 |
+| 2ᵉ : idem, BM25 entier | 0,967 | 0,926 | 0,900 |
+| 3ᵉ : consigne Groundtruth, k = 10, 1/10, BM25 limité à 20 | 0,966 | 0,926 | 0,900 |
+| 5ᵉ : lexique français, consigne web, k = 10, 1/10, BM25 limité à 5 | 0,962 | 0,926 | 0,900 |
+| vecteurs seuls, consigne web | 0,971 | 0,926 | 0,900 |
+| vecteurs seuls, sans consigne (non retenu) | 0,979 | 0,946 | 0,928 |
+
+Mesures du produit tel que livré (`groundtruth bench-embed`, `num_ctx` 2 048, réglage par défaut, 1 répétition) : calibration hybride 0,9674 et vecteurs 0,9705, validation hybride 0,9262 et vecteurs 0,9262. Elles reproduisent exactement les valeurs hors ligne.
+
+- **Calibration** : l'écart du réglage retenu avec l'ancien est de +15,4 points de nDCG@10 (IC 95 % de +7,5 à +24,1) et +18,4 en MRR (de +9,3 à +28,1). Il est à −0,3 point des vecteurs seuls (IC de −0,9 à 0,0).
+- **Validation (jeu séparé)** : le réglage retenu **n'améliore rien de mesurable** : −1,2 point de nDCG@10 face à l'ancien (IC 95 % de −7,4 à +3,7) et −1,7 en MRR (de −10,0 à +5,0). Il classe exactement comme les vecteurs seuls sur ces 30 requêtes (écart 0,0). L'ancien réglage y était à +1,2 point des vecteurs seuls (IC de −3,7 à +7,4), c'est-à-dire indiscernable.
+- **Lecture** : la dégradation de l'hybride est réelle et corrigée sur le jeu qui l'a révélée. Sur un corpus plus grand et d'autres scénarios, ni l'ancien ni le nouveau réglage ne se distingue des vecteurs seuls. **L'hybride ne bat pas les vecteurs seuls dans ces mesures.** Le réglage retenu le rend équivalent (BM25 départage et rattrape les mots exacts comme un identifiant ou une référence, cas que le jeu ne contient pas) sans le dégrader.
+
+### Contexte d'embedding : longueur réelle des textes
+
+462 textes que le produit peut envoyer à l'embedding (entrées, références et passages des 131 cas des packs, corpus `support-rag`, corpus du garde-fou, jeu du garde-fou K2, sorties du juge, échecs reconstruits depuis les verdicts K2 réels de `docs/benchmarks/`, sorties K2 réelles) :
+
+| Source | Textes | Caractères max |
+|---|---:|---:|
+| entrées de cas | 131 | 175 |
+| corpus `support-rag` | 4 | 519 |
+| échecs de verdict | 23 | 330 |
+| sorties de juge | 64 | 207 |
+| garde-fou (corpus, jeu K2) | 168 | 107 |
+| sorties K2 réelles | 46 | 144 |
+
+Le plus long texte (519 caractères) fait **135 jetons** (`prompt_eval_count` d'Ollama, `truncate: false`). Pire cas imaginable : un échec dont les deux sorties atteignent le plafond de 512 jetons du profil `target`, construit en répétant les sorties K2 réelles les plus longues jusqu'à la taille estimée : **879 jetons** mesurés (estimation de construction, pas une sortie réelle).
+
+| `num_ctx` | Mémoire chargée (`/api/ps`) | Cosinus du pire cas face à 8 192 | Cosinus min des 193 documents/requêtes | Classements identiques |
+|---:|---:|---:|---:|---|
+| 8 192 | 1,277 Go | – | – | – |
+| 4 096 | 1,011 Go | 1,000000 | 1,000000 | oui |
+| 3 072 | 0,944 Go | 1,000000 | 1,000000 | oui |
+| **2 048** | **0,878 Go** | 1,000000 | 1,000000 | oui |
+| 1 536 | 0,816 Go | 1,000000 | 1,000000 | oui |
+| 1 024 | 0,755 Go | 1,000000 | 1,000000 | oui |
+| 512 | 0,695 Go | **0,994547** (tronqué) | 1,000000 | oui |
+| 256 | 0,665 Go | **0,989687** (tronqué) | 1,000000 | oui |
+
+Les deux dernières lignes vérifient que la mesure détecte une perte : le pire cas de 879 jetons ne tient plus dans 512 ou 256 et son vecteur change. À 2 048, aucun vecteur ne change et les classements sont identiques. **`QWEN_EMBED_CONTEXT` passe de 8 192 à 2 048** : 0,878 Go (< 1 Go) pour une marge de 15 fois sur le texte réel le plus long et de 2,3 fois sur le pire cas.
+
+### Limites
+
+- Le jeu de validation est petit (30 requêtes, 10 groupes, 86 cas) et écrit par le même chantier que le jeu de calibration, sur des données fictives du même style. Les intervalles sont larges ; il ne prouve ni un gain ni une perte de l'hybride, seulement qu'il ne se démarque pas des vecteurs seuls.
+- Le poids vectoriel 10 est la borne de la grille. Le réglage retenu est quasi un classement vectoriel pur ; aucun poids plus élevé n'a été essayé.
+- Les vecteurs seuls sans consigne font mieux que le réglage retenu sur les deux jeux (+1,2 point en calibration, +2,0 en validation, dans le bruit). Ils n'ont pas été retenus : la sélection porte sur les réglages hybrides et la consigne a été choisie sur la calibration avec le réglage de fusion.
+- Un texte de plus de 2 048 jetons est tronqué en silence par Ollama. Aucun texte réel n'approche cette taille (135 jetons au plus). Le test réel à 512 et 256 jetons montre une perte faible (cosinus 0,99) pour un texte de 879 jetons.
+- Le défaut de contexte change le nom des collections vectorielles Qwen3 (le contexte est dans l'identité du modèle, § 11). Les collections Qdrant ou pgvector existantes de ce modèle à 8 192 ne sont plus lues et se reconstruisent à la demande ; les vecteurs étant identiques, aucun résultat ne change.
+- Mémoire : taille du modèle chargé selon Ollama, pas la mémoire totale du processus. Une seule répétition par réglage de contexte, latences non comparées (serveur partagé).
+- Le reranker K2 n'est pas mesuré ici (banc sans reranker). Qdrant et pgvector réels ne sont pas exercés.
+
+Commandes (depuis la racine, bash Windows, créneau Ollama pris) :
+
+```
+uv run --project backend --python 3.12 --locked python scripts/mesure_hybride.py collect --out <vecteurs.json>
+uv run --project backend --python 3.12 --locked python scripts/mesure_hybride.py evaluate --vectors <vecteurs.json> --out docs/benchmarks/embeddings-hybride/variantes.json
+uv run --project backend --python 3.12 --locked python scripts/mesure_hybride.py lengths --out docs/benchmarks/embeddings-hybride/longueurs.json
+uv run --project backend --python 3.12 --locked python scripts/mesure_hybride.py contexts --ctxs 8192,4096,3072,2048,1536,1024 --out docs/benchmarks/embeddings-hybride/contextes.json
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model qwen3-embedding:0.6b --repeats 1 --out docs/benchmarks/embeddings-hybride/bench-calibration-final.json
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model qwen3-embedding:0.6b --repeats 1 --fixture backend/tests/fixtures/embed_queries_validation.yaml --out docs/benchmarks/embeddings-hybride/bench-validation-final.json
+uv run --project backend --python 3.12 --locked pytest backend/tests/test_hybrid_retrieval.py -q
 ```
 
 ## Juge K2 0.9B sur les contre-exemples des packs (04/12, Hermes, créneau Ollama exclusif)
