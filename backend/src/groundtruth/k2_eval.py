@@ -255,13 +255,18 @@ def _guardrail_metrics(rows):
     return metrics
 
 
+def fixture_content(name):
+    # Un checkout Windows ne doit pas invalider une sélection faite avec des fins de ligne LF.
+    return (DATA / name).read_text(encoding="utf-8").encode("utf-8")
+
+
 def evaluate_role(role, variants, *, split, repeats, calibration=None, installed=_UNSET,
                   experiment="reference") -> dict:
     judge_only = ("scale", "det-scale", "det-fewshot", *JUDGE_COMPOSITES)
     if (experiment not in EXPERIMENTS or (experiment in judge_only and role != "judge")
             or (split == SELECTION and role != "judge")):
         raise ValueError(f"Expérience {experiment} incompatible avec le rôle {role}")
-    content = (DATA / ("judge-selection.jsonl" if split == SELECTION else f"{role}.jsonl")).read_bytes()
+    content = fixture_content("judge-selection.jsonl" if split == SELECTION else f"{role}.jsonl")
     fingerprint = hashlib.sha256(content).hexdigest()
     samples = [item for line in content.splitlines() if (item := json.loads(line))["split"] == split]
     if installed is _UNSET:
@@ -312,7 +317,7 @@ def evaluate_role(role, variants, *, split, repeats, calibration=None, installed
             if split == "validation":
                 source = next((entry for entry in calibration["results"]
                                if entry["role"] == role and entry["variant"] == variant), None)
-                expected = (hashlib.sha256((DATA / "judge-selection.jsonl").read_bytes()).hexdigest()
+                expected = (hashlib.sha256(fixture_content("judge-selection.jsonl")).hexdigest()
                             if calibration.get("split") == SELECTION else fingerprint)
                 if (calibration["fixture_sha256"].get(role) != expected or not source
                         or source["digest"] != digest or source["profile"] != settings

@@ -7,6 +7,7 @@ from math import comb
 from pathlib import Path
 from random import Random
 
+import httpx
 import pytest
 
 from groundtruth import providers
@@ -104,6 +105,30 @@ def test_regression_without_effect_on_the_target_is_reported_not_counted(monkeyp
     swap = next(m for m in result["mutations"] if m["id"] == "k2-modele-plus-petit")
     assert swap["skipped"] is True and "sans effet" in swap["skip_reason"]
     assert result["block"]["false_negatives"] == 0
+
+
+@pytest.mark.parametrize("failing_side", ["baseline", "candidate"])
+def test_incomplete_comparison_does_not_inflate_mutation_metrics(monkeypatch, failing_side):
+    pack = load_pack(ROOT / "packs" / "support-rag")
+    target = load_target(str(ROOT / "targets" / "k2-v1-09b.yaml"))
+    pack.cases = pack.cases[:2]
+    pack.mutations = [m for m in pack.mutations if m.id == "espace-final"]
+
+    def generate(current, task, source, context=()):
+        side = "baseline" if current == target else "candidate"
+        if side == failing_side and source == pack.cases[0].input:
+            raise httpx.ReadTimeout("délai fictif")
+        return "CSV UTF-8 ; durée : 30 jours."
+
+    monkeypatch.setattr(providers, "generate", generate)
+    result = benchmark(pack, target, repeats=1, no_cache=True, include_warn=True)
+    mutation, = result["mutations"]
+    assert mutation["skipped"] and mutation["decision"] is None and not mutation["detected"]
+    assert "1" in mutation["skip_reason"]
+    for mode in ("block", "block_or_warn"):
+        assert all(result[mode][key] == 0 for key in (
+            "true_positives", "false_positives", "false_negatives", "true_negatives",
+        ))
 
 
 # --- Reproductibilité : même graine → même verdict --------------------------------------

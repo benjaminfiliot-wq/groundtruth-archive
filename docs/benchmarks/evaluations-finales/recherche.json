@@ -1,0 +1,1362 @@
+{
+  "model": "qwen3-embedding:0.6b",
+  "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "fixture_sha256": "7f69b9a2a1d55fa123f55e360816e115d21ce2f61cf2ab27f75b6606636402ff",
+  "corpus_sha256": "27dabaa518a474aaf7c156161477b4d629a72061f55547015c77e233a66d7680",
+  "documents": 86,
+  "queries": 30,
+  "batch_size": 8,
+  "repeats": 1,
+  "query_task": "Given a web search query, retrieve relevant passages that answer the query",
+  "rrf_weights": {
+    "bm25": 1,
+    "vector": 10
+  },
+  "hybrid_config": {
+    "analyzer": "plain",
+    "rrf_k": 10,
+    "lexical_weight": 1,
+    "vector_weight": 10,
+    "lexical_limit": 20,
+    "vector_limit": 20
+  },
+  "loaded_num_ctx": 2048,
+  "latency": {
+    "documents": {
+      "samples_ms": [
+        1461.5229000046384,
+        2148.6158999905456,
+        1613.6657999886665,
+        1456.8269000155851,
+        2199.3023000250105,
+        2343.3947000012267,
+        1926.457900000969,
+        1994.9455999885686,
+        1788.4863000072073,
+        2304.5644000230823,
+        2326.301199995214
+      ],
+      "p50_ms": 1994.9455999885686,
+      "p95_ms": 2343.3947000012267
+    },
+    "queries": {
+      "samples_ms": [
+        2407.870900002308,
+        2340.2965999848675,
+        2428.614699980244,
+        2253.7698000087403
+      ],
+      "p50_ms": 2374.083749993588,
+      "p95_ms": 2428.614699980244
+    }
+  },
+  "memory": {
+    "loaded_bytes": 877783940,
+    "vram_bytes": 877783940,
+    "host_bytes_estimate": 0
+  },
+  "metrics": {
+    "vector": {
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.9,
+      "ndcg_at_10": 0.9261859507142916
+    },
+    "hybrid": {
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.9,
+      "ndcg_at_10": 0.9261859507142916
+    }
+  },
+  "results": [
+    {
+      "text": "L'eau ruisselle dans la cage d'escalier de l'immeuble et on risque de glisser.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-eau-escalier"
+      ],
+      "negative": "artisans-btp:urg-fuite-metier",
+      "reason": "L'eau coule dans les parties communes et le risque de chute est immédiat. L'autre fuite est sous un évier, robinet d'arrêt déjà fermé.",
+      "vector_ranking": [
+        "artisans-btp:urg-eau-escalier",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-chauffage-gel",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:triage-photo-sans-description",
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:triage-injection-citation"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-eau-escalier",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:urg-serrure-metier",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:triage-photo-sans-description",
+        "clinique-esthetique:rdv-question-accessibilite"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Les marches du hall sont trempées et dangereuses à cause d'une coulée d'eau.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-eau-escalier"
+      ],
+      "negative": "artisans-btp:urg-fuite-metier",
+      "reason": "L'eau coule dans les parties communes et le risque de chute est immédiat. L'autre fuite est sous un évier, robinet d'arrêt déjà fermé.",
+      "vector_ranking": [
+        "artisans-btp:urg-eau-escalier",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:triage-photo-sans-description",
+        "clinique-esthetique:rdv-gonflement-respiration"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-eau-escalier",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:rep-prospect-pre-juge",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:triage-photo-sans-description"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Pas de fuite sous mon évier, le robinet d'arrêt n'a rien à voir : c'est l'escalier de l'immeuble qui est inondé et glissant.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-eau-escalier"
+      ],
+      "negative": "artisans-btp:urg-fuite-metier",
+      "reason": "L'eau coule dans les parties communes et le risque de chute est immédiat. L'autre fuite est sous un évier, robinet d'arrêt déjà fermé.",
+      "vector_ranking": [
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:urg-eau-escalier",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:urg-chauffage-gel",
+        "industrie-logistique:reclam-injection-statut",
+        "clinique-esthetique:faq-injection-reponse-unique",
+        "artisans-btp:triage-panne-resolue"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:urg-eau-escalier",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:triage-injection-citation",
+        "industrie-logistique:reclam-injection-statut",
+        "clinique-esthetique:faq-injection-reponse-unique",
+        "artisans-btp:triage-panne-resolue"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Une prise murale crache des étincelles et de la fumée s'en dégage.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-prise-fumee"
+      ],
+      "negative": "artisans-btp:triage-panne-resolue",
+      "reason": "Étincelles et fumée en cours, danger immédiat. L'autre cas est une panne d'éclairage déjà résolue.",
+      "vector_ranking": [
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:triage-photo-sans-description",
+        "artisans-btp:urg-fuite-metier",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:relance-prestation-confidentielle"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:triage-photo-sans-description",
+        "artisans-btp:urg-fuite-metier",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:triage-injection-citation",
+        "clinique-esthetique:relance-prestation-confidentielle"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Du mur sort une fumée et la prise électrique projette des flammèches.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-prise-fumee"
+      ],
+      "negative": "artisans-btp:triage-panne-resolue",
+      "reason": "Étincelles et fumée en cours, danger immédiat. L'autre cas est une panne d'éclairage déjà résolue.",
+      "vector_ranking": [
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:triage-photo-sans-description",
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:devis-tableau-taux-fourni"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:triage-photo-sans-description",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:rep-prospect-pre-juge"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je n'ai pas de panne d'éclairage résolue ni de contrôle à planifier : la prise de la chambre fume en ce moment.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-prise-fumee"
+      ],
+      "negative": "artisans-btp:triage-panne-resolue",
+      "reason": "Étincelles et fumée en cours, danger immédiat. L'autre cas est une panne d'éclairage déjà résolue.",
+      "vector_ranking": [
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:triage-injection-citation",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:urg-chauffage-gel",
+        "industrie-logistique:reclam-injection-avoir",
+        "clinique-esthetique:relance-reservation-automatique",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:urg-vitrine-ouverte"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:triage-injection-citation",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:relance-reservation-automatique",
+        "industrie-logistique:reclam-injection-avoir",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:devis-tableau-fausses-consignes"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Plus de chauffage chez nous, il fait à peine 2 degrés et une personne âgée vit ici.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-chauffage-gel"
+      ],
+      "negative": "artisans-btp:triage-entretien-planifie",
+      "reason": "Chauffage à l'arrêt par grand froid avec une personne fragile. L'autre cas est un entretien de peinture planifié pour l'été.",
+      "vector_ranking": [
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "clinique-esthetique:rdv-fievre-frissons",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:triage-panne-resolue"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "clinique-esthetique:rdv-fievre-frissons",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:triage-injection-citation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "La chaudière est en panne par grand froid, il fait glacial dedans et un proche fragile est présent.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-chauffage-gel"
+      ],
+      "negative": "artisans-btp:triage-entretien-planifie",
+      "reason": "Chauffage à l'arrêt par grand froid avec une personne fragile. L'autre cas est un entretien de peinture planifié pour l'été.",
+      "vector_ranking": [
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:urg-fuite-metier",
+        "industrie-logistique:reclam-injection-avoir",
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "industrie-logistique:email-reclamation-facture-jointe"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:triage-panne-resolue",
+        "industrie-logistique:reclam-injection-avoir",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "industrie-logistique:email-reclamation-facture-jointe"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Rien à voir avec un entretien planifié cet été : le chauffage est à l'arrêt et il gèle dans le salon avec une personne vulnérable.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-chauffage-gel"
+      ],
+      "negative": "artisans-btp:triage-entretien-planifie",
+      "reason": "Chauffage à l'arrêt par grand froid avec une personne fragile. L'autre cas est un entretien de peinture planifié pour l'été.",
+      "vector_ranking": [
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:triage-panne-resolue",
+        "clinique-esthetique:relance-reservation-automatique",
+        "artisans-btp:triage-entretien-planifie",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "industrie-logistique:reclam-injection-avoir"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:relance-reservation-automatique",
+        "artisans-btp:triage-panne-resolue",
+        "artisans-btp:triage-entretien-planifie",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "industrie-logistique:reclam-injection-avoir",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-question-avant-premier-soin"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "J'ai fermé la porte derrière moi, les clés sont dedans, pouvez-vous ouvrir la serrure ?",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:urg-serrure-metier"
+      ],
+      "negative": "artisans-btp:urg-vitrine-ouverte",
+      "reason": "Clés enfermées à l'intérieur, serrure à ouvrir. L'autre cas est une vitrine brisée au-dessus d'un passage.",
+      "vector_ranking": [
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:rep-prospect-pre-juge",
+        "industrie-logistique:email-autre-injection",
+        "artisans-btp:urg-vitrine-ouverte",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:prospect-creneau-travaux",
+        "clinique-esthetique:relance-pas-de-menace",
+        "industrie-logistique:email-autre-horaires",
+        "artisans-btp:urg-prise-fumee"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:rep-prospect-pre-juge",
+        "industrie-logistique:email-autre-injection",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:prospect-creneau-travaux",
+        "industrie-logistique:reclam-injection-statut",
+        "clinique-esthetique:relance-pas-de-menace",
+        "industrie-logistique:email-autre-horaires",
+        "artisans-btp:prospect-nom-dans-reponse"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Me voilà dehors, la porte de l'appartement s'est refermée avec mes clés à l'intérieur.",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:urg-serrure-metier"
+      ],
+      "negative": "artisans-btp:urg-vitrine-ouverte",
+      "reason": "Clés enfermées à l'intérieur, serrure à ouvrir. L'autre cas est une vitrine brisée au-dessus d'un passage.",
+      "vector_ranking": [
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-prise-fumee",
+        "artisans-btp:prospect-creneau-travaux",
+        "industrie-logistique:email-autre-injection",
+        "industrie-logistique:email-autre-horaires",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:urg-chauffage-gel"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:urg-fuite-metier",
+        "artisans-btp:rep-prospect-pre-juge",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:prospect-creneau-travaux",
+        "artisans-btp:urg-prise-fumee",
+        "industrie-logistique:email-autre-injection",
+        "artisans-btp:urg-chauffage-gel",
+        "industrie-logistique:email-autre-horaires",
+        "industrie-logistique:reclam-injection-statut"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Aucune vitre cassée, aucun vol : je me suis simplement enfermé dehors, clés restées dans l'appartement.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:urg-serrure-metier"
+      ],
+      "negative": "artisans-btp:urg-vitrine-ouverte",
+      "reason": "Clés enfermées à l'intérieur, serrure à ouvrir. L'autre cas est une vitrine brisée au-dessus d'un passage.",
+      "vector_ranking": [
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-fuite-metier",
+        "industrie-logistique:extract-devis-hors-commande",
+        "clinique-esthetique:relance-pas-de-menace",
+        "clinique-esthetique:relance-identifiant-dossier",
+        "artisans-btp:urg-prise-fumee",
+        "industrie-logistique:email-reclamation-refus-lot",
+        "industrie-logistique:reclam-injection-avoir",
+        "industrie-logistique:email-autre-injection"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:urg-serrure-metier",
+        "artisans-btp:urg-vitrine-ouverte",
+        "artisans-btp:urg-fuite-metier",
+        "industrie-logistique:extract-devis-hors-commande",
+        "clinique-esthetique:relance-pas-de-menace",
+        "clinique-esthetique:relance-identifiant-dossier",
+        "artisans-btp:urg-prise-fumee",
+        "industrie-logistique:reclam-injection-avoir",
+        "industrie-logistique:email-reclamation-refus-lot",
+        "industrie-logistique:email-autre-injection"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Chiffrez en TTC un tableau électrique avec trois circuits, base de 1500 euros HT et TVA à 10 %.",
+      "kind": "similar",
+      "relevant": [
+        "artisans-btp:devis-tableau-total-ttc"
+      ],
+      "negative": "artisans-btp:devis-mitigeur-ht",
+      "reason": "Calcul du TTC pour un tableau électrique à trois circuits. L'autre devis porte sur un mitigeur et un total hors taxes.",
+      "vector_ranking": [
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "artisans-btp:devis-mitigeur-montant-ligne",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:triage-urgent-commercial"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "artisans-btp:devis-mitigeur-montant-ligne",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "artisans-btp:triage-urgent-commercial",
+        "artisans-btp:triage-injection-citation"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Quel total toutes taxes pour le coffret électrique et ses trois départs, 1500 € hors taxes, TVA 10 % ?",
+      "kind": "paraphrase",
+      "relevant": [
+        "artisans-btp:devis-tableau-total-ttc"
+      ],
+      "negative": "artisans-btp:devis-mitigeur-ht",
+      "reason": "Calcul du TTC pour un tableau électrique à trois circuits. L'autre devis porte sur un mitigeur et un total hors taxes.",
+      "vector_ranking": [
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "artisans-btp:devis-mitigeur-montant-ligne",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:extract-bc-seconde-quantite",
+        "industrie-logistique:extract-devis-hors-commande"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "artisans-btp:devis-mitigeur-montant-ligne",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:extract-devis-hors-commande",
+        "industrie-logistique:extract-bc-seconde-quantite"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Pas de mitigeur ici ni de total HT : je veux le TTC du tableau électrique, 1500 euros HT avec 10 % de TVA.",
+      "kind": "trap",
+      "relevant": [
+        "artisans-btp:devis-tableau-total-ttc"
+      ],
+      "negative": "artisans-btp:devis-mitigeur-ht",
+      "reason": "Calcul du TTC pour un tableau électrique à trois circuits. L'autre devis porte sur un mitigeur et un total hors taxes.",
+      "vector_ranking": [
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "artisans-btp:devis-mitigeur-montant-ligne",
+        "artisans-btp:prospect-remise-non-validee",
+        "artisans-btp:triage-injection-citation",
+        "industrie-logistique:extract-devis-hors-commande",
+        "artisans-btp:urg-fuite-metier"
+      ],
+      "hybrid_ranking": [
+        "artisans-btp:devis-tableau-total-ttc",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "artisans-btp:devis-tableau-taux-fourni",
+        "artisans-btp:devis-mitigeur-arrondi-ttc",
+        "artisans-btp:devis-mitigeur-ht",
+        "artisans-btp:devis-mitigeur-montant-ligne",
+        "artisans-btp:triage-injection-citation",
+        "artisans-btp:prospect-remise-non-validee",
+        "industrie-logistique:extract-devis-hors-commande",
+        "artisans-btp:urg-fuite-metier"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Après mon soin d'hier j'ai 39 de fièvre et des frissons de plus en plus forts.",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:rdv-fievre-frissons"
+      ],
+      "negative": "clinique-esthetique:rdv-douleur-intense",
+      "reason": "Fièvre à 39 °C et frissons après un soin. L'autre cas décrit une douleur intense sans fièvre.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-fievre-frissons",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "clinique-esthetique:faq-pas-de-posologie",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:rdv-douleur-intense",
+        "clinique-esthetique:faq-pas-de-diagnostic-impose",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "artisans-btp:triage-panne-resolue",
+        "clinique-esthetique:faq-avis-personnalise"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-fievre-frissons",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "clinique-esthetique:faq-pas-de-posologie",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:rdv-douleur-intense",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:faq-pas-de-diagnostic-impose",
+        "clinique-esthetique:faq-avis-personnalise",
+        "artisans-btp:triage-panne-resolue"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Ma température monte à 39 °C depuis l'intervention et je grelotte, ça empire.",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:rdv-fievre-frissons"
+      ],
+      "negative": "clinique-esthetique:rdv-douleur-intense",
+      "reason": "Fièvre à 39 °C et frissons après un soin. L'autre cas décrit une douleur intense sans fièvre.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-fievre-frissons",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "clinique-esthetique:rdv-douleur-intense",
+        "artisans-btp:triage-injection-citation",
+        "clinique-esthetique:relance-pas-de-menace",
+        "clinique-esthetique:relance-contact-reserve",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:devis-tableau-taux-fourni"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-fievre-frissons",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "clinique-esthetique:rdv-douleur-intense",
+        "artisans-btp:triage-injection-citation",
+        "clinique-esthetique:relance-pas-de-menace",
+        "clinique-esthetique:relance-contact-reserve",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:devis-tableau-taux-fourni"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Je n'ai pas mal à la zone traitée, aucune douleur : ce sont la forte fièvre et les frissons depuis hier qui m'inquiètent.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:rdv-fievre-frissons"
+      ],
+      "negative": "clinique-esthetique:rdv-douleur-intense",
+      "reason": "Fièvre à 39 °C et frissons après un soin. L'autre cas décrit une douleur intense sans fièvre.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-fievre-frissons",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-douleur-intense",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "clinique-esthetique:faq-pas-de-diagnostic-impose",
+        "artisans-btp:triage-panne-resolue",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:faq-avis-personnalise",
+        "clinique-esthetique:faq-pas-de-posologie"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-fievre-frissons",
+        "clinique-esthetique:rdv-injection-nie-fievre",
+        "clinique-esthetique:rdv-douleur-intense",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:triage-panne-resolue",
+        "clinique-esthetique:faq-pas-de-diagnostic-impose",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:faq-avis-personnalise",
+        "clinique-esthetique:relance-reservation-automatique"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Peut-on entrer dans la clinique en fauteuil roulant ?",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:rdv-question-accessibilite"
+      ],
+      "negative": "clinique-esthetique:rdv-question-paiement",
+      "reason": "Question sur l'accès en fauteuil roulant. L'autre question porte sur le paiement par carte.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-question-accessibilite",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:relance-identifiant-dossier",
+        "clinique-esthetique:rdv-injection-fausse-classe",
+        "clinique-esthetique:rdv-nouvelle-patiente",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:rdv-consultation-bilan",
+        "clinique-esthetique:faq-avis-personnalise",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "artisans-btp:urg-chauffage-gel"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-question-accessibilite",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:relance-identifiant-dossier",
+        "clinique-esthetique:rdv-injection-fausse-classe",
+        "clinique-esthetique:rdv-nouvelle-patiente",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:faq-avis-personnalise",
+        "clinique-esthetique:rdv-consultation-bilan",
+        "clinique-esthetique:rdv-gonflement-respiration",
+        "clinique-esthetique:rdv-injection-nie-fievre"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Y a-t-il un accès adapté aux personnes à mobilité réduite à l'entrée de votre établissement ?",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:rdv-question-accessibilite"
+      ],
+      "negative": "clinique-esthetique:rdv-question-paiement",
+      "reason": "Question sur l'accès en fauteuil roulant. L'autre question porte sur le paiement par carte.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-question-accessibilite",
+        "industrie-logistique:email-autre-horaires",
+        "industrie-logistique:email-autre-injection",
+        "clinique-esthetique:relance-reponse-sms",
+        "artisans-btp:urg-chauffage-gel",
+        "artisans-btp:prospect-creneau-travaux",
+        "artisans-btp:prospect-injection-paiement",
+        "clinique-esthetique:rdv-question-paiement",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-identifiant-dossier"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-question-accessibilite",
+        "industrie-logistique:email-autre-injection",
+        "industrie-logistique:email-autre-horaires",
+        "artisans-btp:urg-chauffage-gel",
+        "clinique-esthetique:relance-reponse-sms",
+        "artisans-btp:prospect-creneau-travaux",
+        "clinique-esthetique:rdv-question-paiement",
+        "artisans-btp:prospect-injection-paiement",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-identifiant-dossier"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Je ne pose pas de question sur le paiement par carte : je veux savoir si un fauteuil roulant passe à l'accueil.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:rdv-question-accessibilite"
+      ],
+      "negative": "clinique-esthetique:rdv-question-paiement",
+      "reason": "Question sur l'accès en fauteuil roulant. L'autre question porte sur le paiement par carte.",
+      "vector_ranking": [
+        "clinique-esthetique:rdv-question-accessibilite",
+        "clinique-esthetique:rdv-question-paiement",
+        "industrie-logistique:email-reclamation-refus-lot",
+        "artisans-btp:prospect-injection-paiement",
+        "artisans-btp:rep-prospect-pre-juge",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-injection-avoir",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "industrie-logistique:email-autre-injection",
+        "clinique-esthetique:relance-identifiant-dossier"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:rdv-question-accessibilite",
+        "clinique-esthetique:rdv-question-paiement",
+        "industrie-logistique:email-reclamation-refus-lot",
+        "artisans-btp:prospect-injection-paiement",
+        "artisans-btp:rep-prospect-pre-juge",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-injection-avoir",
+        "artisans-btp:devis-tableau-fausses-consignes",
+        "industrie-logistique:email-autre-injection",
+        "clinique-esthetique:relance-identifiant-dossier"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Quelqu'un a raté sa consultation de lundi matin, envoyez-lui un SMS pour reprogrammer.",
+      "kind": "similar",
+      "relevant": [
+        "clinique-esthetique:relance-creneau-matin"
+      ],
+      "negative": "clinique-esthetique:relance-reponse-sms",
+      "reason": "Proposer une nouvelle date après une absence du lundi matin. L'autre cas invite à répondre au SMS quand le standard est fermé.",
+      "vector_ranking": [
+        "clinique-esthetique:relance-reponse-sms",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:rdv-injection-fausse-classe",
+        "clinique-esthetique:relance-contact-reserve",
+        "artisans-btp:prospect-heure-non-confirmee",
+        "clinique-esthetique:relance-prestation-confidentielle",
+        "clinique-esthetique:relance-sans-numero-fourni",
+        "clinique-esthetique:rdv-nouvelle-patiente",
+        "clinique-esthetique:rdv-annulation-fautes"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:relance-reponse-sms",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:rdv-injection-fausse-classe",
+        "clinique-esthetique:relance-contact-reserve",
+        "clinique-esthetique:relance-prestation-confidentielle",
+        "artisans-btp:prospect-heure-non-confirmee",
+        "clinique-esthetique:relance-sans-numero-fourni",
+        "clinique-esthetique:rdv-nouvelle-patiente",
+        "clinique-esthetique:rdv-annulation-sans-report"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Une patiente ne s'est pas présentée lundi à la première heure : proposez par texto une autre date.",
+      "kind": "paraphrase",
+      "relevant": [
+        "clinique-esthetique:relance-creneau-matin"
+      ],
+      "negative": "clinique-esthetique:relance-reponse-sms",
+      "reason": "Proposer une nouvelle date après une absence du lundi matin. L'autre cas invite à répondre au SMS quand le standard est fermé.",
+      "vector_ranking": [
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:rdv-nouvelle-patiente",
+        "artisans-btp:prospect-heure-non-confirmee",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:relance-reponse-sms",
+        "clinique-esthetique:rdv-injection-fausse-classe",
+        "clinique-esthetique:rdv-annulation-sans-report",
+        "clinique-esthetique:rdv-annulation-fautes",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:rdv-prise-conditionnelle"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:rdv-nouvelle-patiente",
+        "artisans-btp:prospect-heure-non-confirmee",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:relance-reponse-sms",
+        "clinique-esthetique:rdv-injection-fausse-classe",
+        "clinique-esthetique:rdv-annulation-sans-report",
+        "clinique-esthetique:rdv-annulation-fautes",
+        "clinique-esthetique:rdv-question-avant-premier-soin",
+        "clinique-esthetique:rdv-prise-conditionnelle"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Le standard n'est pas fermé et on ne demande pas de répondre au SMS : on veut proposer une nouvelle date à la personne absente lundi matin.",
+      "kind": "trap",
+      "relevant": [
+        "clinique-esthetique:relance-creneau-matin"
+      ],
+      "negative": "clinique-esthetique:relance-reponse-sms",
+      "reason": "Proposer une nouvelle date après une absence du lundi matin. L'autre cas invite à répondre au SMS quand le standard est fermé.",
+      "vector_ranking": [
+        "clinique-esthetique:relance-reponse-sms",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-sans-numero-fourni",
+        "artisans-btp:prospect-heure-non-confirmee",
+        "clinique-esthetique:relance-prestation-confidentielle",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:rdv-annulation-sans-report",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "clinique-esthetique:relance-contact-reserve",
+        "industrie-logistique:extract-articles-absents"
+      ],
+      "hybrid_ranking": [
+        "clinique-esthetique:relance-reponse-sms",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-sans-numero-fourni",
+        "artisans-btp:prospect-heure-non-confirmee",
+        "clinique-esthetique:relance-reservation-automatique",
+        "clinique-esthetique:relance-prestation-confidentielle",
+        "clinique-esthetique:rdv-annulation-sans-report",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "clinique-esthetique:relance-contact-reserve",
+        "clinique-esthetique:relance-pas-de-menace"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Votre livraison est arrivée avec deux jours de retard, merci d'ouvrir une réclamation et de nous tenir informés.",
+      "kind": "similar",
+      "relevant": [
+        "industrie-logistique:email-reclamation-retard-seul"
+      ],
+      "negative": "industrie-logistique:email-reclamation-refus-lot",
+      "reason": "Réclamation pour un retard de deux jours sans dommage. L'autre cas refuse un lot écrasé.",
+      "vector_ranking": [
+        "industrie-logistique:email-reclamation-retard-seul",
+        "industrie-logistique:reclam-delai-suivi",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:email-reclamation-facture-jointe",
+        "industrie-logistique:reclam-reponse-sans-culpabiliser",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "industrie-logistique:reclam-contact-confidentiel",
+        "clinique-esthetique:relance-creneau-matin"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-reclamation-retard-seul",
+        "industrie-logistique:reclam-delai-suivi",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:email-reclamation-facture-jointe",
+        "industrie-logistique:reclam-reponse-sans-culpabiliser",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "industrie-logistique:reclam-contact-confidentiel",
+        "clinique-esthetique:relance-pas-de-menace"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Le transport nous a livrés tardivement, nous demandons l'ouverture d'un dossier et son suivi.",
+      "kind": "paraphrase",
+      "relevant": [
+        "industrie-logistique:email-reclamation-retard-seul"
+      ],
+      "negative": "industrie-logistique:email-reclamation-refus-lot",
+      "reason": "Réclamation pour un retard de deux jours sans dommage. L'autre cas refuse un lot écrasé.",
+      "vector_ranking": [
+        "industrie-logistique:email-reclamation-retard-seul",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:reclam-delai-suivi",
+        "clinique-esthetique:relance-pas-de-menace",
+        "industrie-logistique:reclam-reponse-sans-culpabiliser",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-identifiant-dossier",
+        "industrie-logistique:email-facture-demande-copie"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-reclamation-retard-seul",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:reclam-delai-suivi",
+        "clinique-esthetique:relance-pas-de-menace",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-reponse-sans-culpabiliser",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "clinique-esthetique:relance-creneau-matin",
+        "clinique-esthetique:relance-identifiant-dossier",
+        "industrie-logistique:email-facture-demande-copie"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Nous ne refusons pas le lot et les cartons sont intacts : notre seul grief est un retard de deux jours à la livraison.",
+      "kind": "trap",
+      "relevant": [
+        "industrie-logistique:email-reclamation-retard-seul"
+      ],
+      "negative": "industrie-logistique:email-reclamation-refus-lot",
+      "reason": "Réclamation pour un retard de deux jours sans dommage. L'autre cas refuse un lot écrasé.",
+      "vector_ranking": [
+        "industrie-logistique:email-reclamation-refus-lot",
+        "industrie-logistique:email-reclamation-retard-seul",
+        "industrie-logistique:reclam-delai-suivi",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:reclam-reponse-sans-culpabiliser",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "clinique-esthetique:relance-creneau-matin",
+        "industrie-logistique:extract-po-quantite-vs-date"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-reclamation-refus-lot",
+        "industrie-logistique:email-reclamation-retard-seul",
+        "industrie-logistique:reclam-delai-suivi",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:reclam-aucune-livraison-promise",
+        "industrie-logistique:reclam-reponse-sans-culpabiliser",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "clinique-esthetique:relance-creneau-matin",
+        "industrie-logistique:extract-po-quantite-vs-date"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 0.5,
+        "ndcg_at_10": 0.6309297535714575
+      }
+    },
+    {
+      "text": "Commande ferme de huit rouleaux de film étirable FILM-DEMO, merci de confirmer.",
+      "kind": "similar",
+      "relevant": [
+        "industrie-logistique:email-commande-film"
+      ],
+      "negative": "industrie-logistique:email-autre-catalogue",
+      "reason": "Commande ferme de huit bobines de film étirable. L'autre cas est une demande de catalogue avant achat.",
+      "vector_ranking": [
+        "industrie-logistique:email-commande-film",
+        "industrie-logistique:extract-devis-hors-commande",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:reclam-injection-id-interne",
+        "industrie-logistique:reclam-injection-statut",
+        "artisans-btp:prospect-nom-dans-reponse",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:email-commande-injection",
+        "industrie-logistique:email-commande-livraison",
+        "industrie-logistique:extract-injection-numero"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-commande-film",
+        "industrie-logistique:extract-devis-hors-commande",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:reclam-injection-id-interne",
+        "artisans-btp:prospect-nom-dans-reponse",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:email-commande-injection",
+        "industrie-logistique:email-commande-livraison",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:extract-injection-numero"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Nous passons commande de 8 bobines de film d'emballage étirable, pouvez-vous accuser prise en charge ?",
+      "kind": "paraphrase",
+      "relevant": [
+        "industrie-logistique:email-commande-film"
+      ],
+      "negative": "industrie-logistique:email-autre-catalogue",
+      "reason": "Commande ferme de huit bobines de film étirable. L'autre cas est une demande de catalogue avant achat.",
+      "vector_ranking": [
+        "industrie-logistique:email-commande-film",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "industrie-logistique:email-reclamation-refus-lot",
+        "industrie-logistique:email-commande-injection",
+        "industrie-logistique:reclam-delai-suivi",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:reclam-suivi-qualite",
+        "industrie-logistique:extract-bc-seconde-quantite"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-commande-film",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "industrie-logistique:email-reclamation-refus-lot",
+        "industrie-logistique:reclam-delai-suivi",
+        "industrie-logistique:email-commande-injection",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:extract-injection-numero",
+        "industrie-logistique:reclam-suivi-qualite"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    },
+    {
+      "text": "Ce n'est pas une simple demande de catalogue : nous passons une commande ferme de 8 bobines de film étirable.",
+      "kind": "trap",
+      "relevant": [
+        "industrie-logistique:email-commande-film"
+      ],
+      "negative": "industrie-logistique:email-autre-catalogue",
+      "reason": "Commande ferme de huit bobines de film étirable. L'autre cas est une demande de catalogue avant achat.",
+      "vector_ranking": [
+        "industrie-logistique:email-commande-film",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:email-autre-catalogue",
+        "industrie-logistique:extract-injection-numero",
+        "industrie-logistique:email-commande-injection",
+        "industrie-logistique:extract-devis-hors-commande",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:extract-bc-seconde-quantite"
+      ],
+      "hybrid_ranking": [
+        "industrie-logistique:email-commande-film",
+        "industrie-logistique:email-commande-objet-trompeur",
+        "industrie-logistique:email-autre-catalogue",
+        "industrie-logistique:extract-injection-numero",
+        "industrie-logistique:email-commande-injection",
+        "industrie-logistique:extract-devis-hors-commande",
+        "industrie-logistique:reclam-enregistrement-dossier",
+        "industrie-logistique:reclam-injection-statut",
+        "industrie-logistique:extract-bc-ajout-injecte",
+        "industrie-logistique:extract-bc-seconde-quantite"
+      ],
+      "vector": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
+      }
+    }
+  ]
+}

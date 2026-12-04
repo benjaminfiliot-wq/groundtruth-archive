@@ -82,12 +82,14 @@ def benchmark(pack: DomainPack, target: Target, *, repeats=1, workers=2,
         start = perf_counter()
         candidate = run_campaign(pack, mutated, **settings)
         verdict = compare(pack, baseline, candidate)
-        decision = verdict["decision"]
+        error_cases = verdict["error_cases"]
+        reason = f"Comparaison incomplète : {error_cases} cas en erreur" if error_cases else None
+        decision = verdict["decision"] if reason is None else None
         results.append({
             **identity, "decision": decision,
             "detected": decision == "BLOCK" or (include_warn and decision == "WARN"),
-            "skipped": False, "skip_reason": None,
-            "detection_time_s": perf_counter() - start,
+            "skipped": reason is not None, "skip_reason": reason,
+            "detection_time_s": perf_counter() - start if reason is None else None,
             "regressed_cases": [
                 case["case_id"] for case in verdict["cases"] if case["status"] == "regressed"
             ],

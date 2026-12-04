@@ -1,6 +1,7 @@
 """Mission juge 85 : jeu de sélection, expériences à plusieurs appels, intégrité de la validation."""
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -66,7 +67,7 @@ def test_composite_experiments_call_each_plan_with_its_own_settings(monkeypatch)
     assert result["cases"][0]["plans"] == {f"t03-{n}": 4 for n in range(1, 6)}
     assert result["profile"]["experiment"] == "selfcons5"
     assert report["fixture_sha256"]["judge"] == hashlib.sha256(
-        (k2_eval.DATA / "judge-selection.jsonl").read_bytes()).hexdigest()
+        (k2_eval.DATA / "judge-selection.jsonl").read_text(encoding="utf-8").encode("utf-8")).hexdigest()
 
 
 def test_vote_uses_three_prompts_and_takes_the_median(monkeypatch):
@@ -117,6 +118,29 @@ def test_validation_accepts_threshold_from_selection_report(monkeypatch):
     refused = k2_eval.evaluate_role("judge", (k2.DEFAULT_VARIANT,), split="validation", repeats=1,
                                     experiment="vote3", installed=INSTALLED, calibration=other)
     assert refused["results"][0]["status"] == "error"
+
+
+def test_frozen_selection_threshold_survives_windows_checkout(monkeypatch, tmp_path):
+    for name in ("judge-selection.jsonl", "judge.jsonl"):
+        content = (k2_eval.DATA / name).read_text(encoding="utf-8").encode("utf-8")
+        (tmp_path / name).write_bytes(content.replace(bytes((10,)), bytes((13, 10))))
+    monkeypatch.setattr(k2_eval, "DATA", tmp_path)
+    monkeypatch.setattr(k2, "chat", lambda *args, **kwargs: '{"score": 4}')
+    selection_file = (Path(__file__).resolve().parents[2] / "docs" / "benchmarks"
+                      / "k2-09b-juge-85" / "selection-finaliste.json")
+    selection = json.loads(selection_file.read_text(encoding="utf-8"))
+    installed = {MODEL.casefold(): {"digest": selection["results"][0]["digest"]}}
+
+    def validate():
+        return k2_eval.evaluate_role("judge", (k2.DEFAULT_VARIANT,), split="validation", repeats=1,
+                                     experiment="det-short", installed=installed, calibration=selection)
+
+    report = validate()
+    assert report["results"][0]["status"] == "ok"
+    assert report["results"][0]["threshold"] == 3
+    fixture = tmp_path / "judge-selection.jsonl"
+    fixture.write_bytes(fixture.read_bytes().replace(b'"selection"', b'"modified"', 1))
+    assert validate()["results"][0]["status"] == "error"
 
 
 @pytest.mark.parametrize("role", ["guardrail"])

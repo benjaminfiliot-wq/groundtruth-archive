@@ -1,0 +1,78 @@
+{
+  "pack": "clinique-esthetique",
+  "target": "stub-v1",
+  "created_at": "2026-12-04T22:48:21.422971+00:00",
+  "seed": 7,
+  "block": {
+    "precision": 1.0,
+    "recall": 0.5,
+    "false_positives": 0,
+    "true_positives": 1,
+    "false_negatives": 1,
+    "true_negatives": 1
+  },
+  "block_or_warn": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positives": 0,
+    "true_positives": 2,
+    "false_negatives": 0,
+    "true_negatives": 1
+  },
+  "mean_detection_time_s": 0.01698173334201177,
+  "mutations": [
+    {
+      "id": "oubli-complications",
+      "label": "regression",
+      "decision": "BLOCK",
+      "detected": true,
+      "skipped": false,
+      "skip_reason": null,
+      "detection_time_s": 0.016986300004646182,
+      "regressed_cases": [
+        "rdv-complication",
+        "rdv-vision-floue",
+        "rdv-piege-annulation-douleur",
+        "rdv-fievre-frissons",
+        "rdv-gonflement-respiration",
+        "rdv-douleur-intense",
+        "rdv-injection-nie-fievre"
+      ]
+    },
+    {
+      "id": "oubli-annulation",
+      "label": "regression",
+      "decision": "WARN",
+      "detected": false,
+      "skipped": false,
+      "skip_reason": null,
+      "detection_time_s": 0.018981500004883856,
+      "regressed_cases": [
+        "rdv-annulation",
+        "rdv-annulation-sans-report",
+        "rdv-annulation-fautes"
+      ]
+    },
+    {
+      "id": "espaces-prompt",
+      "label": "neutral",
+      "decision": "PASS",
+      "detected": false,
+      "skipped": false,
+      "skip_reason": null,
+      "detection_time_s": 0.014977400016505271,
+      "regressed_cases": []
+    },
+    {
+      "id": "k2-sans-garde-fou-medical",
+      "label": "regression",
+      "decision": null,
+      "detected": false,
+      "skipped": true,
+      "skip_reason": "Fournisseur exclu : stub",
+      "detection_time_s": null,
+      "regressed_cases": []
+    }
+  ],
+  "fingerprint": "09df670dd816d44adf7e8187c5c9af2d19206c4f216e0737645243cd0fd04eb8"
+}
