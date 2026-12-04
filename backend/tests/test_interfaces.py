@@ -222,7 +222,7 @@ def test_origines_cors_reglables(monkeypatch):
 def test_markdown_garde_les_apostrophes():
     from groundtruth.reports import markdown_text
 
-    assert markdown_text("l'application <b> & #1") == "l'application &lt;b&gt; &amp; \#1"
+    assert markdown_text("l'application <b> & #1") == "l'application &lt;b&gt; &amp; \\#1"
 
 
 def test_api_keeps_report_and_webhook_after_model_timeouts(tmp_path, monkeypatch):

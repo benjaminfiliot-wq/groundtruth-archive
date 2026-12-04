@@ -11,6 +11,8 @@ out/
 .env
 .env.*
 !.env.example
+# Fichiers d'environnement nommés autrement (gt-prod.env, gt-langfuse.env) : jamais au dépôt
+*.env
 data/
 # Profil qualifié du garde-fou Qwen3, livré avec le paquet (vecteurs calculés, aucun texte)
 !backend/src/groundtruth/data/
