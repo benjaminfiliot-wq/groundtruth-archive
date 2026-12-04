@@ -446,6 +446,13 @@ en texte sont générés par l’exporteur depuis le banc, la synthèse de
 l’audit et le rapport d’exécution n8n. Le parcours headless vérifie les
 treize entrées et l’accès aux trois documents en texte brut.
 
+La page `/demo` guide le jury dans les cas critiques enregistrés. Elle relie
+la question et les sorties des deux versions au contrôle en échec, au verdict
+et au rapport. Le même test Chromium peut viser le build local ou une URL
+hébergée avec `GROUNDTRUTH_DEMO_URL`.
+Le build Vercel de production et le parcours Chromium sur le domaine
+public ont été vérifiés. [Démo guidée](https://groundtruth-demo-asus.vercel.app/demo).
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.

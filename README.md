@@ -35,12 +35,16 @@ Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminau
 
 ## Démo en ligne
 
+[Tester Groundtruth sur Vercel](https://groundtruth-demo-asus.vercel.app/demo)
+
 L’interface Next.js peut présenter en lecture seule les campagnes enregistrées
 sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK
 `support-rag` mesuré avec K2 Horizon 0.9B et donne accès aux mesures en texte.
 La campagne PASS a été exécutée avec le fournisseur déterministe `stub`.
 La page « Architecture et preuves » retrace le parcours d’une campagne et
 documente les treize briques de la pile locale, avec leurs preuves et limites.
+Le bouton « Tester la démo guidée » permet d’ouvrir les cas critiques et
+d’examiner leurs réponses avant de consulter le verdict complet.
 Les scénarios métier sont fictifs. L’état de K2 et des services correspond au
 relevé d’export. La recherche hybride, les lancements et les validations de
 revue restent disponibles sur la machine locale.
@@ -83,6 +87,8 @@ node frontend/e2e/demo-snapshot.mjs
 Le test ouvre les pages avec Chromium headless, sert les rapports depuis
 l’instantané et refuse toute requête du navigateur hors du frontend. Les
 captures sont écrites dans `frontend/test-results/demo/`.
+Pour vérifier une instance hébergée avec le même parcours, définir
+`GROUNDTRUTH_DEMO_URL` à son URL HTTPS avant la commande Node.
 [Voir le relevé de vérification](docs/demo-vercel/README.md).
 
 ## Parcours de la démonstration locale

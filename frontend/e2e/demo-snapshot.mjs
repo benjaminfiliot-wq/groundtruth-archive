@@ -11,27 +11,36 @@ const snapshot = JSON.parse(await readFile(new URL("src/lib/demo-snapshot.json",
 const output = new URL("test-results/demo/", root);
 await mkdir(output, { recursive: true });
 
-const probe = createServer();
-const port = await new Promise((resolve, reject) => {
-  probe.once("error", reject);
-  probe.listen(0, "127.0.0.1", () => {
-    const { port } = probe.address();
-    probe.close((error) => error ? reject(error) : resolve(port));
+const hosted = process.env.GROUNDTRUTH_DEMO_URL;
+const origin = hosted ? new URL(hosted).origin : await startLocal();
+let server;
+
+async function startLocal() {
+  const probe = createServer();
+  const port = await new Promise((resolve, reject) => {
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close((error) => error ? reject(error) : resolve(port));
+    });
   });
-});
-const origin = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)], {
-  cwd: root,
-  stdio: "inherit",
-  env: { ...process.env, NEXT_PUBLIC_GROUNDTRUTH_DEMO: "true", NEXT_TELEMETRY_DISABLED: "1" },
-});
+  return `http://127.0.0.1:${port}`;
+}
 
 let browser;
 try {
+  if (!hosted) {
+    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", new URL(origin).port], {
+      cwd: root,
+      stdio: "inherit",
+      env: { ...process.env, NEXT_PUBLIC_GROUNDTRUTH_DEMO: "true", NEXT_TELEMETRY_DISABLED: "1" },
+    });
+  }
   for (let attempt = 0; ; attempt++) {
-    if (server.exitCode !== null) throw new Error("Next.js s’est arrêté avant le test.");
-    const response = await fetch(origin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (server && server.exitCode !== null) throw new Error("Next.js s’est arrêté avant le test.");
+    const response = await fetch(origin, { signal: AbortSignal.timeout(hosted ? 10000 : 1000) }).catch(() => null);
     if (response?.ok) break;
+    if (hosted) throw new Error(`La démo hébergée ne répond pas avec succès : ${response?.status ?? "réseau"}.`);
     if (attempt === 39) throw new Error("Next.js ne répond pas.");
     await delay(250);
   }
@@ -46,7 +55,9 @@ try {
     return route.abort();
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`${message.text()} (${message.location().url})`);
+  });
 
   async function capture(name, ready, fullPage = false) {
     await page.locator("main").getByText(ready).first().waitFor();
@@ -58,6 +69,16 @@ try {
 
   await page.goto(origin);
   await capture("accueil", "Ouvrir le verdict BLOCK de support-rag");
+  await page.getByRole("link", { name: "Tester la démo guidée" }).click();
+  await page.waitForURL(`${origin}/demo`);
+  for (const id of ["archive", "hors-ligne"]) {
+    const row = page.locator("details").filter({ has: page.getByText(id, { exact: true }) });
+    await row.locator("summary").click();
+    await row.getByText("Question du pack", { exact: true }).waitFor();
+    await row.getByText(/Après \(candidate\)/).waitFor();
+  }
+  await capture("demo-guidee", "2. Vérifiez le verdict de la campagne");
+  await page.goto(origin);
   await page.getByRole("main").getByRole("link", { name: "Architecture et preuves" }).click();
   await page.waitForURL(`${origin}/architecture`);
   const layers = page.locator("section[aria-labelledby=briques] h3");
@@ -116,5 +137,5 @@ try {
   assert.deepEqual(errors, [], "Aucune erreur navigateur");
 } finally {
   await browser?.close();
-  if (server.exitCode === null) server.kill();
+  if (server?.exitCode === null) server.kill();
 }

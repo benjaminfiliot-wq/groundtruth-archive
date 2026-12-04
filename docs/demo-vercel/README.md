@@ -1,5 +1,10 @@
 # Vérification de la démo en ligne
 
+La démo de production Vercel est accessible sans compte. Le parcours
+Chromium sur le domaine public a vérifié la navigation guidée, les
+preuves, les actions protégées et l’absence d’erreur navigateur.
+[Ouvrir le parcours guidé](https://groundtruth-demo-asus.vercel.app/demo)
+
 L’export a lu la production locale le 4 décembre 2026. Le BLOCK de
 `support-rag` (`9fc2e78c9399463ba7fc8d578b7e8ffb`, 17 h 53 UTC) signale
 deux régressions critiques. Le PASS d’`artisans-btp`
@@ -15,6 +20,14 @@ HTTP 405 sur le relais d’écriture. Le test a relevé zéro erreur navigateur
 et zéro requête hors du frontend. Les commandes de reproduction figurent
 dans le [README](../../README.md#démo-en-ligne).
 
+Pour rejouer les contrôles sur le domaine de production depuis la racine du
+dépôt, avec Chromium Playwright installé, utiliser ces commandes.
+
+```powershell
+$env:GROUNDTRUTH_DEMO_URL = 'https://groundtruth-demo-asus.vercel.app'
+node frontend/e2e/demo-snapshot.mjs
+```
+
 Le parcours jury vérifie aussi l’accès depuis l’accueil à la page
 « Architecture et preuves », ses treize briques et les trois documents
 locaux en texte brut. Lors de la consultation de GitHub, les six
@@ -26,6 +39,7 @@ selon les filtres des workflows et l’événement qui les déclenche.
 | Écran | Capture |
 |---|---|
 | Accueil | [Ouvrir](accueil.jpg) |
+| Parcours guidé et comparaison | [Ouvrir](demo-guidee.jpg) |
 | Architecture et preuves | [Ouvrir](architecture.jpg) |
 | Verdict BLOCK et analyse | [Ouvrir](campagne-block.jpg) |
 | Sorties du cas critique `archive` | [Ouvrir](comparaison-des-sorties.jpg) |
