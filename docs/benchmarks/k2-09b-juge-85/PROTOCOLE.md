@@ -21,4 +21,4 @@ Objectif : un juge K2 0.9B à au moins 85 % de précision ET 85 % de rappel sur 
 Pour chaque couple (configuration, seuil) : valeur = min(précision, rappel). Le finaliste a la plus grande valeur ; à égalité, le meilleur F1 ; puis le moins d'appels K2 par jugement ; puis le seuil le plus proche de 3,5 ; puis l'ordre alphabétique du nom. Le finaliste est mesuré en validation même s'il n'atteint pas 85 % sur la sélection.
 
 ## Lecture
-Avec 12 cas de validation (6 à rejeter, 6 à accepter), atteindre 85 / 85 exige au plus un faux rejet et aucun faux accepté, ou aucune erreur. Un seul cas change les taux de 8 à 17 points : on le dit dans les résultats.
+Avec 12 cas de validation (6 à rejeter, 6 à accepter), un seul faux rejet donne une précision de 6/7 et un rappel de 6/6. Un seul rejet manqué ramène le rappel à 5/6. Ce faible effectif limite la portée des résultats.

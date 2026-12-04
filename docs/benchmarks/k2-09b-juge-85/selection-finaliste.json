@@ -1,0 +1,34 @@
+{
+    "schema_version":  1,
+    "fixture_sha256":  {
+                           "judge":  "152d9a6379328741fe74117b80207708fc79318de6dda45837a758021a188c25"
+                       },
+    "split":  "selection",
+    "results":  [
+                    {
+                        "status":  "ok",
+                        "profile":  {
+                                        "variant":  "0.9b",
+                                        "transport":  "ollama_chat",
+                                        "think":  false,
+                                        "reasoning_effort":  null,
+                                        "num_ctx":  8192,
+                                        "max_output_tokens":  128,
+                                        "timeout_s":  45.0,
+                                        "status":  "provisional",
+                                        "threshold":  null,
+                                        "options":  {
+                                                        "temperature":  0,
+                                                        "seed":  7,
+                                                        "num_ctx":  8192,
+                                                        "num_predict":  128
+                                                    },
+                                        "experiment":  "det-short"
+                                    },
+                        "threshold":  3,
+                        "role":  "judge",
+                        "digest":  "097d79b7541e112e5765d4aa0256defbbd487facf55b0da47d33965f12120ddf",
+                        "variant":  "0.9b"
+                    }
+                ]
+}

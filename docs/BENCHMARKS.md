@@ -632,6 +632,42 @@ Suite au diagnostic de la PR #37 (température 0 + graine 7 : 84,2 % / 100 % sur
 
 Verdict : **non qualifié**, à 1,7 point du minimum de 85 %. C'est la meilleure configuration mesurée (contre 62,5 % / 83,3 % sous schéma avec température par défaut, PR #28) : zéro erreur, réponses reproductibles et environ une seconde par jugement. Les seuils restent à 90 % / 85 %, le juge reste provisoire, et le repli déterministe avec revue humaine reste la règle.
 
+## Juge K2 0.9B à 85 % (04/12, Hermes puis Codex)
+
+Le [protocole](benchmarks/k2-09b-juge-85/PROTOCOLE.md) a été commité avant les mesures. Les 48 cas fictifs ajoutés pour la sélection prolongent la calibration. Les 12 cas de validation d'origine sont protégés par un test d'empreinte. La classe positive correspond aux réponses à rejeter.
+
+Hermes a collecté les neuf notes élémentaires sur chacun des 48 cas, soit 432 appels K2 (0 note manquante, latences médiane et p95 de 2,77 s et 3,09 s). Le [journal](benchmarks/k2-09b-juge-85/journal.json) consigne les 39 couples configuration-seuil, dont les votes, l'auto-cohérence et la cascade. Le rôle `judge` du profil Qwen3 livré porte `qualified: false`. La cascade est donc revenue à K2 sur les 48 cas, sans appel d'embedding. La consigne courte au seuil de 3 a gagné selon le minimum de la précision et du rappel, avec 19 vrais rejets, 0 faux rejet, 5 rejets manqués et 24 vraies acceptations. Le meilleur vote à trois consignes obtient 72,7 % de précision et 100 % de rappel. L'auto-cohérence atteint au mieux un minimum de 70,8 %.
+
+Commandes depuis la racine du dépôt, sous PowerShell et avec le créneau Ollama exclusif.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:GROUNDTRUTH_EMBED_GUARD_PROFILE = 'packaged'
+$dir = 'docs/benchmarks/k2-09b-juge-85'
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role judge --variant 0.9b --split selection --repeats 1 --experiment collect --out "$dir/selection-collect.json"
+uv run --project backend --python 3.12 --locked python scripts/juge85_prejuge.py "$dir/selection-prejuge.json"
+uv run --project backend --python 3.12 --locked python scripts/juge85_analyse.py "$dir/selection-collect.json" "$dir/selection-prejuge.json" "$dir/journal.json"
+```
+
+Le [rapport de seuil](benchmarks/k2-09b-juge-85/selection-finaliste.json) reprend le seuil du journal, l'empreinte et le digest de la collecte. Le profil de la collecte est sérialisé avec le nom CLI `det-short` de la consigne courte à température 0 et graine 7.
+
+La commande de validation a été lancée une seule fois.
+
+```powershell
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role judge --variant 0.9b --split validation --repeats 3 --experiment det-short --thresholds-from "$dir/selection-finaliste.json" --out "$dir/validation.json"
+```
+
+Le processus a disparu lors de la reprise de session avant l'écriture de `validation.json`. Le journal Ollama contient 10 réponses HTTP 200 de `/api/chat` entre 20 h 55 min 26 s et 20 h 55 min 35 s sur les 36 jugements attendus. Les notes ne figurent pas dans ce journal. Aucun taux de validation du finaliste ne peut être calculé. La tentative n'a pas été rejouée. [Extrait du journal Ollama](benchmarks/k2-09b-juge-85/validation-ollama.log.txt).
+
+**Qualification à 85 % non démontrée.** Le meilleur résultat de validation complet disponible reste celui de la PR #38, **83,3 % de précision et 83,3 % de rappel**. Le juge par défaut demeure provisoire et sous revue humaine. Les répétitions portent sur les mêmes 12 cas, dont six réponses à rejeter, et ne constituent pas 36 observations indépendantes.
+
+La suite backend hors Ollama donne `313 passed, 9 skipped, 2 deselected`.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m 'not ollama'
+```
+
 ## Juge et garde-fou en production : température 0 et garde-fou qualifié règles + Qwen3 (04/12, Claude Code)
 
 **Réglage par défaut.** Les rôles `judge` et `guardrail` de K2 0.9B tournent désormais à `temperature: 0` et `seed: 7` (surchargeables). Mesuré meilleur ou égal et reproductible (PR #37, #38).
