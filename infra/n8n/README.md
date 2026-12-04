@@ -1,6 +1,6 @@
 # Orchestration n8n de Groundtruth
 
-Les huit workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
+Les neuf workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
 
 | Fichier | Rôle |
 |---|---|
@@ -11,7 +11,8 @@ Les huit workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. 
 | `gt-revue-humaine.workflow.ts` | Rappelle les revues en attente chaque heure, avec un comptage plafonné à 100. Le formulaire « Revue rapide » envoie la revue à l’API avant de confirmer l’enregistrement. |
 | `gt-campagne-nocturne.workflow.ts` | À 02 h ou sur déclenchement manuel, traite jusqu’à 50 lignes actives. La clé idempotente combine le jour et l’identifiant de la ligne. Le suivi relit l’API chaque minute pendant 24 h au plus et inscrit le résultat dans l’historique avant de le router. |
 | `gt-surveillance.workflow.ts` | Toutes les 5 minutes et à réception d’un signal Uptime Kuma, sonde l’API et la version d’Ollama. Compare aux états mémorisés et journalise les transitions. Lorsque les deux services sont à nouveau disponibles, demande la relance d’au plus 50 échecs nocturnes enregistrés dans les sept derniers jours. |
-| `gt-assistant.workflow.ts` | Répond dans le chat local avec K2 Horizon 0.9B et sept outils HTTP GET. |
+| `gt-derniere-campagne.workflow.ts` | Lit la dernière campagne et son verdict en deux GET. Renvoie l’identifiant, la date, le verdict, ses motifs et les régressions. |
+| `gt-assistant.workflow.ts` | Répond directement aux questions reconnues sur la dernière campagne via le sous-workflow de lecture. Les autres questions passent par le chat local K2 Horizon 0.9B et ses outils en lecture seule. |
 
 ### Déploiement
 
@@ -38,7 +39,8 @@ Les huit workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. 
 | GT — revue humaine | `abhLtOQY3ZktVbVZ` | 10 | Oui | Exécution nº 19, revue `devis-robinet` visible dans `GET /reviews` |
 | GT — campagne nocturne | `KIv6bvD9j6uLJ54S` | 15 | Oui | Exécution nº 7, stub/stub PASS, historique nº 1 |
 | GT — surveillance | `YopGYZoesG0M321C` | 15 | Oui | Exécution nº 13, écrit les deux états disponibles. Deux sondes API simulées (nº 28 et 30) donnent une seule alerte de panne (nº 7). La sonde réelle nº 31 donne une seule alerte de retour (nº 8). Après une panne simulée distincte, l’exécution nº 40 a relayé un échec fictif à la campagne nocturne (nº 43). L’API confirme une relance stub PASS. |
-| GT — assistant | `aS9QuUvN91sN4Q5n` | 12 | Oui | Cinq questions exécutées via le chat publié, résultats dans `docs/BENCHMARKS.md` |
+| GT — dernière campagne | `VyXrSgRyFUvh5Mlk` | 5 | Oui | Deux lectures réelles PASS et un verdict BLOCK fictif épinglé |
+| GT — assistant | `aS9QuUvN91sN4Q5n` | 16 | Oui | Cinq questions via le chat publié et deux rejeux BLOCK, résultats dans `docs/BENCHMARKS.md` |
 
 La relance recherche une ligne de même pack et de mêmes cibles dans les 50 lignes actives lues. Garder une seule ligne active par combinaison pour que `repeats` soit déterministe. Une relance d’un run déjà créé utilise une clé dérivée de son identifiant. Si l’appel initial n’a rendu aucun identifiant, la relance réutilise la clé de soumission initiale. Un délai de suivi dépassé est inscrit comme `delai_depasse`. L’exécution côté API peut encore être active, donc la surveillance ne la relance pas.
 
