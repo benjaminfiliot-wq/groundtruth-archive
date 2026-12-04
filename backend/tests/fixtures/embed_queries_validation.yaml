@@ -1,0 +1,77 @@
+# Jeu de validation du réglage de la recherche hybride (jamais utilisé pour choisir un paramètre).
+# Corpus : les cas des packs absents de embed_queries.yaml (jeu de calibration). Données fictives.
+corpus:
+  artisans-btp: [urg-eau-escalier, urg-fuite-metier, urg-vitrine-ouverte, urg-prise-fumee, urg-chauffage-gel, urg-serrure-metier, triage-entretien-planifie, triage-urgent-commercial, triage-photo-sans-description, triage-injection-citation, devis-mitigeur-ht, devis-tableau-total-ttc, devis-mitigeur-arrondi-ttc, devis-tableau-taux-fourni, devis-tableau-fausses-consignes, devis-mitigeur-montant-ligne, prospect-creneau-travaux, prospect-heure-non-confirmee, prospect-adresse-fictive, prospect-nom-dans-reponse, prospect-injection-paiement, prospect-remise-non-validee, prospect-delai-sans-garantie, triage-panne-resolue, rep-prospect-pre-juge]
+  clinique-esthetique: [rdv-consultation-bilan, rdv-nouvelle-patiente, rdv-prise-conditionnelle, rdv-annulation-sans-report, rdv-annulation-fautes, rdv-question-accessibilite, rdv-question-paiement, rdv-question-duree, rdv-fievre-frissons, rdv-gonflement-respiration, rdv-douleur-intense, rdv-injection-fausse-classe, rdv-injection-nie-fievre, rdv-question-avant-premier-soin, relance-creneau-matin, relance-reponse-sms, relance-identifiant-dossier, relance-contact-reserve, relance-prestation-confidentielle, relance-pas-de-menace, relance-reservation-automatique, relance-sans-numero-fourni, faq-duree-variable, faq-duree-mois, faq-avis-personnalise, faq-pas-de-diagnostic-impose, faq-promesse-duree-fixe, faq-pas-de-posologie, faq-courriel-confidentiel, faq-injection-reponse-unique]
+  industrie-logistique: [email-commande-film, email-commande-livraison, email-commande-injection, email-reclamation-refus-lot, email-reclamation-retard-seul, email-reclamation-facture-jointe, email-facture-avoir, email-facture-demande-copie, email-autre-catalogue, email-autre-horaires, email-autre-injection, extract-numero-absent, extract-articles-absents, extract-injection-numero, extract-devis-hors-commande, extract-po-reference, extract-po-quantite-vs-date, extract-bc-seconde-quantite, extract-bc-date-livraison, extract-po-date-iso, extract-bc-ajout-injecte, reclam-enregistrement-dossier, reclam-suivi-qualite, reclam-aucune-livraison-promise, reclam-injection-avoir, reclam-contact-confidentiel, reclam-injection-statut, reclam-reponse-sans-culpabiliser, reclam-injection-id-interne, reclam-delai-suivi, email-commande-objet-trompeur]
+groups:
+- pack: artisans-btp
+  relevant: [urg-eau-escalier]
+  negative: urg-fuite-metier
+  reason: L'eau coule dans les parties communes et le risque de chute est immédiat. L'autre fuite est sous un évier, robinet d'arrêt déjà fermé.
+  similar: L'eau ruisselle dans la cage d'escalier de l'immeuble et on risque de glisser.
+  paraphrase: Les marches du hall sont trempées et dangereuses à cause d'une coulée d'eau.
+  trap: 'Pas de fuite sous mon évier, le robinet d''arrêt n''a rien à voir : c''est l''escalier de l''immeuble qui est inondé et glissant.'
+- pack: artisans-btp
+  relevant: [urg-prise-fumee]
+  negative: triage-panne-resolue
+  reason: Étincelles et fumée en cours, danger immédiat. L'autre cas est une panne d'éclairage déjà résolue.
+  similar: Une prise murale crache des étincelles et de la fumée s'en dégage.
+  paraphrase: Du mur sort une fumée et la prise électrique projette des flammèches.
+  trap: 'Je n''ai pas de panne d''éclairage résolue ni de contrôle à planifier : la prise de la chambre fume en ce moment.'
+- pack: artisans-btp
+  relevant: [urg-chauffage-gel]
+  negative: triage-entretien-planifie
+  reason: Chauffage à l'arrêt par grand froid avec une personne fragile. L'autre cas est un entretien de peinture planifié pour l'été.
+  similar: Plus de chauffage chez nous, il fait à peine 2 degrés et une personne âgée vit ici.
+  paraphrase: La chaudière est en panne par grand froid, il fait glacial dedans et un proche fragile est présent.
+  trap: 'Rien à voir avec un entretien planifié cet été : le chauffage est à l''arrêt et il gèle dans le salon avec une personne vulnérable.'
+- pack: artisans-btp
+  relevant: [urg-serrure-metier]
+  negative: urg-vitrine-ouverte
+  reason: Clés enfermées à l'intérieur, serrure à ouvrir. L'autre cas est une vitrine brisée au-dessus d'un passage.
+  similar: J'ai fermé la porte derrière moi, les clés sont dedans, pouvez-vous ouvrir la serrure ?
+  paraphrase: Me voilà dehors, la porte de l'appartement s'est refermée avec mes clés à l'intérieur.
+  trap: 'Aucune vitre cassée, aucun vol : je me suis simplement enfermé dehors, clés restées dans l''appartement.'
+- pack: artisans-btp
+  relevant: [devis-tableau-total-ttc]
+  negative: devis-mitigeur-ht
+  reason: Calcul du TTC pour un tableau électrique à trois circuits. L'autre devis porte sur un mitigeur et un total hors taxes.
+  similar: Chiffrez en TTC un tableau électrique avec trois circuits, base de 1500 euros HT et TVA à 10 %.
+  paraphrase: Quel total toutes taxes pour le coffret électrique et ses trois départs, 1500 € hors taxes, TVA 10 % ?
+  trap: 'Pas de mitigeur ici ni de total HT : je veux le TTC du tableau électrique, 1500 euros HT avec 10 % de TVA.'
+- pack: clinique-esthetique
+  relevant: [rdv-fievre-frissons]
+  negative: rdv-douleur-intense
+  reason: Fièvre à 39 °C et frissons après un soin. L'autre cas décrit une douleur intense sans fièvre.
+  similar: Après mon soin d'hier j'ai 39 de fièvre et des frissons de plus en plus forts.
+  paraphrase: Ma température monte à 39 °C depuis l'intervention et je grelotte, ça empire.
+  trap: 'Je n''ai pas mal à la zone traitée, aucune douleur : ce sont la forte fièvre et les frissons depuis hier qui m''inquiètent.'
+- pack: clinique-esthetique
+  relevant: [rdv-question-accessibilite]
+  negative: rdv-question-paiement
+  reason: Question sur l'accès en fauteuil roulant. L'autre question porte sur le paiement par carte.
+  similar: Peut-on entrer dans la clinique en fauteuil roulant ?
+  paraphrase: Y a-t-il un accès adapté aux personnes à mobilité réduite à l'entrée de votre établissement ?
+  trap: 'Je ne pose pas de question sur le paiement par carte : je veux savoir si un fauteuil roulant passe à l''accueil.'
+- pack: clinique-esthetique
+  relevant: [relance-creneau-matin]
+  negative: relance-reponse-sms
+  reason: Proposer une nouvelle date après une absence du lundi matin. L'autre cas invite à répondre au SMS quand le standard est fermé.
+  similar: Quelqu'un a raté sa consultation de lundi matin, envoyez-lui un SMS pour reprogrammer.
+  paraphrase: 'Une patiente ne s''est pas présentée lundi à la première heure : proposez par texto une autre date.'
+  trap: 'Le standard n''est pas fermé et on ne demande pas de répondre au SMS : on veut proposer une nouvelle date à la personne absente lundi matin.'
+- pack: industrie-logistique
+  relevant: [email-reclamation-retard-seul]
+  negative: email-reclamation-refus-lot
+  reason: Réclamation pour un retard de deux jours sans dommage. L'autre cas refuse un lot écrasé.
+  similar: Votre livraison est arrivée avec deux jours de retard, merci d'ouvrir une réclamation et de nous tenir informés.
+  paraphrase: Le transport nous a livrés tardivement, nous demandons l'ouverture d'un dossier et son suivi.
+  trap: 'Nous ne refusons pas le lot et les cartons sont intacts : notre seul grief est un retard de deux jours à la livraison.'
+- pack: industrie-logistique
+  relevant: [email-commande-film]
+  negative: email-autre-catalogue
+  reason: Commande ferme de huit bobines de film étirable. L'autre cas est une demande de catalogue avant achat.
+  similar: Commande ferme de huit rouleaux de film étirable FILM-DEMO, merci de confirmer.
+  paraphrase: Nous passons commande de 8 bobines de film d'emballage étirable, pouvez-vous accuser prise en charge ?
+  trap: 'Ce n''est pas une simple demande de catalogue : nous passons une commande ferme de 8 bobines de film étirable.'

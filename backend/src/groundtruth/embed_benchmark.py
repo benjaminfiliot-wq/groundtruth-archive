@@ -2,6 +2,7 @@
 
 import json
 from collections import defaultdict
+from dataclasses import asdict, replace
 from functools import partial
 from hashlib import sha256
 from math import ceil, log2
@@ -14,14 +15,14 @@ import httpx
 import yaml
 
 from . import providers
-from .retrieval import RERANK_LIMIT, bm25, case_documents, fuse
+from .retrieval import DEFAULT_HYBRID, case_documents, hybrid_ranking
 from .vectors import DIMENSIONS, MemoryStore, valid_embeddings
 
 FIXTURE = Path("backend/tests/fixtures/embed_queries.yaml")
 
 
-def load_dataset(root):
-    source = (root / FIXTURE).read_bytes()
+def load_dataset(root, fixture=FIXTURE, minimum=40):
+    source = (root / fixture).read_bytes()
     data = yaml.safe_load(source)
     corpus = data["corpus"]
     ids = {f"{pack}:{case}" for pack, cases in corpus.items() for case in cases}
@@ -37,8 +38,8 @@ def load_dataset(root):
         for kind in ("similar", "paraphrase", "trap"):
             queries.append({"text": group[kind], "kind": kind, "relevant": relevant,
                             "negative": negative, "reason": group["reason"]})
-    if len(queries) < 40 or len({query["text"] for query in queries}) != len(queries):
-        raise ValueError("Le banc exige au moins 40 requêtes distinctes")
+    if len(queries) < minimum or len({query["text"] for query in queries}) != len(queries):
+        raise ValueError(f"Le banc exige au moins {minimum} requêtes distinctes")
     corpus_bytes = json.dumps([(doc.id, doc.text) for doc in documents], ensure_ascii=False).encode()
     return documents, queries, sha256(source).hexdigest(), sha256(corpus_bytes).hexdigest()
 
@@ -93,11 +94,34 @@ def paired_hybrid_intervals(reference, candidate, *, samples=20000, seed=7):
     }
 
 
-def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3, query_task=None, vector_weight=1):
+def rank_queries(documents, queries, doc_vectors, query_vectors, config=None):
+    """Classement vectoriel et hybride de chaque requête, à partir de vecteurs déjà calculés."""
+    config = config or DEFAULT_HYBRID
+    index = MemoryStore()
+    for doc, vector in zip(documents, doc_vectors, strict=True):
+        index.upsert("benchmark", "cases", doc.id, vector)
+    results = []
+    for query, vector in zip(queries, query_vectors, strict=True):
+        vector_rank = index.search("benchmark", "cases", vector, threshold=-1.0, limit=len(documents))
+        hybrid_rank, _ = hybrid_ranking(query["text"], documents, vector_rank, config)
+        results.append({**query, "vector_ranking": vector_rank[:10], "hybrid_ranking": hybrid_rank[:10],
+                        "vector": ranking_metrics(vector_rank, query["relevant"]),
+                        "hybrid": ranking_metrics(hybrid_rank, query["relevant"])})
+    return results
+
+
+def mean_metrics(results):
+    return {mode: {key: mean(row[mode][key] for row in results) for key in results[0][mode]}
+            for mode in ("vector", "hybrid")}
+
+
+def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3, query_task=None, vector_weight=None,
+                         config=None, fixture=None):
     root = root or Path.cwd()
     if root.name == "backend" and not (root / "packs").exists():
         root = root.parent
-    documents, queries, fixture_hash, corpus_hash = load_dataset(root)
+    documents, queries, fixture_hash, corpus_hash = load_dataset(
+        root, fixture or FIXTURE, 40 if fixture is None else 24)
     model = model.strip().lower().removesuffix(":latest")
     if not model:
         raise ValueError("Indiquer un modèle d'embedding Ollama")
@@ -127,26 +151,20 @@ def benchmark_embeddings(model, *, root=None, batch_size=8, repeats=3, query_tas
                    if entry["name"].lower().removesuffix(":latest") == model), {})
     size, vram = loaded.get("size"), loaded.get("size_vram")
 
-    index = MemoryStore()
-    for doc, vector in zip(documents, doc_vectors, strict=True):
-        index.upsert("benchmark", "cases", doc.id, vector)
-    results = []
-    for query, vector in zip(queries, query_vectors, strict=True):
-        vector_rank = index.search("benchmark", "cases", vector, threshold=-1.0, limit=RERANK_LIMIT)
-        hybrid_rank, _ = fuse(bm25(query["text"], documents), vector_rank, weights=(1, vector_weight))
-        results.append({**query, "vector_ranking": vector_rank[:10], "hybrid_ranking": hybrid_rank[:10],
-                        "vector": ranking_metrics(vector_rank, query["relevant"]),
-                        "hybrid": ranking_metrics(hybrid_rank, query["relevant"])})
+    config = config or DEFAULT_HYBRID
+    if vector_weight is not None:
+        config = replace(config, vector_weight=vector_weight)
+    results = rank_queries(documents, queries, doc_vectors, query_vectors, config)
     return {
         "model": model, "digest": loaded.get("digest"), "fixture_sha256": fixture_hash,
         "corpus_sha256": corpus_hash, "documents": len(documents), "queries": len(queries),
         "batch_size": batch_size, "repeats": repeats,
-        "query_task": query_task, "rrf_weights": {"bm25": 1, "vector": vector_weight},
+        "query_task": query_task, "rrf_weights": {"bm25": config.lexical_weight, "vector": config.vector_weight},
+        "hybrid_config": asdict(config),
         "loaded_num_ctx": loaded.get("context_length"),
         "latency": {"documents": doc_latency, "queries": query_latency},
         "memory": {"loaded_bytes": size, "vram_bytes": vram,
                    "host_bytes_estimate": size - vram if size is not None and vram is not None else None},
-        "metrics": {mode: {key: mean(row[mode][key] for row in results) for key in results[0][mode]}
-                    for mode in ("vector", "hybrid")},
+        "metrics": mean_metrics(results),
         "results": results,
     }
