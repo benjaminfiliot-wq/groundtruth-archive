@@ -73,7 +73,6 @@ def test_file_fifo_et_stubs_en_parallele(app, monkeypatch):
         assert releases[name].wait(15)
         return compare(pack, *stub_targets, **kwargs)
 
-    from groundtruth.models import load_target
     stub_targets = [load_target(str(FIXTURES / f"{name}.yaml")) for name in ("baseline", "candidate")]
     monkeypatch.setattr(api, "compare_targets", controlled)
     with TestClient(app) as client:
