@@ -1,0 +1,6 @@
+# Surcharge optionnelle : isole le profil `langfuse` dans un réseau Docker propre au projet Compose.
+# Sans elle, le réseau s'appelle « groundtruth » (nom fixe de docker-compose.yml) et peut être
+# partagé avec une autre pile (Kuma, par exemple). Usage : infra/langfuse/README.md § 2.
+networks:
+  groundtruth:
+    name: ${COMPOSE_PROJECT_NAME:-groundtruth}_groundtruth

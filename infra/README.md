@@ -23,7 +23,7 @@ Les profils se cumulent : `COMPOSE_PROFILES=rocm,observability,postgres,qdrant,o
 sélectionne le modèle d'embedding transmis à l'API. Il doit être installé sur
 l'instance Ollama configurée. Le défaut est `qwen3-embedding:0.6b`.
 
-> **RAM** : le profil `langfuse` démarre sept conteneurs dont ClickHouse (plus de 4 Go). Ne pas le lancer pendant une campagne K2.
+> **RAM** : le profil `langfuse` démarre sept conteneurs dont ClickHouse : environ 3,3 Gio mesurés (`docker stats`, voir `docs/EXPLOITATION.md`). Vérifier au moins 4 Gio libres avant de le lancer, et l'arrêter sous ce seuil.
 > `postgres` et `qdrant` sont légers.
 
 ### Brancher l'API sur Postgres et Qdrant

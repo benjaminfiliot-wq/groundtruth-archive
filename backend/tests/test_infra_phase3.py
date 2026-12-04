@@ -125,6 +125,27 @@ def test_langfuse_v3_avec_ses_quatre_bases():
         assert re.fullmatch(r"\$\{\w+:-\}", web[key]), key
 
 
+def test_langfuse_initialisation_sans_utilisateur_et_rattachement_du_compte():
+    web = compose()["services"]["langfuse-web"]["environment"]
+    # aucun utilisateur n'est créé par défaut : les trois variables restent vides
+    for key in ("LANGFUSE_INIT_USER_EMAIL", "LANGFUSE_INIT_USER_NAME", "LANGFUSE_INIT_USER_PASSWORD"):
+        assert web[key] == "${%s:-}" % key, key
+    # le compte créé dans l'interface rejoint l'organisation et le projet de l'initialisation
+    assert web["LANGFUSE_DEFAULT_ORG_ID"] == "${LANGFUSE_INIT_ORG_ID:-groundtruth}"
+    assert web["LANGFUSE_DEFAULT_PROJECT_ID"] == "${LANGFUSE_INIT_PROJECT_ID:-groundtruth}"
+    assert web["LANGFUSE_DEFAULT_ORG_ROLE"] == "${LANGFUSE_DEFAULT_ORG_ROLE:-OWNER}"
+    assert web["LANGFUSE_DEFAULT_PROJECT_ROLE"] == "${LANGFUSE_DEFAULT_PROJECT_ROLE:-OWNER}"
+    assert web["AUTH_DISABLE_SIGNUP"] == "${LANGFUSE_DISABLE_SIGNUP:-false}"
+    worker = compose()["services"]["langfuse-worker"]["environment"]
+    assert worker is web or worker == web  # même environnement (ancre YAML)
+
+
+def test_surcharge_d_isolation_langfuse_donne_un_reseau_au_projet():
+    override = yaml.safe_load(text(INFRA / "compose.langfuse-isolation.yml"))
+    assert override["networks"]["groundtruth"]["name"] == "${COMPOSE_PROJECT_NAME:-groundtruth}_groundtruth"
+    assert set(override) == {"networks"}
+
+
 def test_collecteur_langfuse_lit_les_cles_dans_l_environnement():
     path = INFRA / "langfuse" / "otel-collector-langfuse.yaml"
     config = yaml.safe_load(text(path))
