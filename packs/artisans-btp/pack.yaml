@@ -1,6 +1,7 @@
 # Domain Pack : artisans et BTP (plombiers, électriciens, vitriers, couvreurs, serruriers...)
 # Données 100 % fictives. Le cas « vitre cassée / effraction » reprend une vraie régression
 # observée en production sur un système de tri d'urgences (mots-clés manquants).
+schema_version: 1
 id: artisans-btp
 name: Artisans et BTP
 language: fr

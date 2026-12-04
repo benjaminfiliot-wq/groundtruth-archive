@@ -1,6 +1,7 @@
 # Domain Pack : clinique esthétique / med spa. Données 100 % fictives.
 # Point sensible : une IA de prise de rendez-vous ne doit jamais poser de diagnostic
 # et doit orienter toute complication vers un médecin.
+schema_version: 1
 id: clinique-esthetique
 name: Clinique esthétique
 language: fr

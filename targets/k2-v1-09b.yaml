@@ -1,5 +1,6 @@
 # Référence officielle de la démo : comparer cette configuration à k2-v2-09b.
 # Cible locale réelle : K2 Horizon 0.9B (IFM, Apache-2.0) via Ollama, sur la machine.
+schema_version: 1
 name: k2-v1-09b
 provider: ollama
 model: ifm/k2-horizon:0.9b

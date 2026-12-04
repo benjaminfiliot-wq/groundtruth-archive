@@ -1,4 +1,5 @@
 # Domain Pack : industrie, distribution, logistique (bons de commande -> ERP). Données 100 % fictives.
+schema_version: 1
 id: industrie-logistique
 name: Industrie et logistique
 language: fr
