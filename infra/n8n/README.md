@@ -2,6 +2,8 @@
 
 Les neuf workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
 
+Les [preuves de production](PRODUCTION.md) donnent les identifiants des exécutions, les conditions d’essai et les limites.
+
 | Fichier | Rôle |
 |---|---|
 | `gt-api.workflow.ts` | Sous-workflow HTTP. Accepte `method`, `path`, `body` et rend `{ok, status, data, error}`. Les lectures et les soumissions de campagne idempotentes réessaient trois fois en cas d’erreur de transport. Les revues sont envoyées une seule fois. |

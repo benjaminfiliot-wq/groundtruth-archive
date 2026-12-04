@@ -65,15 +65,24 @@ de l'index en mémoire.
 
 ## Évaluation Ragas
 
+L'API de production utilise l'installation de base, comme l'image
+`infra/docker/backend.Dockerfile`. Réservez l'extra `ragas` aux évaluations
+locales dans un environnement Python séparé. Ragas 0.4.4 installe
+`diskcache 5.6.3`, visé par l'avis `PYSEC-2026-2447` sans version corrigée
+proposée par l'audit du 04/12/2026. Cet environnement d'évaluation doit
+rester local, avec des données fictives et des caches de confiance.
+
 Installez l'option `ragas` et choisissez un modèle de juge local via
 `GROUNDTRUTH_JUDGE_MODEL` ou l'option CLI `--judge`. La variable a priorité
 pour Ragas. Le juge K2 Horizon et le modèle d'embedding configuré passent par
 `http://localhost:11434/v1` par défaut. `OLLAMA_BASE_URL` permet de viser une
 autre instance Ollama. La télémétrie de la bibliothèque Ragas est désactivée.
 
+Dans un terminal dédié, depuis la racine du dépôt :
+
 ```powershell
-uv sync --project backend --python 3.12 --locked --extra ragas
-uv run --project backend --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1-09b.yaml --judge ifm/k2-horizon:0.9b --repeats 1 --workers 1
+$env:UV_PROJECT_ENVIRONMENT = Join-Path $env:TEMP ('groundtruth-ragas-' + [guid]::NewGuid())
+uv run --project backend --python 3.12 --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1-09b.yaml --judge ifm/k2-horizon:0.9b --repeats 1 --workers 1
 ```
 
 Les contrôles sont sautés (`passed: null`) avec une cible stub, sans modèle de
@@ -83,7 +92,8 @@ Si le gabarit contient `{context}`, `options.context_top_k` limite le nombre de 
 transmis et évalués. `reference` est nécessaire à la précision du contexte.
 La sortie JSON de `run` expose le score numérique des contrôles Ragas calculés.
 
-Pour tester hors Ollama sous PowerShell, utilisez une adresse locale inactive.
+Pour tester hors Ollama sous PowerShell, utilisez le même environnement
+isolé et une adresse locale inactive.
 Avec l'option `ragas`, les tests d'intégration de ses métriques exécutent la
 bibliothèque avec des réponses HTTP simulées.
 
@@ -139,4 +149,41 @@ cd backend
 $env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
 uv run pytest -q
 uv run pytest -q -m postgres
+```
+
+## Banc de raisonnement K2
+
+Depuis la racine du dépôt, sur un créneau Ollama exclusif, fixer la réflexion
+à `false`. Le banc émet une requête à la fois. Utiliser un fichier de rapport
+par variante et par partition pour conserver les erreurs et les latences.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:GROUNDTRUTH_AGENT_THINK = 'false'
+Remove-Item Env:GROUNDTRUTH_MODEL_TIMEOUT -ErrorAction SilentlyContinue
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role all --variant 0.9b --experiment schema --split calibration --repeats 3 --out reports/k2/raisonnement/cal-schema.json
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role all --variant 0.9b --experiment schema --split validation --repeats 3 --thresholds-from reports/k2/raisonnement/cal-schema.json --out reports/k2/raisonnement/val-schema.json
+uv run --project backend --python 3.12 --locked groundtruth k2 embed-guard --profile reports/embed-guard/profile.json --out reports/embed-guard/schema.json --compare-k2 --k2-schema
+```
+
+Comparer `reference` à `schema`, puis tester `short`, `examples`, `scale`
+(avec `--role judge`), `context`, `tokens` et `timeout` contre `schema`.
+Choisir les réglages sur la partition de calibration. Le verdict du banc
+repose sur trois répétitions des deux partitions et sur les seuils du
+[contrat](../docs/ARCHITECTURE.md#152-mesurer-et-calibrer-avant-de-choisir).
+Le banc utilise toujours les mêmes annotations et lie le seuil choisi pour le
+juge à l’empreinte des annotations, au modèle et aux réglages de l’expérience.
+
+En production, le garde-fou K2 provisoire cède aux règles déterministes et, si
+un profil compatible est configuré, aux phases qualifiées du garde-fou par
+embeddings. Pour une campagne qui exige des décisions déterministes, omettre
+`--judge` et laisser `GROUNDTRUTH_K2_JUDGE_MODEL` vide. Utiliser la revue
+humaine pour les cas dont l’appréciation dépend du barème. Un contrôle de juge
+sauté figure avec `passed: null`.
+
+Vérification hors Ollama depuis la racine.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m 'not ollama'
 ```

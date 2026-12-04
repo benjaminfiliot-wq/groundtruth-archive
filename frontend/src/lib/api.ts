@@ -48,7 +48,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
-  const url = `${apiBaseUrl()}${path}`;
+  const url = init?.method === "POST" ? `/api/write${path}` : `${apiBaseUrl()}${path}`;
   const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {

@@ -187,16 +187,22 @@ def validated_settings(role, profile):
     return None
 
 
-def chat(profile, messages, *, json_format=False) -> str:
+def chat(profile, messages, *, json_format=False, schema=None) -> str:
     if profile.transport == "openai_chat":
         body = prepare_openai_request(profile, {**profile.options, "messages": messages, "stream": False})
-        if json_format:
+        if schema is not None:
+            body["response_format"] = {
+                "type": "json_schema", "json_schema": {"name": profile.role, "schema": schema},
+            }
+        elif json_format:
             body["response_format"] = {"type": "json_object"}
         endpoint = "/v1/chat/completions"
     else:
         body = {"model": profile.model, "messages": messages, "stream": False,
                 "think": profile.think, "options": profile.options}
-        if json_format:
+        if schema is not None:
+            body["format"] = schema
+        elif json_format:
             body["format"] = "json"
         endpoint = "/api/chat"
     try:

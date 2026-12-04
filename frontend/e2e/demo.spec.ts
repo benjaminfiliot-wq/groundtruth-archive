@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { apiURL as api } from "./endpoints";
+import { apiURL as api, frontendURL } from "./endpoints";
 
 test("parcourt la démo artisans-btp avec l’API réelle", async ({ page, request }, testInfo) => {
   const nav = page.getByRole("navigation", { name: "Navigation principale" });
@@ -12,7 +12,8 @@ test("parcourt la démo artisans-btp avec l’API réelle", async ({ page, reque
     const targets = await request.get(`${api}/targets`);
     await expect(targets).toBeOK();
     expect(await targets.json()).toMatchObject([{ file: "targets/stub-v1.yaml", provider: "stub" }]);
-    const created = await request.post(`${api}/runs`, {
+    const created = await request.post(`${frontendURL}/api/write/runs`, {
+      headers: { Origin: frontendURL },
       data: {
         pack: "artisans-btp",
         baseline: "targets/stub-v1.yaml",
