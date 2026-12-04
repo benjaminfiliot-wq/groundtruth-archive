@@ -1,4 +1,4 @@
-import { expr, ifElse, languageModel, memory, node, sticky, tool, trigger, workflow } from "@n8n/workflow-sdk";
+import { expr, ifElse, languageModel, memory, node, sticky, switchCase, tool, trigger, workflow } from "@n8n/workflow-sdk";
 
 const apiUrl = "http://host.docker.internal:8100";
 
@@ -258,7 +258,114 @@ const agent = node({
   output: [{ output: "Je ne sais pas." }],
 });
 
+// K2 0.9B choisissait le mauvais outil pour « K2 est-il chargé ? » (exécution 780, 04/12) :
+// l'état de K2 et le nombre de revues sont donc lus et formulés sans modèle.
+const verifiedRoute = switchCase({
+  version: 3.2,
+  config: {
+    name: "Choisir une route vérifiée",
+    parameters: {
+      mode: "rules",
+      rules: {
+        values: [
+          {
+            renameOutput: true,
+            outputKey: "État de K2",
+            conditions: {
+              options: { caseSensitive: false, leftValue: "", typeValidation: "strict", version: 2 },
+              conditions: [{
+                leftValue: expr("{{ $json.chatInput ?? '' }}"),
+                rightValue: "\\bk2\\b.{0,40}(?:charg|install|m[ée]moire|dispo|actif|tourne)|(?:charg|install).{0,40}\\bk2\\b",
+                operator: { type: "string", operation: "regex" },
+              }],
+              combinator: "and",
+            },
+          },
+          {
+            renameOutput: true,
+            outputKey: "Revues en attente",
+            conditions: {
+              options: { caseSensitive: false, leftValue: "", typeValidation: "strict", version: 2 },
+              conditions: [{
+                leftValue: expr("{{ $json.chatInput ?? '' }}"),
+                rightValue: "(?:combien|nombre|y a-t-il|reste|liste).{0,40}\\brevues?\\b|\\brevues?\\b.{0,30}(?:attente|en cours|restantes?)",
+                operator: { type: "string", operation: "regex" },
+              }],
+              combinator: "and",
+            },
+          },
+        ],
+      },
+      options: { fallbackOutput: "extra", renameFallbackOutput: "Autre question" },
+    },
+  },
+  output: [{ chatInput: "K2 0.9B est-il chargé ?" }],
+});
+
+const readK2 = node({
+  type: "n8n-nodes-base.httpRequest",
+  version: 4.2,
+  config: {
+    name: "Lire l’état de K2",
+    onError: "continueRegularOutput",
+    parameters: {
+      method: "GET",
+      url: apiUrl + "/k2",
+      options: { timeout: 15000, redirect: { redirect: { followRedirects: false } } },
+    },
+  },
+  output: [{ variants: [{ id: "0.9b", model: "ifm/k2-horizon:0.9b", installed: true, loaded: false }] }],
+});
+
+const answerK2 = node({
+  type: "n8n-nodes-base.code",
+  version: 2,
+  config: {
+    name: "Répondre avec l’état vérifié de K2",
+    parameters: {
+      mode: "runOnceForEachItem",
+      jsCode: "const data = $json;\nconst variant = (data.variants || []).find(entry => entry.id === '0.9b');\nif (!variant) return { json: { output: \"Je ne sais pas : l'état de K2 est indisponible.\" } };\nconst memory = variant.loaded\n  ? 'chargé en mémoire' + (variant.loaded_num_ctx ? ` (contexte ${variant.loaded_num_ctx})` : '')\n  : \"pas chargé en mémoire en ce moment (Ollama le charge au prochain appel)\";\nconst lines = [`K2 Horizon 0.9B (${variant.model}) : ${variant.installed ? 'installé' : 'non installé'}, ${memory}.`];\nif (data.observed_at) lines.push(`Relevé : ${data.observed_at}.`);\nreturn { json: { output: lines.join('\\n') } };",
+    },
+  },
+  output: [{ output: "K2 Horizon 0.9B (ifm/k2-horizon:0.9b) : installé, pas chargé en mémoire en ce moment." }],
+});
+
+const readServices = node({
+  type: "n8n-nodes-base.httpRequest",
+  version: 4.2,
+  config: {
+    name: "Lire l’état des services",
+    onError: "continueRegularOutput",
+    parameters: {
+      method: "GET",
+      url: apiUrl + "/orchestration/status",
+      options: { timeout: 15000, redirect: { redirect: { followRedirects: false } } },
+    },
+  },
+  output: [{ reviews_pending: 0 }],
+});
+
+const answerReviews = node({
+  type: "n8n-nodes-base.code",
+  version: 2,
+  config: {
+    name: "Répondre avec le nombre vérifié de revues",
+    parameters: {
+      mode: "runOnceForEachItem",
+      jsCode: "const pending = $json.reviews_pending;\nif (typeof pending !== 'number') return { json: { output: 'Je ne sais pas : le nombre de revues est indisponible.' } };\nreturn { json: { output: pending === 0 ? 'Aucune revue en attente.' : `${pending} revue${pending > 1 ? 's' : ''} en attente.` } };",
+    },
+  },
+  output: [{ output: "Aucune revue en attente." }],
+});
+
 const note = sticky("## GT — assistant\nChat local en lecture seule. Le nœud de modèle utilise un identifiant Ollama existant configuré avec http://host.docker.internal:11434.", [chat, agent], { color: 4 });
 
 export default workflow("gt-assistant", "GT — assistant")
-  .add(chat).to(route.onTrue(latestSummary.to(formatLatest)).onFalse(agent)).add(note);
+  .add(chat)
+  .to(route
+    .onTrue(latestSummary.to(formatLatest))
+    .onFalse(verifiedRoute
+      .onCase(0, readK2.to(answerK2))
+      .onCase(1, readServices.to(answerReviews))
+      .onCase(2, agent)))
+  .add(note);
