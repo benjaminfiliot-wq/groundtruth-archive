@@ -250,6 +250,14 @@ services:
       LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-}
       LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-}
       LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-}
+      # Initialisation SANS utilisateur : le compte est créé par la personne qui exploite la pile, dans l'interface
+      # (inscription). Les variables ci-dessous la rattachent à l'organisation et au projet créés plus haut ;
+      # sans elles, un compte neuf ne verrait pas le projet. Après l'inscription : LANGFUSE_DISABLE_SIGNUP=true.
+      LANGFUSE_DEFAULT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-groundtruth}
+      LANGFUSE_DEFAULT_ORG_ROLE: ${LANGFUSE_DEFAULT_ORG_ROLE:-OWNER}
+      LANGFUSE_DEFAULT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-groundtruth}
+      LANGFUSE_DEFAULT_PROJECT_ROLE: ${LANGFUSE_DEFAULT_PROJECT_ROLE:-OWNER}
+      AUTH_DISABLE_SIGNUP: ${LANGFUSE_DISABLE_SIGNUP:-false}
     ports:
       - "127.0.0.1:${LANGFUSE_PORT:-3010}:3000"
     networks: [groundtruth]
