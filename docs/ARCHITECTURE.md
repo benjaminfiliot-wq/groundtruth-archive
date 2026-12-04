@@ -4,7 +4,7 @@
 
 Définition : *a model regression detection system that tests your AI whenever a prompt or model changes, catches quality drops, and alerts your team when something breaks.*
 
-Sources de conception : `D:\BENJA\Base_agence_IA_V4/V5_maj/V6_complete` (projet portfolio « Groundtruth » : évals, baseline, régression, alerte qualité ; métriques rappel/précision, erreurs critiques, détection de régression ; stack pytest, Ragas, Langfuse, GitHub Actions) et la stack de l'agence (Next.js, FastAPI, LangGraph, n8n, Postgres/pgvector, Qdrant, bge-m3, Langfuse, OpenTelemetry, Prometheus/Grafana, Docker Compose, Terraform).
+Sources de conception : projet portfolio Groundtruth et retour d’expérience sur les évaluations IA locales, la détection des régressions et l’observabilité.
 
 ## 0. Objectif final (exigence du concours)
 
@@ -396,6 +396,8 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 ## 14. État
 
 Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Playwright sur Chromium avec FastAPI, SQLite temporaire et un build de production Next.js. Le parcours vérifié sous Windows couvre la campagne `stub-v1` contre elle-même sur `artisans-btp`, le verdict PASS, le téléchargement et la lecture de `report.md`, la file de revue vide, la recherche et l'état partiel de K2 sans Ollama. Un échec local a confirmé la production d'une capture et d'une trace. Les commandes locales figurent dans [le guide frontend](../frontend/README.md#essai-contre-lapi-réelle-sans-ollama).
+
+La préparation à la publication est documentée dans [PUBLICATION.md](PUBLICATION.md). Le parcours jury sans GPU utilise une base SQLite temporaire et désactive les webhooks hérités. Le parcours a été vérifié en mode stub sous Windows avec une configuration de service préexistante simulée. La comparaison CLI produit un BLOCK attendu et la campagne API de contrôle produit un PASS. La suite backend hors Ollama compte 125 tests réussis, 7 sautés et 2 désélectionnés.
 
 | Module | Responsable | État |
 |---|---|---|
