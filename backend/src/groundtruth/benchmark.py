@@ -1,4 +1,6 @@
-﻿from statistics import mean
+﻿import hashlib
+import json
+from statistics import mean
 from datetime import datetime, timezone
 from time import perf_counter
 
@@ -39,25 +41,46 @@ def mutate(target: Target, mutation: Mutation) -> Target:
     return candidate
 
 
+def fingerprint(result: dict) -> str:
+    """Empreinte du banc sans les champs horaires : même graine, mêmes décisions, même empreinte."""
+    stable = {key: value for key, value in result.items()
+              if key not in {"created_at", "mean_detection_time_s", "fingerprint"}}
+    stable["mutations"] = [
+        {key: value for key, value in mutation.items() if key != "detection_time_s"}
+        for mutation in result["mutations"]
+    ]
+    return hashlib.sha256(json.dumps(stable, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def skip_reason(target: Target, mutation: Mutation) -> str | None:
+    if mutation.providers is not None and target.provider not in mutation.providers:
+        return f"Fournisseur exclu : {target.provider}"
+    if mutation.apply.drop_stub_rule is not None and target.provider != "stub":
+        return f"Règle stub inapplicable : fournisseur {target.provider}"
+    return None
+
+
 def benchmark(pack: DomainPack, target: Target, *, repeats=1, workers=2,
-              judge=None, include_warn=False, no_cache=False, db=None) -> dict:
+              judge=None, include_warn=False, no_cache=False, db=None, seed=None) -> dict:
     created_at = datetime.now(timezone.utc).isoformat()
+    if seed is not None:
+        target = target.model_copy(update={"options": {**target.options, "seed": seed}})
     settings = dict(repeats=repeats, workers=workers, judge=judge, no_cache=no_cache, db=db)
     baseline = run_campaign(pack, target, **settings)
     results = []
     for mutation in pack.mutations:
         identity = {"id": mutation.id, "label": mutation.label}
-        if mutation.providers is not None and target.provider not in mutation.providers:
+        mutated = mutate(target, mutation) if skip_reason(target, mutation) is None else None
+        reason = skip_reason(target, mutation) or (
+            "Mutation sans effet sur la cible" if mutated == target else None)
+        if reason:
             results.append({
                 **identity, "decision": None, "detected": False, "skipped": True,
-                "skip_reason": f"Fournisseur exclu : {target.provider}",
-                "detection_time_s": None, "regressed_cases": [],
+                "skip_reason": reason, "detection_time_s": None, "regressed_cases": [],
             })
             continue
         start = perf_counter()
-        candidate = run_campaign(
-            pack, mutate(target, mutation), **settings,
-        )
+        candidate = run_campaign(pack, mutated, **settings)
         verdict = compare(pack, baseline, candidate)
         decision = verdict["decision"]
         results.append({
@@ -70,13 +93,14 @@ def benchmark(pack: DomainPack, target: Target, *, repeats=1, workers=2,
             ],
         })
     executed = [result for result in results if not result["skipped"]]
-    return {
-        "pack": pack.id, "target": target.name, "created_at": created_at,
+    report = {
+        "pack": pack.id, "target": target.name, "created_at": created_at, "seed": seed,
         "block": metrics(executed, {"BLOCK"}),
         "block_or_warn": metrics(executed, {"BLOCK", "WARN"}),
         "mean_detection_time_s": mean(r["detection_time_s"] for r in executed) if executed else 0.0,
         "mutations": results,
     }
+    return {**report, "fingerprint": fingerprint(report)}
 
 
 def metrics(results, decisions):

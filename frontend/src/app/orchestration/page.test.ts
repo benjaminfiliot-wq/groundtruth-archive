@@ -60,6 +60,7 @@ it("affiche l’erreur HTTP en conservant le message de l’API", async () => {
 });
 
 it("utilise des campagnes fictives et signale une API injoignable", async () => {
+  vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", "true");
   fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
   const result = await load();
   expect(result.demo).toBe(true);

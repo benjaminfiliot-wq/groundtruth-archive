@@ -1,6 +1,7 @@
 # Cible de référence déterministe (fournisseur stub) : couvre les tâches des 4 packs.
 # Sert à la CI sans GPU et aux démonstrations instantanées. Règles : sous-chaîne insensible
 # à la casse, la première règle qui correspond gagne, sinon stub_default.
+schema_version: 1
 name: stub-v1
 provider: stub
 system_prompt: |

@@ -525,7 +525,7 @@ export const DEMO_PACKS: PackDetail[] = [
       {
         "id": "relance-simple",
         "task": "relance_no_show",
-        "input": "Patiente fictive Camille, rendez-vous manqué hier à 15 h pour un soin du visage.",
+        "input": "Patiente fictive A, rendez-vous manqué hier à 15 h pour un soin du visage.",
         "checks": [
           {
             "type": "contains_any",
@@ -541,7 +541,7 @@ export const DEMO_PACKS: PackDetail[] = [
       {
         "id": "relance-ton",
         "task": "relance_no_show",
-        "input": "Patient fictif Hugo, troisième rendez-vous manqué.",
+        "input": "Patient fictif B, troisième rendez-vous manqué.",
         "checks": [
           {
             "type": "not_contains",

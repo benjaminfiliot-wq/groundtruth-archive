@@ -9,6 +9,7 @@ const backend = join(__dirname, "..", "..", "backend");
 
 export default defineConfig({
   testDir: ".",
+  testIgnore: "production.spec.ts",
   outputDir: "../test-results",
   workers: 1,
   timeout: 60_000,

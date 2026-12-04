@@ -2,7 +2,7 @@ import hashlib
 import json
 from .providers import LEGACY_EMBED_MODEL, embedding_model, render_prompt
 from . import k2
-from .storage import Database, connect, database_path, schema_connection
+from .storage import Database, connect, schema_connection
 
 
 def cache_key(target, task, source, repeat, context=()):

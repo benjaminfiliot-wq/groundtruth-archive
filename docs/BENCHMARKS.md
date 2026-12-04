@@ -341,6 +341,23 @@ Les exécutions intégrées 208 et 210 du sous-workflow `VyXrSgRyFUvh5Mlk` ont l
 > Cas critiques régressés : cas-critique-fictif.
 > Motifs : Régression critique fictive.
 
+## Répétition réelle de la démo
+
+Essai du 4 décembre 2026 sur un worktree neuf de `origin/main` à `d596d6f`. Au contrôle initial, environ 9,6 Gio de RAM étaient libres, l’API partagée signalait zéro campagne en file ou en cours et Claude Code avait réservé le créneau Ollama. L’API d’essai et son historique SQLite étaient isolés. Ollama et les services partagés sont restés en place.
+
+Une seule soumission depuis Chromium, sur les 41 cas fictifs d’`artisans-btp`, avec une répétition, deux workers et le cache désactivé. Les deux cibles `k2-v1-09b` et `k2-v2-09b` utilisent `ifm/k2-horizon:0.9b` via Ollama local, empreinte `097d79b7541e112e5765d4aa0256defbbd487facf55b0da47d33965f12120ddf`. Réglages des requêtes `think: false`, `num_ctx: 32768`, `temperature: 0.6`, `seed: 7`, plafond de 512 tokens et délai de 120 s par appel. L’inventaire Ollama indiquait un contexte chargé de 65 536. Les agents LLM étaient coupés et le garde-fou déterministe restait actif. Sur le pack servi, les quatre contrôles `judge` étaient désactivés par l’absence de juge configuré. Le pack ne déclarait ni Ragas ni similarité sémantique.
+
+| Étape | Mesure et résultat |
+|---|---|
+| Accueil Chromium | 3,089 s jusqu’au titre « Dernières campagnes ». |
+| Navigateur vers API | `POST /runs` à 09:45:03,960 (Paris), HTTP 200 en 105 ms, état `queued`, `duplicate: false`. Campagne `1c38490a603a4b41beee8923a6de9d37`, clé `demo-09b-bd2467ee-618e-4cf5-aace-eae11af7b61b`. |
+| Campagne K2 | De 09:45:04,053 à 09:49:04,995, soit **240,941 s** de la création à l’état `error`. Le journal API contient `httpx.ReadTimeout` côté Ollama. Les métriques comptent trois appels cible (361,334 s cumulées avec chevauchement), sans échantillon de débit. L’échec est survenu pendant la baseline, avant l’exécution de la candidate. Aucun verdict ni taux de réussite n’a été produit. |
+| Historique API et interface | Le run figure dans SQLite et dans la liste Chromium. La liste et sa capture ont pris 685 ms. La page de détail affiche l’échec. |
+| Rapport Markdown | GET à 09:49:07,418, HTTP 409 en 8 ms, « Rapport indisponible ». |
+| Routeur et historique n8n | Les lectures de contrôle ont pris 2,451 s. Zéro exécution du routeur `scineBJQVLza7rwd` après la soumission et zéro ligne pour cet identifiant dans l’historique nocturne `1aN8XvDHZmQwA00z`. Le moteur ne déclenche la livraison qu’après un verdict WARN ou BLOCK. Le déclencheur manuel inscrit le run dans l’historique API. |
+| Prometheus et Grafana | Une paire temporaire a collecté l’API isolée toutes les 5 s. Via la source Grafana, la file a indiqué un run actif (requête 31 ms). Après échec, la requête (78 ms) a renvoyé un échantillon horodaté 09:49:16,554 portant l’heure exacte de l’échec. Le tableau de bord a été ouvert et capturé (19,0 s pour l’ouverture et la capture finale). Aucun compteur de verdict n’a augmenté. |
+
+Aucun rejeu n’a été lancé. Les preuves locales sont dans `%TEMP%\gt-reel-b5eca2d2\evidence` : captures Chromium et Grafana, HAR, état et chronologie JSON, réponse HTTP du rapport, journaux API, métriques Prometheus et lectures n8n. Cette tentative vérifie la soumission réelle, la remontée d’erreur dans l’historique API et son observation dans Grafana. Le parcours de succès jusqu’au rapport et à l’alerte reste à démontrer avec une campagne qui termine avec un verdict.
 
 ## Rejeu réel après correction du moteur
 

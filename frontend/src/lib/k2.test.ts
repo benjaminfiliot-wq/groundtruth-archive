@@ -115,8 +115,17 @@ describe("chargement de la page", () => {
   });
 
   it("API injoignable : mode démo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", "true");
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     await expect(loadK2()).resolves.toEqual({ phase: "ready", data: demoK2Status(), demo: true });
+  });
+
+  it("API injoignable : erreur sans activation de la démo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", undefined);
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await expect(loadK2()).resolves.toMatchObject({
+      phase: "error", message: expect.stringContaining("API injoignable"),
+    });
   });
 
   it("API disponible : données réelles", async () => {
