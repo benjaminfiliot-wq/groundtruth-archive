@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { api } from "@/lib/api";
-import { demoRuns } from "@/lib/demo";
+import { api, demoModeEnabled } from "@/lib/api";
+import { demoRuns, featuredRunId } from "@/lib/demo";
 import { useApiData } from "@/lib/use-api-data";
 import { Card, DecisionBadge, Delta, EmptyState, formatDate, Gate, PageHeader, Stat, StatusPill } from "@/components/ui";
 import type { RunSummary } from "@/lib/types";
@@ -12,6 +12,21 @@ export default function HomePage() {
 
   return (
     <>
+      {demoModeEnabled() && (
+        <Card className="mb-8 space-y-4 p-6">
+          <h1 className="text-2xl font-semibold">Détecter les régressions d’une IA locale</h1>
+          <p className="max-w-3xl text-sm text-slate-700">
+            Un changement de modèle, de prompt ou de contexte peut casser une réponse qui fonctionnait.
+            Groundtruth rejoue les mêmes tests sur les deux versions et indique les cas qui régressent.
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <Link href={`/runs/${featuredRunId}`} className="rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">
+              Ouvrir le verdict BLOCK de support-rag
+            </Link>
+            <a href="/demo/BENCHMARKS.txt" className="text-blue-800 underline">Mesures et protocole (texte)</a>
+          </div>
+        </Card>
+      )}
       <PageHeader
         title="Dernières campagnes"
         subtitle="Chaque campagne compare une version de référence (baseline) à une version candidate sur un pack de tests. La décision résume le risque de régression."

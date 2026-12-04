@@ -422,6 +422,24 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+### Démo en lecture seule du 4 décembre 2026
+
+Avec `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build, le frontend charge
+`frontend/src/lib/demo-snapshot.json` directement. L’export HTTPS lit
+uniquement des GET et masque les données sensibles. Le fichier interne
+versionné `schema_version: 1` regroupe le détail des campagnes, leurs rapports
+Markdown, les packs, les cibles, les revues, les bancs, les propositions et
+l’état observé de K2 et des services. Le verdict et les types métier gardent
+la forme de l’API. Le frontend sert le Markdown sur
+`GET /demo/runs/{id}/report.md` en texte brut et renvoie 405 sur les routes
+d’écriture en démo.
+
+Vérifié avec le BLOCK `9fc2e78c9399463ba7fc8d578b7e8ffb` et le PASS
+`feccb44e641146fe879c3f7fcd4aa8a7`. Les 111 tests Vitest, le typecheck, le lint,
+le build en mode démo et le parcours Chromium headless passent. Le parcours
+couvre les pages des quatre packs, les sorties comparées, le rapport et les
+actions désactivées. [Commandes et captures](demo-vercel/README.md).
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.

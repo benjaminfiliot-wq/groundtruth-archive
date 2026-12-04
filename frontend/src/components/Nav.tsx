@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, demoModeEnabled } from "@/lib/api";
 import { grafanaUrl } from "@/lib/links";
 import { ModelBadge } from "./ModelBadge";
 
@@ -47,10 +47,10 @@ export function Nav() {
             </li>
           ))}
         </ul>
-        <ul aria-label="Suivi" className="flex gap-3 text-sm text-slate-600">
+        {!demoModeEnabled() && <ul aria-label="Suivi" className="flex gap-3 text-sm text-slate-600">
           <ExternalLink href={grafanaUrl()} label="Grafana" />
           <ExternalLink href={api.metricsUrl()} label="Métriques" />
-        </ul>
+        </ul>}
         <ModelBadge />
       </nav>
     </header>

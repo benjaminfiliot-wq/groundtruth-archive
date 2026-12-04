@@ -6,7 +6,7 @@ import {
   demoRun,
   demoTargets,
   LOCAL_MODEL,
-} from "./demo";
+} from "./demo.fixtures";
 import type { CaseResult } from "./types";
 import {
   decisionStyle,

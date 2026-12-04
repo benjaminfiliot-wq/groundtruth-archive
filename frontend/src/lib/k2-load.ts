@@ -1,19 +1,16 @@
-import { api, ApiError, demoFallbackEnabled } from "./api";
+import { api, ApiError, demoModeEnabled } from "./api";
 import { demoK2Status } from "./demo";
 import type { K2Status } from "./types";
 import type { DataState } from "./use-api-data";
 
 /**
- * Lit GET /k2. Le repli de démonstration explicitement activé couvre une panne réseau.
- * Les erreurs HTTP et les réponses invalides restent visibles.
+ * Lit l’instantané en mode démo ou GET /k2 en mode local.
  */
 export async function loadK2(): Promise<DataState<K2Status>> {
+  if (demoModeEnabled()) return { phase: "ready", data: demoK2Status(), demo: true };
   try {
     return { phase: "ready", data: await api.k2(), demo: false };
   } catch (error) {
-    if (demoFallbackEnabled() && error instanceof ApiError && error.status === 0) {
-      return { phase: "ready", data: demoK2Status(), demo: true };
-    }
     if (error instanceof ApiError && error.status === 404) {
       return { phase: "error", message: "Cette API ne propose pas encore GET /k2 (HTTP 404, contrat § 15.3)." };
     }

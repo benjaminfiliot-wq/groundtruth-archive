@@ -1,3 +1,5 @@
+import { demoModeEnabled } from "@/lib/api";
+
 const writePaths = new Map([
   ["runs", "/runs"],
   ["reviews", "/reviews"],
@@ -5,6 +7,7 @@ const writePaths = new Map([
 ]);
 
 export async function POST(request: Request, context: { params: Promise<{ resource: string }> }) {
+  if (demoModeEnabled()) return Response.json({ detail: "Démo en lecture seule." }, { status: 405 });
   const { resource } = await context.params;
   const path = writePaths.get(resource);
   if (!path) return Response.json({ detail: "Écriture inconnue." }, { status: 404 });

@@ -33,6 +33,55 @@ $env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:18100'; npm.cmd --prefix fr
 
 Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminaux tournent. La comparaison CLI écrit son rapport dans le terminal. Le tableau de bord affiche les campagnes lancées via l’API. Après la démo, arrêtez les deux serveurs, supprimez le dossier temporaire indiqué par `$demoDir` et fermez les terminaux.
 
+## Démo en ligne
+
+L’interface Next.js peut présenter en lecture seule les campagnes enregistrées
+sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK
+`support-rag` mesuré avec K2 Horizon 0.9B et donne accès aux mesures en texte.
+La campagne PASS a été exécutée avec le fournisseur déterministe `stub`.
+Les scénarios métier sont fictifs. L’état de K2 et des services correspond au
+relevé d’export. La recherche hybride, les lancements et les validations de
+revue restent disponibles sur la machine locale.
+
+Pour régénérer les données depuis la racine du dépôt, avec Python 3.12 et
+l’accès en lecture au Caddy de production, copier son certificat racine public
+puis lancer l’export HTTPS.
+
+```powershell
+docker cp gt-prod-infra-caddy-1:/data/caddy/pki/authorities/local/root.crt "$env:TEMP/groundtruth-ca.crt"
+python scripts/exporter-demo.py --ca-file "$env:TEMP/groundtruth-ca.crt"
+```
+
+Le script lit uniquement des routes GET et remplace
+`frontend/src/lib/demo-snapshot.json` après validation de la présence du BLOCK
+et d’un PASS. Le jeton, s’il est accessible, vient du fichier de secrets local.
+Vérifier le diff de l’instantané avant de l’ajouter au dépôt. La version texte
+des mesures reprend `docs/BENCHMARKS.md` avec les adresses et chemins sensibles
+masqués. L’API de l’instantané renvoyait des listes vides pour les bancs et les
+propositions.
+
+Pour vérifier le build destiné à Vercel, utiliser `frontend/` comme répertoire
+racine du projet Next.js et définir `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build.
+Les commandes suivantes se lancent depuis la racine du dépôt avec Chromium
+Playwright installé.
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend exec -- playwright install chromium
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run lint
+$env:NEXT_PUBLIC_GROUNDTRUTH_DEMO = 'true'
+$env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:1'
+npm.cmd --prefix frontend run build
+node frontend/e2e/demo-snapshot.mjs
+```
+
+Le test ouvre les pages avec Chromium headless, sert les rapports depuis
+l’instantané et refuse toute requête du navigateur hors du frontend. Les
+captures sont écrites dans `frontend/test-results/demo/`.
+[Voir le relevé de vérification](docs/demo-vercel/README.md).
+
 ## Parcours de la démonstration locale
 
 K2 Horizon 0.9B (IFM, Apache-2.0) est le modèle par défaut des rôles K2, dont le système testé et le juge. Ollama sert Qwen3-Embedding 0.6B par défaut pour les embeddings.

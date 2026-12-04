@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { demoModeEnabled } from "@/lib/api";
+import { demoExportedAt } from "@/lib/demo";
 import { Card, DecisionBadge, EmptyState, formatDate, Gate, PageHeader, Stat, StatusPill } from "@/components/ui";
 import { orchestrationPoll, type OrchestrationData } from "@/lib/orchestration";
 import type { RunSummary, RunTrigger } from "@/lib/types";
@@ -33,11 +35,13 @@ export function OrchestrationView({
   state: DataState<OrchestrationData>;
   onRefresh?: () => void;
 }) {
+  const frozen = demoModeEnabled();
   return (
     <div className="space-y-6">
       <PageHeader
         title="Orchestration"
-        actions={
+        subtitle={frozen ? `État enregistré le ${formatDate(demoExportedAt)}.` : undefined}
+        actions={!frozen &&
           <div className="flex items-center gap-4 text-sm">
             <a href="http://localhost:5678" className={LINK}>Ouvrir n8n</a>
             <button type="button" onClick={onRefresh} disabled={state.phase === "loading"}
@@ -51,8 +55,8 @@ export function OrchestrationView({
         {({ status, runs }, demo) => (
           <>
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <Stat label="API" value={demo ? "Injoignable" : status.api === "ok" ? "Disponible" : "Inconnue"} />
-              <Stat label="Ollama" value={demo ? "Inconnu" : status.ollama ? "Disponible" : "Indisponible"} />
+              <Stat label="API" value={status.api === "ok" ? "Disponible" : "Inconnue"} />
+              <Stat label="Ollama" value={status.ollama ? "Disponible" : "Indisponible"} />
               <Stat label="En file" value={status.queue.queued} />
               <Stat label="En cours" value={status.queue.running} />
               <Stat label="Revues en attente" value={<Link href="/reviews" className={LINK}>{status.reviews_pending}</Link>} />

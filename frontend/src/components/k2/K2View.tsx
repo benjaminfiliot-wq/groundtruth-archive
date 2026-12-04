@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { demoModeEnabled } from "@/lib/api";
 import { Card, EmptyState, formatDate, Loading, PageHeader } from "@/components/ui";
 import {
   digestLabel,
@@ -44,7 +45,7 @@ export function K2View({
       <PageHeader
         title="K2 Horizon"
         subtitle="Le modèle local de la démonstration : état d'Ollama, variantes, débits et réglages de chaque rôle d'assistance (contrat § 15.3)."
-        actions={
+        actions={!demoModeEnabled() &&
           <button
             type="button"
             onClick={onRefresh}
@@ -63,7 +64,7 @@ export function K2View({
       ) : null}
       {state.phase === "ready" ? (
         <>
-          {state.demo && <p role="status" className="text-sm text-amber-900">Données de démonstration.</p>}
+          {state.demo && <p role="status" className="text-sm text-amber-900">État enregistré lors de l’export.</p>}
           <Status status={state.data} />
         </>
       ) : null}
