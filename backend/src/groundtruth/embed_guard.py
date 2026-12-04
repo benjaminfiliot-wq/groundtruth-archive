@@ -28,8 +28,17 @@ def model_name():
     return providers.embedding_model()
 
 
+PACKAGED_PROFILE = Path(__file__).parent / "data" / "k2" / "embed-guard-profile.json"
+
+
+def profile_path():
+    """« packaged » désigne le profil Qwen3 qualifié livré avec le paquet (04/12)."""
+    value = os.getenv("GROUNDTRUTH_EMBED_GUARD_PROFILE")
+    return str(PACKAGED_PROFILE) if value == "packaged" else value
+
+
 def configured():
-    return bool(os.getenv("GROUNDTRUTH_EMBED_GUARD_PROFILE"))
+    return bool(profile_path())
 
 
 def embed(texts):
@@ -95,7 +104,7 @@ def read_profile(path, modified_ns, size):
 
 def classify(role, texts):
     """Renvoie une abstention par texte si le profil ou le service est indisponible."""
-    path = os.getenv("GROUNDTRUTH_EMBED_GUARD_PROFILE")
+    path = profile_path()
     unknown = [None] * len(texts)
     if not path or not texts:
         return unknown

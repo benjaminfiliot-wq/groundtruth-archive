@@ -10,7 +10,7 @@ from time import perf_counter, sleep
 
 import httpx
 
-from . import k2, providers
+from . import embed_guard, k2, providers
 from .cache import CampaignCache, cache_key
 from .storage import database_path
 from .checks import CheckResult, evaluate
@@ -97,7 +97,7 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
         judge = None
     needs_ollama = any(
         check.type == "semantic_similarity" or (check.type == "judge" and (
-            judge or (target.provider != "stub" and os.getenv("GROUNDTRUTH_EMBED_GUARD_PROFILE"))
+            judge or (target.provider != "stub" and embed_guard.configured())
         ))
         or (check.type in RAGAS_CHECKS and ragas_judge)
         for checks in check_sets.values() for check in checks

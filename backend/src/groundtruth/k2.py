@@ -22,6 +22,7 @@ class Variant:
 K2_VARIANTS = {
     "0.9b": Variant("ifm/k2-horizon:0.9b", 25.5),
 }
+DETERMINISTIC_ROLES = ("guardrail", "judge")
 K2_BUDGETS = {
     "target": (8192, 512, 120),
     "guardrail": (8192, 512, 60),
@@ -123,6 +124,9 @@ def resolve_profile(role, *, model=None, base_url=None, options=None, think=None
         if completion_cap is not None:
             supplied["num_predict"] = completion_cap
     effective = {"num_ctx": context, "num_predict": cap, **supplied}
+    if role in DETERMINISTIC_ROLES:
+        # Juge et garde-fou sans hasard : mesuré meilleur ou égal et reproductible (PR 37-38).
+        effective = {"temperature": 0, "seed": 7, **effective}
     if type(effective["num_ctx"]) is not int or not 1 <= effective["num_ctx"] <= 32768:
         raise ValueError("num_ctx K2 doit être compris entre 1 et 32768")
     output = effective["num_predict"]
