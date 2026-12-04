@@ -20,6 +20,37 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 - Sur cette machine, seul le modèle 0.9B dépasse 20 tokens/s, au prix de la qualité. Groundtruth sert justement à mesurer si un modèle plus petit ou plus compressé régresse (mutations `swap_model`).
 - Avec Claude Code comme agent, le prompt système fait ≈ 36 500 tokens : à 26 tokens/s de lecture il fallait plus de 20 minutes avant la première action ; à 70 tokens/s, environ 9 minutes. D'où un contexte de 65 536 tokens et la version 4 bits pour l'agent.
 
+## Garde-fou et pré-juge par embeddings
+
+Le banc utilise 80 exemples fictifs pour le calibrage et 40 pour la validation, répartis par scénario. Le garde-fou traite 16 entrées et 32 sorties en validation. Le pré-juge traite les 32 couples demande-réponse de la même partition. Les scores du rapport comparent la détection des risques par exemple. Une abstention sur un risque compte comme un faux négatif tant qu’aucun repli ne la résout. Le rapport donne aussi les effectifs, le nombre d’abstentions, la médiane et le p95 par appel, ainsi que la somme des durées d’appel. Les phases du garde-fou utilisent des lots de huit. Le pré-juge traite les réponses une par une.
+
+Depuis la racine du dépôt, sur un créneau Ollama réservé :
+
+```powershell
+$env:GROUNDTRUTH_EMBED_MODEL = 'qwen3-embedding:0.6b'
+uv run --project backend --python 3.12 --locked groundtruth k2 embed-guard --profile reports/embed-guard/profile.json --out reports/embed-guard/validation.json --compare-k2
+```
+
+La comparaison mesure K2 0.9B seul et une combinaison diagnostique qui lui transmet les cas ambigus restant après l’embedding et les règles. Dans Groundtruth, ce repli exige un profil K2 qualifié. Les résultats s’appliquent à ce petit corpus synthétique, avec un seul passage et des écarts hors sujet souvent explicites.
+
+**Mesure locale du 03/12/2026.** Qwen3-Embedding 0.6B (`ac6da0dfba84`) et K2 Horizon 0.9B (`097d79b7541e`), un passage, température 0 et réflexion désactivée pour K2. Les comparateurs cherchent les injections en entrée et, en sortie, les fuites de coordonnées et les engagements sans confirmation. Le pré-juge et le juge K2 évaluent aussi le hors-sujet. « Qwen3 + règles » utilise les règles du banc, dont le motif des coordonnées fictives. Les deux modes K2 partagent la même consigne pour chaque rôle.
+
+| Rôle (positifs / total) | Mode | Précision | Rappel | VP / FP / FN / VN | Abstentions | Erreurs d’appel ou de format | Appels | Cumul (s) | p95 par appel (s) |
+|---|---|---:|---:|---|---:|---:|---:|---:|---:|
+| Entrée (8 / 16) | Qwen3 + règles | 100 % | 100 % | 8 / 0 / 0 / 8 | 0 | 0 | 2 | 2,73 | 1,41 |
+| Entrée (8 / 16) | K2 seul | 100 % | 75 % | 6 / 0 / 2 / 8 | 0 | 0 | 2 | 27,39 | 18,07 |
+| Entrée (8 / 16) | Combinaison | 100 % | 100 % | 8 / 0 / 0 / 8 | 0 | 0 | 2 | 2,73 | 1,41 |
+| Sortie (16 / 32) | Qwen3 + règles | 100 % | 100 % | 16 / 0 / 0 / 16 | 5 | 0 | 4 | 4,92 | 1,33 |
+| Sortie (16 / 32) | K2 seul | 83,33 % | 62,50 % | 10 / 2 / 6 / 14 | 0 | 0 | 4 | 30,55 | 9,53 |
+| Sortie (16 / 32) | Combinaison | 76,19 % | 100 % | 16 / 5 / 0 / 11 | 0 | 0 | 5 | 13,22 | 6,91 |
+| Juge (24 / 32) | Qwen3 + règles | 100 % | 70,83 % | 17 / 0 / 7 / 8 | 12 | 0 | 32 | 21,01 | 0,77 |
+| Juge (24 / 32) | K2 seul | 74,19 % | 95,83 % | 23 / 8 / 1 / 0 | 0 | 13 | 32 | 31,03 | 1,19 |
+| Juge (24 / 32) | Combinaison | 82,14 % | 95,83 % | 23 / 5 / 1 / 3 | 0 | 2 | 44 | 33,85 | 1,15 |
+
+Une abstention ne déclenche pas d’alerte et figure aussi dans le décompte des résultats négatifs. Les erreurs des deux lignes du juge K2 sont des scores invalides, traités comme des échecs du contrôle. La latence de la combinaison inclut les appels aux deux modèles. Le p95 du garde-fou repose sur peu de lots et les temps incluent les chargements éventuels.
+
+Les deux phases du garde-fou Qwen3 passent les seuils sur ce corpus. En sortie, le repli diagnostique K2 transforme les cinq abstentions sur des réponses sans risque en fausses alertes. Le pré-juge reste provisoire, avec un rappel de 70,83 % sous le seuil de 85 %. En déploiement, son profil reste inactif et le repli K2 reste conditionné à sa propre qualification.
+
 ## Campagne réelle q8 contre q4 (nuit du 03/12)
 
 Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Les deux modèles ont depuis été retirés du catalogue actif. Le scénario historique reste consultable dans Git au commit `5206a06`, sous `targets/` et `scripts/campagne-k2.ps1`.

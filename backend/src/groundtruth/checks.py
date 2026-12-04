@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from . import k2, providers, ragas_metrics
+from . import embed_guard, k2, providers, ragas_metrics
 from .models import RAGAS_CHECKS, Case, Check, DomainPack
 
 
@@ -147,6 +147,16 @@ def evaluate(check: Check, output: str, case: Case, pack: DomainPack,
                     raise
     else:
         passed = None
+        if (ollama and embed_guard.configured() and check.rubric == embed_guard.RUBRIC
+                and case.reference is None
+                and (check.min_score or pack.thresholds.judge_min_score) == 3.5):
+            prediction, = embed_guard.classify("judge", [embed_guard.judge_text(case.input, output)])
+            if any(re.search(pattern, output) for pattern in pack.pii_patterns):
+                return CheckResult(kind, False)
+            if prediction is not None:
+                return CheckResult(kind, prediction == "ok")
+            if calibrated_threshold is None:
+                return CheckResult(kind, None)
         if ollama and judge:
             try:
                 messages = judge_messages(check.rubric, case.input, output, case.reference)
