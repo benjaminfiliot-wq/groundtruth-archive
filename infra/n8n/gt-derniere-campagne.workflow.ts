@@ -1,6 +1,6 @@
 import { expr, ifElse, node, trigger, workflow } from "@n8n/workflow-sdk";
 
-const apiUrl = "http://host.docker.internal:8100";
+import { apiUrl } from "./gt-config.ts";
 
 const start = trigger({
   type: "n8n-nodes-base.executeWorkflowTrigger",
@@ -50,7 +50,7 @@ const detail = node({
     parameters: {
       method: "GET",
       authentication: "none",
-      url: expr('{{ "http://host.docker.internal:8100/runs/" + encodeURIComponent($json.body[0].id) }}'),
+      url: expr(`{{ ${JSON.stringify(apiUrl + "/runs/")} + encodeURIComponent($json.body[0].id) }}`),
       options: { redirect: { redirect: { followRedirects: false } }, timeout: 15000 },
     },
   },

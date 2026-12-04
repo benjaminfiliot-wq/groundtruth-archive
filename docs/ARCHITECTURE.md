@@ -422,6 +422,8 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+- Orchestration n8n raccordée à l’API de production. Les lectures depuis le conteneur retrouvent la campagne `9fc2e78c…` au verdict BLOCK. Les écritures exigent encore la configuration manuelle de l’identifiant n8n. Voir les [preuves de raccordement](../infra/n8n/PRODUCTION.md).
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.
@@ -692,7 +694,7 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 - **Python (backend)** garde toute la logique d'évaluation et de raisonnement : campagnes, statistiques, agents LangGraph sur K2, garde-fou, analyse. Elle reste testable par pytest.
 - **n8n** orchestre autour : planifier, enchaîner, attendre, router, notifier, journaliser, surveiller, relancer. Aucun calcul d'évaluation dans n8n.
 - **Règles de conception** : un workflow = une responsabilité et tient sur un écran (6 à 15 nœuds) ; la logique répétée va dans des sous-workflows (`Execute Workflow`) ; chaque workflow a des nœuds nommés en français, une note qui dit ce qu'il fait et le workflow d'erreur `GT — erreurs` ; aucune clé dans le code des workflows.
-- n8n joint l'API par `http://host.docker.internal:8100` (API lancée sur l'hôte, port 8100) et Ollama par `http://host.docker.internal:11434`. Ces deux URL sont posées une seule fois, dans `GT — API` et `GT — surveillance`.
+- En production, n8n joint `http://api:8000` sur le réseau Docker `gt-prod-infra_groundtruth`. Les sources de `GT — API`, `GT — dernière campagne` et `GT — assistant` partagent la constante `infra/n8n/gt-config.ts`. Régler `GROUNDTRUTH_N8N_API_URL` au rendu SDK pour un autre environnement. Le rendu fige l’URL publiée dans les nœuds. Ollama reste joignable par `http://host.docker.internal:11434`.
 
 ### 16.2 Ajouts côté API (Codex, branche `orchestration-api`)
 
@@ -701,7 +703,7 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 - `GET /runs?status=queued,running&since=<ISO>&limit=<n>` combine les filtres facultatifs. `since` est une borne inclusive sur `created_at`, en UTC si le fuseau est omis. Les résultats restent triés du plus récent au plus ancien et exposent `trigger` et `finished_at`.
 - `GET /reviews/queue?limit=<n>` : borne optionnelle ; chaque élément garde sa forme actuelle.
 - `GET /orchestration/status` renvoie `{api: "ok", ollama: bool, queue: {queued, running}, last_run: {id, decision, finished_at} | null, reviews_pending: n}`. `last_run` est la campagne dont la fin est la plus récente, y compris en cas d'échec. La sonde Ollama lit `/api/tags` sans génération.
-- Jeton optionnel `GROUNDTRUTH_API_TOKEN` : s'il est défini, les routes `POST` exigent `Authorization: Bearer <jeton>` (401 sinon) ; les `GET` restent ouvertes en local. Vide = comportement actuel. Le jeton vit dans `backend/.env` (non versionné) et dans un identifiant n8n « Header Auth », jamais dans un workflow.
+- Quand `GROUNDTRUTH_API_TOKEN` est défini, les routes `POST` exigent l’en-tête `Authorization: Bearer <jeton>` et répondent 401 en son absence. Les `GET` restent accessibles en local. En production, le jeton provient de `%USERPROFILE%\.groundtruth-secrets\gt-prod.env`. Dans n8n, seul l’identifiant « Header Auth » doit le contenir. Les deux nœuds POST de `GT — API` utiliseront cet identifiant une fois configuré.
 - Tests pytest pour chaque point (file séquentielle, idempotence, filtres, statut, jeton).
 
 ### 16.3 Workflows (Hermes écrit le code SDK, Claude Code valide, déploie et teste)

@@ -1,4 +1,5 @@
 import { workflow, node, trigger, sticky, expr, ifElse, switchCase } from '@n8n/workflow-sdk';
+import { apiUrl } from "./gt-config.ts";
 
 const receive = trigger({
   type: "n8n-nodes-base.executeWorkflowTrigger",
@@ -35,7 +36,7 @@ const prepare = node({
           {
             id: "url",
             name: "url",
-            value: expr("{{ \"http://host.docker.internal:8100\" + $json.path }}"),
+            value: expr(`{{ ${JSON.stringify(apiUrl)} + $json.path }}`),
             type: "string"
           },
           { id: "body", name: "body", value: expr("{{ $json.body ?? {} }}"), type: "object" },

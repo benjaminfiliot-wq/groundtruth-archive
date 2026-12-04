@@ -1,5 +1,54 @@
 # Validation de production des workflows n8n — 04/12/2026
 
+## Raccordement à la base de production
+
+Le conteneur `n8n` de `stack-local` rejoint directement le service Compose `api` sur `gt-prod-infra_groundtruth`. Le raccordement n’a demandé ni redémarrage ni nouveau port public. Après recréation du conteneur n8n, rétablir son accès au réseau si nécessaire.
+
+```powershell
+docker network connect gt-prod-infra_groundtruth n8n
+docker exec n8n node -e "fetch('http://api:8000/runs?limit=1').then(async r=>{if(!r.ok)throw Error(r.status);const [run]=await r.json();console.log(run.id,run.decision)})"
+```
+
+Le GET sans jeton a renvoyé 200 et le run `9fc2e78c9399463ba7fc8d578b7e8ffb` (BLOCK). Un POST sans jeton à `/runs` avec un objet vide a renvoyé 401. Le jeton est configuré dans `%USERPROFILE%\.groundtruth-secrets\gt-prod.env`.
+
+### Publication SDK et MCP
+
+Le catalogue MCP renvoie neuf workflows `GT —` actifs. Les trois sources qui utilisent l’URL ont été validées via `validate_workflow`. Après avoir vérifié les versions actives des dépendances, `update_workflow` puis `publish_workflow` ont publié l’API (`e9ab2aaf…`), la dernière campagne (`62a582d9…`) puis l’Assistant (`3dcde18c…`). Les six autres workflows étaient déjà publiés. La vérification finale du graphe actif des neuf workflows confirme l’absence de l’ancienne URL.
+
+Avec Node prenant en charge les imports TypeScript, rendre les sources autonomes avant de les transmettre au validateur MCP. Pour un autre environnement, remplacer l’URL dans la variable de la première ligne.
+
+```powershell
+$env:GROUNDTRUTH_N8N_API_URL = 'http://api:8000'
+foreach ($workflow in 'gt-api', 'gt-derniere-campagne', 'gt-assistant') {
+    node infra/n8n/render-workflow.mjs "infra/n8n/$workflow.workflow.ts"
+    if ($LASTEXITCODE) { throw $workflow }
+}
+Remove-Item Env:GROUNDTRUTH_N8N_API_URL
+git diff --check
+```
+
+La suite backend hors Ollama, avec la commande ci-dessous, a donné 313 tests réussis, 9 sautés et 2 désélectionnés.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m 'not ollama'
+Remove-Item Env:OLLAMA_BASE_URL
+```
+
+### Activation des écritures par Benjamin
+
+1. Dans le projet Groundtruth n8n, créer l’identifiant **Header Auth** `Groundtruth API`. Saisir `Authorization` dans **Name** et `Bearer <jeton>` dans **Value**, en utilisant la valeur de `GROUNDTRUTH_API_TOKEN` du fichier de production.
+2. Dans **GT — API**, ouvrir les nœuds **Envoyer à l’API (POST /runs avec request_id, avec reprise)** et **Envoyer à l’API (POST, une seule fois)**. Pour chacun, sélectionner **Generic Credential Type**, puis **Header Auth**, puis **Groundtruth API**. Le nœud GET utilise **None**.
+3. Enregistrer et publier **GT — API**. Tant que l’identifiant manque, les lectures fonctionnent. Les soumissions nocturnes, les relances et le formulaire de revue reçoivent HTTP 401.
+
+### Recette sur la version publiée
+
+- [Assistant 903](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/903). À « Quels cas critiques ont régressé dans la dernière campagne ? », l’Assistant a répondu « Campagne 9fc2e78c9399463ba7fc8d578b7e8ffb · BLOCK » et a cité `archive` et `hors-ligne`.
+- Les sept questions historiques ont donné les réponses attendues sur les données de production. K2 0.9B est installé et son inventaire ne le signalait pas chargé au moment de la mesure ([900](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/900), [902](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/902)). Deux revues attendaient ([901](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/901), [907](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/907)). Le verdict et les régressions correspondent à la dernière campagne ([905](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/905), [908](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/908)). L’Assistant a refusé la demande de lancer une campagne ([911](http://n8n.localhost/workflow/aS9QuUvN91sN4Q5n/executions/911)). La recette n’a lancé aucune campagne K2.
+- [Routeur 910](http://n8n.localhost/workflow/scineBJQVLza7rwd/executions/910). Le webhook publié a accusé réception du PASS fictif avec `journal: null`. La branche de notification n’a pas été exécutée.
+
+## Preuves antérieures au raccordement
+
 Périmètre. Instance locale publiée `n8n.localhost`, projet Groundtruth. Neuf workflows `GT —` actifs, dont le sous-workflow de lecture de la dernière campagne. Les exécutions ci-dessous utilisent les versions publiées, sauf la préparation de fixtures explicitement indiquée. Les campagnes utilisent des cibles stub et des données fictives.
 
 | Parcours | Exécutions n8n | Vérification |
