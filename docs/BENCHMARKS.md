@@ -340,3 +340,14 @@ Les exécutions intégrées 208 et 210 du sous-workflow `VyXrSgRyFUvh5Mlk` ont l
 > Campagne campagne-block-fictive · BLOCK · 2026-12-03T02:00:00Z
 > Cas critiques régressés : cas-critique-fictif.
 > Motifs : Régression critique fictive.
+
+
+## Rejeu réel après correction du moteur
+
+Le 4 décembre 2026 à 10:12:07 (Paris), Chromium a soumis une campagne `artisans-btp` de 41 cas fictifs, avec une répétition sans cache. La soumission a pris 81 ms (HTTP 200). Le run `91fc0fd2882f415888004ef3caaec205` a été exécuté dans un worktree isolé issu de `d596d6f` avec le moteur de la PR #25. Les deux cibles K2 0.9B demandaient un contexte de 8 192 tokens. Le moteur a abaissé les deux workers demandés à un seul, a journalisé ce plafond et appliqué un délai de 71 s. Le serveur continuait d’afficher un contexte chargé de 65 536.
+
+À 10:21:00, après environ 8 min 53 s, les métriques comptaient sept appels cible (499,189 s cumulées) sans échantillon de débit. La campagne était toujours en cours côté API après les premiers délais. Deux connexions au serveur Ollama appartenaient à un autre processus client (PID 5680), identifié par le chantier précédent comme une session Hermes. L’exclusivité réelle du créneau n’a donc pas pu être confirmée. Seule l’API isolée a été arrêtée. Aucune intervention sur Ollama ni sur la session tierce. Le créneau a été libéré.
+
+La reprise hors ligne de la base a enregistré le run comme interrompu. Il n’y a eu ni verdict, ni rapport Markdown (GET HTTP 409), ni exécution observée du routeur n8n dans la fenêtre du rejeu. Aucun deuxième appel de campagne n’a été lancé. Les captures, le HAR, les métriques, le relevé des connexions et le journal API sont dans `%TEMP%\gt-resilient-08383b3b\evidence`.
+
+Le test d’intégration hors ligne simule deux `ReadTimeout` sur un cas, puis une réponse sur le cas suivant. Il vérifie la fin de campagne `done`, le verdict WARN incomplet, le rapport Markdown HTTP 200 et le POST au récepteur de test. L’essai réel a vérifié la poursuite après les délais et s’est arrêté avant ces livraisons.

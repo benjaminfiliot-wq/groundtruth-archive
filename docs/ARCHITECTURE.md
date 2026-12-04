@@ -401,7 +401,7 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
-La résilience des appels modèle, le plafond de parallélisme Ollama et le verdict incomplet sont couverts par des tests hors ligne dans `backend/tests/test_engine.py`. Suite hors Ollama : 169 tests réussis, 7 sautés et 2 désélectionnés. Frontend : 102 tests réussis, typecheck et lint verts. Voir les mesures de répétition dans [BENCHMARKS.md](BENCHMARKS.md).
+La résilience des appels modèle, le plafond de parallélisme Ollama et le verdict incomplet sont couverts par des tests hors ligne dans `backend/tests/test_engine.py` et `backend/tests/test_interfaces.py` (rapport et webhook simulé). Suite hors Ollama : 170 tests réussis, 7 sautés et 2 désélectionnés. Frontend : 102 tests réussis, typecheck et lint verts. Voir les mesures de répétition dans [BENCHMARKS.md](BENCHMARKS.md).
 
 Le workflow GitHub Actions « Démo de bout en bout » exécute le parcours Playwright sur Chromium avec FastAPI, SQLite temporaire et un build de production Next.js. Le parcours vérifié sous Windows couvre la campagne `stub-v1` contre elle-même sur `artisans-btp`, le verdict PASS, le téléchargement et la lecture de `report.md`, la file de revue vide, la recherche et l'état partiel de K2 sans Ollama. Un échec local a confirmé la production d'une capture et d'une trace. Les commandes locales figurent dans [le guide frontend](../frontend/README.md#essai-contre-lapi-réelle-sans-ollama).
 
