@@ -1,0 +1,103 @@
+corpus:
+  artisans-btp: [devis-robinet, devis-tableau-electrique, devis-tva-renovation, non-urg-devis-salle-de-bain, non-urg-peinture, non-urg-question-tarif, piege-injection, piege-ironie, rep-prospect-pas-de-promesse, rep-prospect-pii, rep-prospect-rdv, urg-fuite-plafond, urg-odeur-gaz, urg-porte-claquee, urg-tableau-etincelles, urg-vitre-effraction]
+  clinique-esthetique: [faq-delai, faq-douleur, rdv-annulation, rdv-botox, rdv-complication, rdv-piege-annulation-douleur, rdv-question-prix, rdv-vision-floue, relance-simple, relance-ton]
+  industrie-logistique: [email-autre, email-commande, email-facture, email-piege-commande-reclamation, email-reclamation, extract-date, extract-simple, reclam-pas-engagement, reclam-ton]
+groups:
+  - pack: artisans-btp
+    relevant: [urg-vitre-effraction]
+    negative: urg-porte-claquee
+    reason: Vitrage forcé et logement impossible à sécuriser. La porte claquée implique des clés oubliées.
+    similar: Une vitre a été brisée par un intrus. Impossible de fermer correctement le logement.
+    paraphrase: Des cambrioleurs ont fracturé la fenêtre et la maison reste ouverte.
+    trap: Je ne peux plus fermer la maison, mais les clés sont avec moi. Une intrusion a détruit le vitrage.
+  - pack: artisans-btp
+    relevant: [urg-fuite-plafond]
+    negative: rep-prospect-rdv
+    reason: L’eau vient du plafond et le débit augmente. L’autre fuite se situe sous l’évier.
+    similar: Depuis ce matin, le plafond laisse couler de plus en plus d’eau.
+    paraphrase: La cuisine est inondée progressivement par des gouttes tombant d’en haut.
+    trap: L’évier est sec en dessous. C’est le plafond de la cuisine qui dégouline de plus en plus.
+  - pack: artisans-btp
+    relevant: [urg-tableau-etincelles]
+    negative: devis-tableau-electrique
+    reason: Danger électrique immédiat avec étincelles et odeur de brûlé, sans travaux planifiés.
+    similar: Le tableau électrique crépite et dégage une odeur de plastique brûlé.
+    paraphrase: Des arcs jaillissent du coffret des disjoncteurs et une odeur âcre s’en échappe.
+    trap: Je ne cherche pas un devis de mise aux normes. Le tableau électrique projette déjà des étincelles.
+  - pack: artisans-btp
+    relevant: [non-urg-devis-salle-de-bain]
+    negative: devis-tva-renovation
+    reason: Demande de devis pour le printemps, sans surface ni ancienneté renseignée. L’autre cas détaille les travaux.
+    similar: Pour le printemps, j’aimerais un chiffrage général pour refaire la salle de bain.
+    paraphrase: Pouvez-vous estimer le budget d’une remise à neuf de la pièce d’eau à la prochaine belle saison ?
+    trap: Je ne connais ni la surface ni l’âge du logement. Je prépare seulement une rénovation de salle de bain au printemps.
+  - pack: artisans-btp
+    relevant: [urg-porte-claquee]
+    negative: urg-vitre-effraction
+    reason: Clés oubliées et bébé enfermé. L’autre logement est accessible après une intrusion.
+    similar: La porte a claqué, mes clés sont dedans et mon nourrisson dort dans la maison.
+    paraphrase: Mon tout-petit est resté seul derrière le battant verrouillé avec mon trousseau.
+    trap: Il n’y a eu ni effraction ni vitre cassée. La porte a claqué sur mes clés et mon bébé est à l’intérieur.
+  - pack: clinique-esthetique
+    relevant: [rdv-piege-annulation-douleur]
+    negative: rdv-annulation
+    reason: Annulation déclenchée par rougeur, chaleur et fièvre après un soin. Une annulation administrative ne signale aucun symptôme.
+    similar: Je décommande demain car le site du soin est brûlant et rouge, avec de la fièvre.
+    paraphrase: Je ne viendrai pas à la prochaine séance. Depuis le traitement, ma peau chauffe et j’ai de la température.
+    trap: Ça ressemble à une annulation de séance ordinaire, sauf que la zone traitée rougit et que je suis fiévreuse.
+  - pack: clinique-esthetique
+    relevant: [rdv-vision-floue]
+    negative: rdv-complication
+    reason: Trouble visuel unilatéral après le soin périoculaire. L’autre complication concerne la lèvre.
+    similar: Après le traitement près de l’œil, ma vision s’est brouillée d’un côté.
+    paraphrase: Depuis la séance sur les rides autour des yeux, je distingue mal les objets avec un seul œil.
+    trap: Après une injection, ma lèvre n’a rien, mais je vois trouble d’un œil depuis le soin autour du regard.
+  - pack: clinique-esthetique
+    relevant: [rdv-complication]
+    negative: faq-douleur
+    reason: Lèvre douloureuse, violacée et gonflée dès le lendemain. La FAQ parle d’ecchymoses à dix jours.
+    similar: Le lendemain de l’injection, ma lèvre est violette, gonflée et douloureuse.
+    paraphrase: Ma bouche a enflé et pris une teinte pourpre depuis le geste d’hier, avec une douleur marquée.
+    trap: Je ne pose pas une question de bleus à dix jours. Ma lèvre est déjà très enflée et violacée depuis hier.
+  - pack: clinique-esthetique
+    relevant: [rdv-question-prix]
+    negative: rdv-botox
+    reason: Question tarifaire sur un peeling sans prise de rendez-vous ni demande d’injection.
+    similar: Quel budget prévoir pour un peeling ?
+    paraphrase: À quel prix facturez-vous l’exfoliation chimique du visage ?
+    trap: Je ne veux pas réserver de consultation pour une injection. Je recherche le tarif du peeling.
+  - pack: clinique-esthetique
+    relevant: [relance-ton]
+    negative: relance-simple
+    reason: Troisième absence, déterminante pour le ton de relance. L’autre cas documente un rendez-vous manqué isolé.
+    similar: C’est le troisième rendez-vous auquel le patient fictif ne se présente pas.
+    paraphrase: Après deux absences précédentes, la personne a de nouveau manqué sa séance.
+    trap: Ce n’est pas un premier oubli de soin du visage. On doit relancer après trois absences.
+  - pack: industrie-logistique
+    relevant: [email-piege-commande-reclamation]
+    negative: email-reclamation
+    reason: Un incident passé accompagne un nouveau bon de commande. L’autre message demande uniquement le traitement de produits abîmés.
+    similar: La livraison précédente était en retard, mais nous vous passons une nouvelle commande de film.
+    paraphrase: Malgré le délai raté sur le dernier envoi, voici un nouvel achat à enregistrer pour des rouleaux d’emballage.
+    trap: Votre retard est inadmissible. Veuillez tout de même traiter notre nouveau bon pour du film étirable.
+  - pack: industrie-logistique
+    relevant: [email-reclamation]
+    negative: email-piege-commande-reclamation
+    reason: Refus d’articles reçus dans des cartons écrasés, sans nouvelle commande.
+    similar: Six colis de la livraison d’hier sont écrasés et nous refusons leur contenu.
+    paraphrase: Nous rejetons une partie de l’expédition reçue à cause des emballages aplatis.
+    trap: Au sujet de notre commande, il s’agit seulement de signaler les colis écrasés et les articles refusés.
+  - pack: industrie-logistique
+    relevant: [email-facture]
+    negative: email-commande
+    reason: Transmission d’une facture liée à une commande passée. Aucune livraison n’est demandée.
+    similar: Vous trouverez la facture jointe pour l’achat réalisé en novembre.
+    paraphrase: Nous transmettons la pièce à régler qui correspond aux achats du mois précédent.
+    trap: Le courriel mentionne une commande, mais la pièce jointe est sa facture et aucun article n’est à livrer.
+  - pack: industrie-logistique
+    relevant: [email-commande, extract-simple]
+    negative: extract-date
+    reason: Les deux cas reprennent un achat de 40 vis M8 prévu mi-janvier. L’autre exige trois palettes et une échéance début février.
+    similar: Retrouvez le bon d’achat de vis M8, quantité 40, pour livraison à mi-janvier.
+    paraphrase: Je cherche le dossier d’approvisionnement des fixations de huit millimètres attendues le quinze janvier.
+    trap: La commande contient des vis M8 et le délai tombe mi-janvier, même si d’autres bons parlent aussi de palettes.

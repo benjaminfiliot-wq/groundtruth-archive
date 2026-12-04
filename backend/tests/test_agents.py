@@ -48,7 +48,8 @@ def test_design_filters_semantic_duplicates(pack, tmp_path, monkeypatch):
     different = [0.0, 1.0] + [0.0] * (DIMENSIONS - 2)
     monkeypatch.setenv("GROUNDTRUTH_AGENT_MODEL", "modele-fictif")
     monkeypatch.setattr(providers, "ollama_chat", chat)
-    monkeypatch.setattr(providers, "embed", lambda texts: [closest] * (len(texts) - 1) + [different])
+    monkeypatch.setattr(providers, "embed_documents",
+                        lambda texts, **kwargs: [closest] * (len(texts) - 1) + [different])
     batch = design_proposals(directory, pack, 2, logs=["Journal fictif"])
     assert batch["cases"] == items[1:]
     assert (directory / "proposals" / f"{batch['id']}.yaml").is_file()
@@ -69,7 +70,7 @@ def test_guardrail_and_report(pack, baseline, candidate):
 def test_analyst_clusters_and_cites_diff(monkeypatch):
     vector = [1.0] + [0.0] * (DIMENSIONS - 1)
     separate = [0.0, 1.0] + [0.0] * (DIMENSIONS - 2)
-    monkeypatch.setattr(providers, "embed", lambda texts: [vector, vector, separate])
+    monkeypatch.setattr(providers, "embed_documents", lambda texts, **kwargs: [vector, vector, separate])
 
     def chat(profile, messages):
         data = json.loads(messages[1]["content"])
@@ -111,8 +112,9 @@ def test_real_ollama_agent_and_embeddings():
     response = httpx.get(f"{providers.ollama_url()}/api/tags", timeout=5)
     response.raise_for_status()
     installed = {item["name"].casefold() for item in response.json()["models"]}
-    if model.casefold() not in installed or not {"bge-m3", "bge-m3:latest"} & installed:
-        pytest.skip("Modèles K2 Horizon et bge-m3 requis")
+    embed_model = providers.embedding_model()
+    if model.casefold() not in installed or not {embed_model, f"{embed_model}:latest"} & installed:
+        pytest.skip(f"Modèles {model} et {embed_model} requis")
     assert Reasoner().ask('Réponds avec le JSON {"ok":true}.', {}) == {"ok": True}
     vector, = providers.embed(["Scénario fictif"])
     assert len(vector) == DIMENSIONS

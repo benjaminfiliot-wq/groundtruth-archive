@@ -82,3 +82,133 @@ Rapports bruts de [calibration](benchmarks/k2-09b-qualification/calibration.json
 uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split calibration --repeats 3 --out reports/k2/qualification-09b/calibration.json
 uv run --project backend --locked groundtruth k2 calibrate --role all --variant 0.9b --split validation --thresholds-from reports/k2/qualification-09b/calibration.json --repeats 3 --out reports/k2/qualification-09b/validation.json
 ```
+
+## Banc de recherche par embeddings (03/12)
+
+Le corpus contient 35 cas fictifs des packs artisans/BTP, clinique esthétique
+et industrie/logistique. Le jeu comprend 42 requêtes, réparties également entre
+scénarios similaires, reformulations et pièges qui reprennent le vocabulaire
+d'un cas voisin sans partager son intention. Chaque groupe consigne ses cas
+pertinents et justifie le rejet d'un contre-exemple.
+[Jeu annoté](../backend/tests/fixtures/embed_queries.yaml)
+
+Le classement hybride réutilise BM25 et RRF avec les 20 premiers résultats
+vectoriels et sans reranker K2. Les scores sont moyennés sur les 42 requêtes.
+Ollama 0.40.19 a encodé les documents et les requêtes en séries séparées,
+trois fois par modèle, par lots de huit maximum. La latence murale couvre les
+appels d'embedding après un appel de préchauffage. La mémoire est l'estimation
+du modèle chargé selon `/api/ps`. Sur ce GPU intégré, la mémoire vidéo provient
+de la RAM partagée. Les valeurs ne mesurent pas la mémoire totale du processus.
+
+| Mesure | bge-m3 | Qwen3-Embedding 0.6B |
+|---|---:|---:|
+| Vecteurs · Recall@5 | 100,00 % | 100,00 % |
+| Vecteurs · MRR@10 | 94,84 % | 96,03 % |
+| Vecteurs · nDCG@10 | 95,98 % | 96,86 % |
+| Hybride · Recall@5 | 91,67 % | 92,86 % |
+| Hybride · MRR@10 | 83,61 % | 77,50 % |
+| Hybride · nDCG@10 | 85,42 % | 81,99 % |
+| Lots de documents · p50 / p95 | 5 674 / 7 828 ms | 3 774 / 6 077 ms |
+| Lots de requêtes · p50 / p95 | 6 346 / 9 360 ms | 4 955 / 7 288 ms |
+| Mémoire chargée selon Ollama | 689,2 Mo | 2 875,3 Mo |
+| Contexte chargé selon Ollama | 8 192 | 32 768 |
+
+[Résultats bruts bge-m3](../backend/data/embedding/bge-m3.json) · [Résultats bruts Qwen3](../backend/data/embedding/qwen3-embedding-0.6b.json)
+
+Les empreintes du corpus et des requêtes sont identiques dans les deux rapports.
+Les mesures ont été réalisées à des heures différentes sur le serveur partagé,
+avec le contexte par défaut de chaque modèle. Qwen3 gagne 0,88 point de nDCG@10
+en vectoriel et perd 3,43 points en hybride. Sa latence p95 est plus basse pour
+les documents et les requêtes. Ollama rapporte une allocation environ 4,17 fois
+plus grande, avec un contexte quatre fois plus long.
+
+Benjamin a demandé le retrait de bge-m3 de la machine après sa mesure initiale
+et avant la fin de la comparaison. Les comparaisons suivantes utilisent son
+rapport archivé. Le défaut est `qwen3-embedding:0.6b` à sa demande. Le critère
+initial de gain de 3 points en nDCG@10 hybride n'a pas été atteint.
+
+```powershell
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model bge-m3 --out backend/data/embedding/bge-m3.json
+```
+
+### Qwen3 à 8 192 tokens
+
+| Mesure Qwen3, consigne Groundtruth et poids égaux | 32 768 tokens | 8 192 tokens |
+|---|---:|---:|
+| Mémoire chargée selon Ollama | 2 875,3 Mo | 1 277,3 Mo |
+| Lots de documents · p50 / p95 | 3 774 / 6 077 ms | 4 419 / 5 116 ms |
+| Lots de requêtes · p50 / p95 | 4 955 / 7 288 ms | 5 469 / 5 760 ms |
+
+Ollama confirme un contexte chargé de 8 192 tokens et une allocation inférieure
+de 55,6 %. Les classements des 42 requêtes sont identiques avec les deux
+contextes. La p95 baisse et la médiane augmente dans ces deux mesures
+successives sur serveur partagé.
+[Rapport brut Qwen3 à 8 192 tokens](../backend/data/embedding/qwen3-8192.json)
+
+Le format de requête est `Instruct: <consigne>\nQuery: <texte>`, avec les
+documents encodés sans préfixe. Il suit l'exemple de l'éditeur.
+[Fiche officielle Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B)
+
+Le témoin à 8 192 tokens reprend la consigne Groundtruth et les poids RRF
+BM25/vecteurs de 1/1. Deux réglages modifient chacun un élément du témoin.
+
+- **Consigne web** reprend l'exemple de Qwen pour la recherche de passages.
+- **Poids vectoriel ×2** garde la consigne Groundtruth et utilise des poids
+  BM25/vecteurs de 1/2.
+
+Avec `k = 60` et les poids égaux, un cas présent dans les deux listes reçoit
+deux contributions proches. Sur ce corpus, même le dernier cas commun des
+listes peut devancer le premier cas d'une seule liste. Une meilleure place
+dans la liste vectorielle peut donc avoir peu d'effet après fusion.
+
+Les intervalles à 95 % utilisent 20 000 tirages bootstrap appariés avec la
+graine 7. Chaque tirage rééchantillonne les 14 groupes de trois requêtes pour
+garder ensemble les reformulations d'un même scénario. Les intervalles
+mesurent l'incertitude d'échantillonnage sur ce jeu. Les deux réglages sont
+exploratoires et évalués sur les mêmes scénarios.
+
+Pour la mesure initiale à 32 768 tokens face au rapport bge-m3, le nDCG@10
+hybride recule de 3,43 points (IC 95 % de −7,86 à +0,27). L'intervalle inclut
+zéro. Le MRR@10 hybride recule de 6,11 points (IC 95 % de −12,06 à −1,27).
+Cet intervalle indique une baisse du MRR sur le jeu mesuré.
+
+| Réglage Qwen3 à 8 192 | Recall@5 hybride | nDCG@10 hybride | MRR@10 hybride | Écart nDCG vs bge-m3, points [IC 95 %] | Écart MRR vs bge-m3, points [IC 95 %] |
+|---|---:|---:|---:|---:|---:|
+| Groundtruth, 1/1 | 92,86 % | 81,99 % | 77,50 % | −3,43 [−7,86 ; +0,27] | −6,11 [−12,06 ; −1,27] |
+| Consigne web, 1/1 | 92,86 % | 83,06 % | 79,09 % | −2,36 [−5,37 ; +0,50] | −4,52 [−8,49 ; −1,11] |
+| Groundtruth, 1/2 | 95,24 % | 88,68 % | 86,23 % | +3,26 [+0,75 ; +6,35] | +2,62 [+0,40 ; +6,07] |
+
+La consigne web gagne 1,07 point de nDCG hybride sur le témoin Qwen3 (IC 95 %
+de −1,38 à +3,71) et son nDCG vectoriel recule de 96,86 % à 96,17 %. Doubler
+le poids vectoriel conserve le classement vectoriel et gagne 6,69 points en
+nDCG hybride (IC 95 % de +2,55 à +11,55) et 8,73 points en MRR hybride (IC 95 %
+de +3,02 à +15,48) par rapport au témoin. Le service conserve les poids
+égaux. Les gains sont à confirmer sur des scénarios distincts de ceux qui
+ont servi à choisir le réglage.
+[Rapport consigne web](../backend/data/embedding/qwen3-8192-web.json) · [Rapport poids vectoriel ×2](../backend/data/embedding/qwen3-8192-rrf2.json)
+
+```powershell
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model qwen3-embedding:0.6b --out backend/data/embedding/qwen3-8192.json
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model qwen3-embedding:0.6b --query-task 'Given a web search query, retrieve relevant passages that answer the query' --out backend/data/embedding/qwen3-8192-web.json
+uv run --project backend --python 3.12 --locked groundtruth bench-embed --model qwen3-embedding:0.6b --vector-weight 2 --out backend/data/embedding/qwen3-8192-rrf2.json
+```
+
+Pour recalculer les intervalles ci-dessus depuis la racine du dépôt :
+
+```powershell
+@'
+import json
+from pathlib import Path
+from groundtruth.embed_benchmark import paired_hybrid_intervals
+
+root = Path("backend/data/embedding")
+
+def load(name):
+    return json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
+
+for name in ("qwen3-embedding-0.6b", "qwen3-8192", "qwen3-8192-web", "qwen3-8192-rrf2"):
+    print(name, paired_hybrid_intervals(load("bge-m3"), load(name)))
+    if name in ("qwen3-8192-web", "qwen3-8192-rrf2"):
+        print("vs qwen3-8192", paired_hybrid_intervals(load("qwen3-8192"), load(name)))
+'@ | uv run --project backend --python 3.12 --locked python -
+```

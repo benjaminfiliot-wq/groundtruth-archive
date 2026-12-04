@@ -38,7 +38,7 @@ uv run --project backend --python 3.12 --locked groundtruth benchmark --pack bac
 
 La comparaison d'exemple produit `BLOCK` et renvoie le code 1. Le benchmark renvoie les métriques `block` et `block_or_warn`. L'option `--include-warn` inclut les `WARN` dans le champ `detected` de chaque mutation. La mutation `drop_prompt_line` numérote les lignes à partir de 1 et s'applique au prompt système et aux gabarits de tâche.
 
-Les contrôles sémantiques utilisent `bge-m3`. Pour activer le juge dans la CLI, ajoutez `--judge ifm/k2-horizon:0.9b`. Une répétition dont tous les contrôles sont sautés réussit par absence d'échec. Le détail de chaque contrôle sauté contient `passed: null`.
+Les contrôles sémantiques utilisent `GROUNDTRUTH_EMBED_MODEL` (par défaut `qwen3-embedding:0.6b`). Pour activer le juge dans la CLI, ajoutez `--judge ifm/k2-horizon:0.9b`. Une répétition dont tous les contrôles sont sautés réussit par absence d'échec. Le détail de chaque contrôle sauté contient `passed: null`.
 
 Les paramètres de service sont définis dans l'environnement du processus. Le fichier `.env.example` liste les variables disponibles.
 
@@ -59,7 +59,7 @@ avec un répertoire `packs/` accessible en écriture pour utiliser le POST.
 
 Les générations hors stub alimentent le cache Warmstart. `--no-cache` force le
 recalcul et laisse le cache intact. Le test d'intégration utilise
-`GROUNDTRUTH_AGENT_MODEL` (par défaut `ifm/k2-horizon:0.9b`) et `bge-m3`
+`GROUNDTRUTH_AGENT_MODEL` (par défaut `ifm/k2-horizon:0.9b`) et le modèle d'embedding configuré
 via Ollama. Définissez `GROUNDTRUTH_QDRANT_URL` pour utiliser Qdrant à la place
 de l'index en mémoire.
 
@@ -67,7 +67,7 @@ de l'index en mémoire.
 
 Installez l'option `ragas` et choisissez un modèle de juge local via
 `GROUNDTRUTH_JUDGE_MODEL` ou l'option CLI `--judge`. La variable a priorité
-pour Ragas. Le juge K2 Horizon et les embeddings `bge-m3` passent par
+pour Ragas. Le juge K2 Horizon et le modèle d'embedding configuré passent par
 `http://localhost:11434/v1` par défaut. `OLLAMA_BASE_URL` permet de viser une
 autre instance Ollama. La télémétrie de la bibliothèque Ragas est désactivée.
 
@@ -119,11 +119,11 @@ Invoke-RestMethod 'http://127.0.0.1:8100/search?q=voyant&collection=gt_failures&
 cas régressés des campagnes WARN ou BLOCK, y compris les verdicts déjà
 enregistrés. L'analyste et le concepteur consultent les échecs du même pack.
 Qdrant et pgvector indexent les nouvelles régressions à l'enregistrement du
-verdict quand bge-m3 est disponible. La recherche complète les vecteurs
+verdict quand le modèle d'embedding est disponible. La recherche complète les vecteurs
 manquants à la demande. En mémoire, l'index vectoriel est reconstruit à la demande
 depuis les mêmes données persistées.
 
-BM25 et la similarité bge-m3 sont fusionnés par RRF. Les 20 premiers résultats
+BM25 et la similarité vectorielle sont fusionnés par RRF. Les 20 premiers résultats
 peuvent être reclassés par K2 Horizon via Ollama. `GROUNDTRUTH_RERANKER=none`
 conserve le classement RRF. Sans embeddings, BM25 prend le relais. Une
 réponse K2 invalide déclenche une note déterministe par recouvrement lexical.

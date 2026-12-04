@@ -35,7 +35,7 @@ def test_checks(pack, spec, output, expected):
 
 
 def test_embeddings_and_judge(pack, monkeypatch):
-    monkeypatch.setattr(providers, "embed", lambda texts: [[1, 0], [1, 0]])
+    monkeypatch.setattr(providers, "embed_documents", lambda texts: [[1, 0], [1, 0]])
     notes = iter(['{"score": 4}', '{"score": 5}', 'pas du JSON'])
     monkeypatch.setattr(providers, "ollama_chat", lambda *args, **kwargs: next(notes))
     case = pack.cases[0]

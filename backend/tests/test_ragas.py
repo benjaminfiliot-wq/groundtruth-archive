@@ -104,6 +104,7 @@ def test_ragas_judge_selection_and_visible_context(monkeypatch):
 ])
 def test_ragas_scores_via_ollama_openai_api(monkeypatch, kind, replies, expected):
     pytest.importorskip("ragas")
+    monkeypatch.setenv("GROUNDTRUTH_EMBED_MODEL", "bge-m3")
     responses = iter(replies)
     paths = []
 

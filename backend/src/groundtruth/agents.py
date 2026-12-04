@@ -17,7 +17,7 @@ from . import k2, providers
 from .models import Case, DomainPack, Target, read_yaml
 from .retrieval import Document, failure_documents, failure_text, search_documents, vector_matches
 from .storage import database_path
-from .vectors import CASES, FAILURES, MemoryStore, embeddings, vector_store
+from .vectors import CASES, FAILURES, MemoryStore, embeddings, model_collection, vector_store
 
 DEFAULT_MODEL = k2.K2_VARIANTS[k2.DEFAULT_VARIANT].model
 
@@ -370,28 +370,30 @@ def select_proposals(pack, candidates, previous, count):
     existing = pack.cases + previous
     ids = {case.id for case in existing}
     seen = {" ".join(case.input.casefold().split()) for case in existing}
-    vectors = embeddings([case.input for case in existing + candidates])
-    index = vector_store() if vectors is not None else None
+    model = providers.embedding_model()
+    vectors = embeddings([case.input for case in existing + candidates], model=model)
+    index = vector_store(model=model) if vectors is not None else None
+    collection = model_collection(CASES, model)
     scope = f"proposals:{pack.id}"
     keys = set()
     if index:
         for case, vector in zip(existing, vectors[:len(existing)], strict=True):
             key = Document(case.id, case.input, {}).vector_key
-            index.upsert(CASES, scope, key, vector)
+            index.upsert(collection, scope, key, vector)
             keys.add(key)
     selected = []
     for offset, case in enumerate(candidates, len(existing)):
         text = " ".join(case.input.casefold().split())
         if case.id in ids or not text or text in seen:
             continue
-        if index and vector_matches(index, CASES, scope, vectors[offset], keys, threshold=0.90, limit=1):
+        if index and vector_matches(index, collection, scope, vectors[offset], keys, threshold=0.90, limit=1):
             continue
         selected.append(case.model_dump(mode="json", exclude_unset=True))
         ids.add(case.id)
         seen.add(text)
         if index:
             key = Document(case.id, case.input, {}).vector_key
-            index.upsert(CASES, scope, key, vectors[offset])
+            index.upsert(collection, scope, key, vectors[offset])
             keys.add(key)
         if len(selected) == count:
             break

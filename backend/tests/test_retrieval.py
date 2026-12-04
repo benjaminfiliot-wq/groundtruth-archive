@@ -26,7 +26,7 @@ def test_hybrid_reranking_and_invalid_json(monkeypatch):
     docs = [Document("lex", "défaut", {}), Document("vec", "voyant", {})]
     query_vector = [1.0] + [0.0] * (DIMENSIONS - 1)
     other_vector = [0.0, 1.0] + [0.0] * (DIMENSIONS - 2)
-    monkeypatch.setattr(providers, "embed", lambda texts: [
+    monkeypatch.setattr(providers, "embed_documents", lambda texts, **kwargs: [
         other_vector if text == "défaut" else query_vector for text in texts
     ])
     before = search_documents("DEFAUT", FAILURES, docs)

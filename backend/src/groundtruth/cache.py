@@ -1,6 +1,6 @@
 import hashlib
 import json
-from .providers import render_prompt
+from .providers import LEGACY_EMBED_MODEL, embedding_model, render_prompt
 from . import k2
 from .storage import Database, connect, database_path, schema_connection
 
@@ -21,6 +21,10 @@ def cache_key(target, task, source, repeat, context=()):
         if migrated:
             parts += ("k2-profile-v1", profile.transport, profile.base_url, profile.think,
                       {key: value for key, value in profile.options.items() if key != "seed"})
+    model = embedding_model()
+    # Les clés historiques appartiennent à bge-m3.
+    if model != LEGACY_EMBED_MODEL:
+        parts += ("embedding-model", model)
     payload = json.dumps(parts, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

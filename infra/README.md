@@ -19,6 +19,10 @@ Données fictives, aucune API payante, tous les ports publiés sur `127.0.0.1`, 
 Les profils se cumulent : `COMPOSE_PROFILES=rocm,observability,postgres,qdrant,ops` dans `infra/.env` (copie de `.env.example`), puis
 `docker compose up -d --build`. Les noms de ports par défaut évitent ceux d'une pile déjà présente sur la machine (Postgres 5432, Qdrant 6333, Caddy 80).
 
+`GROUNDTRUTH_EMBED_MODEL` dans `infra/.env` ou l'environnement de Compose
+sélectionne le modèle d'embedding transmis à l'API. Il doit être installé sur
+l'instance Ollama configurée. Le défaut est `qwen3-embedding:0.6b`.
+
 > **RAM** : le profil `langfuse` démarre sept conteneurs dont ClickHouse (plus de 4 Go). Ne pas le lancer pendant une campagne K2.
 > `postgres` et `qdrant` sont légers.
 

@@ -44,7 +44,7 @@ export default function SearchPage() {
     <div className="space-y-6">
       <PageHeader
         title="Recherche hybride"
-        subtitle="BM25 et vecteurs bge-m3 fusionnés, puis reclassés par K2 Horizon quand Ollama répond (contrat § 13.2)."
+        subtitle="Recherche BM25 et vectorielle, avec reclassement K2 Horizon selon la configuration."
       />
       <Card className="p-4">
         <form role="search" onSubmit={submit} className="flex flex-wrap items-end gap-3">
