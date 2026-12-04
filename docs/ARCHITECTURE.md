@@ -420,6 +420,34 @@ Validation backend du 04/12 sur Postgres 17 et pgvector 0.8.7 jetables. Une base
 
 La suite avec l'extra Ragas compte 176 réussites et trois sauts hors Postgres. Le délai K2 est vérifié sur un transport HTTP simulé. L'audit du jeu de dépendances de base ne signale aucune vulnérabilité connue. L'extra Ragas conserve un avis sans correctif proposé pour `diskcache 5.6.3` (`PYSEC-2026-2447`). Bandit signale six alertes de sévérité faible. Le contrôle Ruff `E9,F` passe et le profil étendu conserve des alertes.
 
+Contre-audit du 04/12 après fusion de la PR #26. L'image de production installe
+uniquement le socle verrouillé. L'extra Ragas est réservé aux évaluations
+locales dans un environnement Python dédié. Le risque lié à `diskcache` reste
+ouvert dans cet environnement. La procédure figure dans le [guide backend](../backend/README.md#évaluation-ragas).
+Sur `8082c28`, une installation verrouillée neuve du socle sous Python 3.12
+a chargé l'application FastAPI. Les modules `ragas` et `diskcache` étaient
+absents et `pip-audit` a rendu `No known vulnerabilities found`.
+La suite avec Postgres jetable et l'extra Ragas a donné 251 réussites,
+un saut Restic sous Windows et deux tests Ollama désélectionnés.
+
+```powershell
+# Dans un terminal PowerShell dédié, depuis la racine.
+$env:UV_PROJECT_ENVIRONMENT = Join-Path $env:TEMP ('groundtruth-base-' + [guid]::NewGuid())
+uv sync --project backend --python 3.12 --locked --no-dev
+uv run --project backend --locked --no-dev python -c "from importlib.util import find_spec; from groundtruth.api import app; assert find_spec('ragas') is None and find_spec('diskcache') is None; print(app.title, 'ragas et diskcache absents')"
+uv tool run pip-audit --path "$env:UV_PROJECT_ENVIRONMENT/Lib/site-packages" --progress-spinner off
+```
+
+Bandit recense sept alertes LOW sur la révision réauditée, dont une nouvelle dans
+l'audit des données fusionné depuis la PR #26. Les règles restent actives.
+
+| Alerte | Revue |
+|---|---|
+| B404 dans `api.py` et `cli.py` (2) | Les imports servent à intercepter les exceptions du chargement Git. Ces modules ne lancent aucun processus directement. |
+| B404 et B603 dans `models.py` (2) | Le chargeur invoque Git avec une liste d'arguments sans shell. `--end-of-options` ferme l'analyse des options. L'API limite la cible historique à un fichier YAML sous `targets/`. Le délai de cinq secondes borne cet appel. La sortie est lue par `yaml.safe_load` puis validée comme une cible. |
+| B607 dans `models.py` (1) | Le chargeur résout `git` via le `PATH` du processus. Le chemin d'exécution de l'API doit rester sous contrôle de l'exploitant. Les requêtes HTTP ne choisissent ni le binaire ni le répertoire de travail. |
+| B311 dans `audit_donnees.py` et `embed_benchmark.py` (2) | Les graines rendent reproductibles l'échantillon d'étiquettes et le bootstrap des métriques. Ces tirages ne protègent aucun secret et ne participent à aucun contrôle d'accès. |
+
 Depuis la racine, avec `GROUNDTRUTH_TEST_POSTGRES_URL` vers une instance jetable et `OLLAMA_BASE_URL=http://127.0.0.1:1` pour la suite :
 
 ```powershell
