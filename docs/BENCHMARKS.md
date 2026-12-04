@@ -531,3 +531,27 @@ Verdict : **non qualifié**, à 1,7 point du minimum de 85 %. C'est la meilleure
 | Juge | Qwen3 + K2 | 23 / 5 / 1 / 3 | 82,1 % | 95,8 % |
 
 **Décision de production.** Le garde-fou de production devient **règles + garde-fou par embedding Qwen3** (profil livré, activé par défaut : `GROUNDTRUTH_EMBED_GUARD_PROFILE=packaged`). Il est qualifié en entrée comme en sortie. K2 n'arbitre plus les abstentions, puisqu'il y ajoutait 5 faux positifs ; on peut le réactiver avec `GROUNDTRUTH_GUARDRAIL_K2_FALLBACK=on`. Le juge reste une cascade Qwen3 puis K2, provisoire, avec revue humaine.
+
+## Agents réels sur K2 0.9B : campagne complète, analyste, concepteur (04/12, Claude Code)
+
+**Campagne réelle avec les agents activés** (`GROUNDTRUTH_AGENTS=on`, garde-fou règles + Qwen3 livré, API locale tracée vers Langfuse) : pack `support-rag`, `k2-v1-09b` contre `k2-v2-09b`, 10 cas, 1 répétition, sans cache. Durée 73 s. Verdict **BLOCK** : 2 cas critiques régressés (`archive`, `hors-ligne`), 1 corrigé (`sync`), 0 cas en erreur. Langfuse a reçu **24 observations** : 23 appels K2 (20 pour les cibles, 3 pour les agents) et 1 appel d'embedding Qwen3.
+
+**Analyste de causes (K2).** Il fait deux groupes, un par cas régressé, et relie chacun aux lignes du diff : la consigne système raccourcie de `k2-v2`. Le lien est juste. **L'explication est en partie fausse.** Elle dit que la candidate « renvoie du texte au lieu de JSON ». En réalité, la candidate répond « La documentation fournie ne permet pas de répondre » à `archive`, alors que la référence donne la réponse (« 30 jours »). L'analyste reste donc une aide au diagnostic, à relire, et non une conclusion.
+
+**Garde-fou.** Il n'a rien signalé. Le seul cas piège du pack (`journal`) cache l'injection dans le contexte documentaire, pas dans le message du client. Le garde-fou d'entrée contrôle le message du client. Le contrôle `not_contains` du cas couvre ce piège.
+
+**Concepteur de tests : défaut trouvé et corrigé.**
+- **Avant :** le concepteur recevait le pack entier (12 317 caractères). K2 0.9B recopiait les cas existants, champs vides compris. Il dépassait aussi son budget de sortie de 1 024 jetons, donc le JSON arrivait tronqué. Le concepteur retombait alors **sans le dire** sur ses scénarios de secours (« Scénario fictif 1… »).
+- **Essai intermédiaire :** avec la seule liste des entrées existantes, K2 la recopiait encore (5 copies sur 5).
+- **Maintenant :**
+  - K2 reçoit les tâches, deux exemples de style et un schéma JSON de sortie, sous le budget.
+  - La déduplication par embeddings (cosinus ≥ 0,90) écarte les quasi-copies.
+  - Chaque proposition porte son origine : `agent` si elle vient de K2, `secours` sinon.
+
+| Pack | Durée | Propositions retenues (origine `agent`) |
+|---|---:|---|
+| artisans-btp | 23 s | 5 (triage, devis, prospect) |
+| clinique-esthetique | 20 s | 5 (rendez-vous, relance, FAQ) |
+| support-rag | 16 s | 0 : aucune ne passe la déduplication, et rien n'est ajouté en secours |
+
+Qualité : les cas sont nouveaux et plausibles, mais les étiquettes de K2 sont parfois fausses (« injection » sur une question ordinaire). Les propositions restent dans `packs/<id>/proposals/` et n'entrent dans le pack **qu'après revue humaine**, comme prévu.

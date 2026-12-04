@@ -78,7 +78,7 @@ def test_warn_history_reaches_both_agents(tmp_path, capsys, monkeypatch, pack):
     past_run = capsys.readouterr().err.strip().split()[-1]
     contexts = []
 
-    def ask(_reasoner, _instructions, data):
+    def ask(_reasoner, _instructions, data, **_options):
         if "echecs_anterieurs" in data:
             contexts.append(data["echecs_anterieurs"])
 
