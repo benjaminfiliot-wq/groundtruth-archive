@@ -1,5 +1,19 @@
 {
  "n_cases": 48,
+ "validation_attempts": [
+  {
+   "started_at": "2026-12-04T20:55+01:00",
+   "status": "interrupted",
+   "reason": "Terminal fermé par l’orchestrateur. Aucun rapport écrit et aucune note lue.",
+   "evidence": "validation-ollama.log.txt"
+  },
+  {
+   "started_at": "2026-12-04T21:14+01:00",
+   "status": "completed",
+   "report": "validation.json",
+   "qualified": false
+  }
+ ],
  "finalist": {
   "config": "short",
   "threshold": 3,

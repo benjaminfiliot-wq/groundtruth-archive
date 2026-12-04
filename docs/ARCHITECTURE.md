@@ -446,7 +446,7 @@ Cette synthèse fait foi. Le reste de la section est un journal de comptes rendu
 
 Le détail par chantier, daté, suit.
 
-Le chantier Juge 85 a comparé 39 couples configuration-seuil sur 48 cas fictifs réservés à la sélection. La consigne courte au seuil de 3 a obtenu 100 % de précision et 79,2 % de rappel. L'unique tentative de validation a été interrompue avant l'écriture du rapport. Le juge reste provisoire sous revue humaine, avec 83,3 % de précision et de rappel sur la dernière validation complète. La suite backend hors Ollama donne 313 tests réussis, 9 sautés et 2 désélectionnés. [Commandes et mesures](BENCHMARKS.md#juge-k2-09b-à-85--0412-hermes-puis-codex).
+Le chantier Juge 85 a comparé 39 couples configuration-seuil sur 48 cas fictifs réservés à la sélection. La consigne courte au seuil de 3 a obtenu 100 % de précision et 79,2 % de rappel en sélection, puis 83,3 % de précision et de rappel sur 36 jugements en validation. À égalité avec la PR #38 et sous le seuil de 85 %, le juge reste provisoire sous revue humaine. La suite backend hors Ollama donne 313 tests réussis, 9 sautés et 2 désélectionnés. [Commandes et mesures](BENCHMARKS.md#juge-k2-09b-à-85--0412-hermes-puis-codex).
 
 Le relais des écritures du frontend a été vérifié en Chromium sur une pile Compose de production isolée avec Caddy, FastAPI protégée et Postgres. La campagne et la revue obtiennent HTTP 200 via Next et HTTP 401 en direct sans jeton. Le formulaire de banc réussit avec une cible stub, et le relais renvoie 403 à une origine étrangère. Une sentinelle privée est absente du HTML et des fichiers statiques. Essai sans Ollama, commandes dans [le guide d'exploitation](EXPLOITATION.md#démarrer).
 

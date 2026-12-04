@@ -9,6 +9,8 @@ Objectif : un juge K2 0.9B à au moins 85 % de précision ET 85 % de rappel sur 
 4. Une seule configuration finaliste est mesurée **une fois** en validation (3 répétitions, seuil fourni par le rapport de sélection). Aucune autre configuration n'est mesurée en validation, quel que soit le résultat.
 5. Toutes les configurations essayées sont consignées dans `journal.json`, y compris les mauvaises.
 
+Le 04/12 à 20 h 55, l'orchestrateur a fermé le terminal pendant la première tentative de validation. Aucun rapport n'a été écrit et aucune note n'a été lue. La règle 4 reste applicable à la première mesure complète, avec le finaliste et le seuil déjà figés.
+
 ## Configurations candidates (espace fermé avant la mesure)
 - Appel unique à température 0, graine 7 : `ref` (consigne par défaut), `short`, `examples`, `fewshot`.
 - Appel unique à température 0,3 (graines 1 à 5) : `t03-1` … `t03-5` (diagnostic du bruit).

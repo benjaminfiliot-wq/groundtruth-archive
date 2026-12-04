@@ -651,15 +651,15 @@ uv run --project backend --python 3.12 --locked python scripts/juge85_analyse.py
 
 Le [rapport de seuil](benchmarks/k2-09b-juge-85/selection-finaliste.json) reprend le seuil du journal, l'empreinte et le digest de la collecte. Le profil de la collecte est sérialisé avec le nom CLI `det-short` de la consigne courte à température 0 et graine 7.
 
-La commande de validation a été lancée une seule fois.
+La commande de validation a produit une mesure complète le 04/12 à 21 h 15.
 
 ```powershell
 uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role judge --variant 0.9b --split validation --repeats 3 --experiment det-short --thresholds-from "$dir/selection-finaliste.json" --out "$dir/validation.json"
 ```
 
-Le processus a disparu lors de la reprise de session avant l'écriture de `validation.json`. Le journal Ollama contient 10 réponses HTTP 200 de `/api/chat` entre 20 h 55 min 26 s et 20 h 55 min 35 s sur les 36 jugements attendus. Les notes ne figurent pas dans ce journal. Aucun taux de validation du finaliste ne peut être calculé. La tentative n'a pas été rejouée. [Extrait du journal Ollama](benchmarks/k2-09b-juge-85/validation-ollama.log.txt).
+À 20 h 55, l'orchestrateur a fermé le terminal de la première tentative. Dix réponses HTTP 200 figurent dans le journal Ollama. Aucun rapport n'a été écrit et aucune note n'a été lue. La mesure complète a repris avec la même consigne, le même seuil et les trois répétitions prévues. [Extrait du journal Ollama](benchmarks/k2-09b-juge-85/validation-ollama.log.txt).
 
-**Qualification à 85 % non démontrée.** Le meilleur résultat de validation complet disponible reste celui de la PR #38, **83,3 % de précision et 83,3 % de rappel**. Le juge par défaut demeure provisoire et sous revue humaine. Les répétitions portent sur les mêmes 12 cas, dont six réponses à rejeter, et ne constituent pas 36 observations indépendantes.
+**Qualification à 85 % manquée.** La consigne courte au seuil de 3 obtient **83,3 % de précision et 83,3 % de rappel**, à égalité avec la PR #38. Les 36 jugements donnent 15 vrais rejets, 3 faux rejets, 3 rejets manqués et 15 vraies acceptations. Le banc relève 0 erreur, avec une latence médiane de 0,80 s et un p95 de 1,34 s. Le cas `j-14` est accepté à tort et `j-17` rejeté à tort lors de chacune des trois répétitions. Les répétitions portent sur les mêmes 12 cas, dont six réponses à rejeter. Le juge par défaut demeure provisoire sous revue humaine. [Rapport de validation](benchmarks/k2-09b-juge-85/validation.json).
 
 La suite backend hors Ollama donne `313 passed, 9 skipped, 2 deselected`.
 
