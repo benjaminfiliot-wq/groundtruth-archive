@@ -199,3 +199,8 @@ def test_route_metrics_apres_une_campagne(tmp_path):
     assert "groundtruth_last_run_error_timestamp_seconds 0.0" in metrics.text
     assert "_created" not in metrics.text
     assert 'groundtruth_campaign_seconds_count{pack="fictif",target="' in metrics.text
+
+
+def test_traced_call_rejects_non_object_model_response():
+    with pytest.raises(httpx.DecodingError):
+        telemetry.traced_call("modele-fictif", lambda: response([]))
