@@ -39,6 +39,8 @@ L’interface Next.js peut présenter en lecture seule les campagnes enregistré
 sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK
 `support-rag` mesuré avec K2 Horizon 0.9B et donne accès aux mesures en texte.
 La campagne PASS a été exécutée avec le fournisseur déterministe `stub`.
+La page « Architecture et preuves » retrace le parcours d’une campagne et
+documente les treize briques de la pile locale, avec leurs preuves et limites.
 Les scénarios métier sont fictifs. L’état de K2 et des services correspond au
 relevé d’export. La recherche hybride, les lancements et les validations de
 revue restent disponibles sur la machine locale.
@@ -56,9 +58,10 @@ Le script lit uniquement des routes GET et remplace
 `frontend/src/lib/demo-snapshot.json` après validation de la présence du BLOCK
 et d’un PASS. Le jeton, s’il est accessible, vient du fichier de secrets local.
 Vérifier le diff de l’instantané avant de l’ajouter au dépôt. La version texte
-des mesures reprend `docs/BENCHMARKS.md` avec les adresses et chemins sensibles
-masqués. L’API de l’instantané renvoyait des listes vides pour les bancs et les
-propositions.
+des mesures reprend `docs/BENCHMARKS.md`. L’export prépare aussi la synthèse
+d’audit et les preuves n8n en texte. Les adresses et chemins sensibles sont
+masqués. L’API de l’instantané renvoyait des listes vides pour les bancs et
+les propositions.
 
 Pour vérifier le build destiné à Vercel, utiliser `frontend/` comme répertoire
 racine du projet Next.js et définir `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build.

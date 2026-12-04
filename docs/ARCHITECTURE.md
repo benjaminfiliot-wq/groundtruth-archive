@@ -440,6 +440,12 @@ le build en mode démo et le parcours Chromium headless passent. Le parcours
 couvre les pages des quatre packs, les sorties comparées, le rapport et les
 actions désactivées. [Commandes et captures](demo-vercel/README.md).
 
+La page `/architecture` décrit le flux complet de la campagne et relie
+treize briques aux écrans de la démo ou aux preuves d’audit. Les relevés
+en texte sont générés par l’exporteur depuis le banc, la synthèse de
+l’audit et le rapport d’exécution n8n. Le parcours headless vérifie les
+treize entrées et l’accès aux trois documents en texte brut.
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.

@@ -15,11 +15,18 @@ HTTP 405 sur le relais d’écriture. Le test a relevé zéro erreur navigateur
 et zéro requête hors du frontend. Les commandes de reproduction figurent
 dans le [README](../../README.md#démo-en-ligne).
 
+Le parcours jury vérifie aussi l’accès depuis l’accueil à la page
+« Architecture et preuves », ses treize briques et les trois documents
+locaux en texte brut. Lors de la consultation de GitHub, les six
+contrôles renvoyés pour la tête de `main` étaient verts. Le nombre varie
+selon les filtres des workflows et l’événement qui les déclenche.
+
 ## Captures
 
 | Écran | Capture |
 |---|---|
 | Accueil | [Ouvrir](accueil.jpg) |
+| Architecture et preuves | [Ouvrir](architecture.jpg) |
 | Verdict BLOCK et analyse | [Ouvrir](campagne-block.jpg) |
 | Sorties du cas critique `archive` | [Ouvrir](comparaison-des-sorties.jpg) |
 | Verdict PASS | [Ouvrir](campagne-pass.jpg) |

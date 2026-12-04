@@ -48,16 +48,30 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
 
-  async function capture(name, ready) {
+  async function capture(name, ready, fullPage = false) {
     await page.locator("main").getByText(ready).first().waitFor();
     await page.getByText("Démo en lecture seule", { exact: true }).waitFor();
     assert.equal(await page.locator("main [role=alert]").count(), 0, name);
-    await page.screenshot({ path: fileURLToPath(new URL(`${name}.jpg`, output)), quality: 76 });
+    await page.screenshot({ path: fileURLToPath(new URL(`${name}.jpg`, output)), quality: 76, fullPage });
     console.log(`Vérifié : ${name}`);
   }
 
   await page.goto(origin);
   await capture("accueil", "Ouvrir le verdict BLOCK de support-rag");
+  await page.getByRole("main").getByRole("link", { name: "Architecture et preuves" }).click();
+  await page.waitForURL(`${origin}/architecture`);
+  const layers = page.locator("section[aria-labelledby=briques] h3");
+  await layers.first().waitFor();
+  assert.equal(await layers.count(), 13);
+  for (const name of ["Juge · K2 Horizon 0.9B", "CI et Terraform"]) {
+    await page.getByRole("heading", { name, exact: true }).waitFor();
+  }
+  await capture("architecture", "État et preuves par brique", true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    "L’architecture tient dans la largeur de l’écran mobile");
+  await page.setViewportSize({ width: 1440, height: 980 });
+  await page.goto(origin);
   await page.getByRole("link", { name: "Ouvrir le verdict BLOCK de support-rag" }).click();
   await page.waitForURL(`${origin}/runs/${snapshot.featured_run_id}`);
   await capture("campagne-block", "Analyse des causes");
@@ -91,8 +105,11 @@ try {
   }
   const report = await page.request.get(`${origin}/demo/runs/${snapshot.featured_run_id}/report.md`);
   assert.equal(await report.text(), snapshot.reports[snapshot.featured_run_id]);
-  const evidence = await page.request.get(`${origin}/demo/BENCHMARKS.txt`);
-  assert(evidence.ok());
+  for (const proof of ["BENCHMARKS.txt", "AUDIT.txt", "N8N.txt"]) {
+    const evidence = await page.request.get(`${origin}/demo/${proof}`);
+    assert(evidence.ok(), proof);
+    assert.match(evidence.headers()["content-type"], /^text\/plain/);
+  }
   const write = await page.request.post(`${origin}/api/write/runs`, { data: {} });
   assert.equal(write.status(), 405);
   assert.deepEqual(external, [], "Aucune requête hors du frontend");
