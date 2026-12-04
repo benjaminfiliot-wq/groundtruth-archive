@@ -136,7 +136,9 @@ def iter_files(root: Path):
             if path.is_file() and path.suffix in TEXT_SUFFIXES and "proposals" not in path.parts:
                 yield path
     for path in sorted(DATA.rglob("*")):
-        if path.is_file() and path.suffix in TEXT_SUFFIXES:
+        # Le profil du garde-fou ne contient que des vecteurs calculés (aucun texte) :
+        # ses nombres flottants seraient pris pour des numéros.
+        if path.is_file() and path.suffix in TEXT_SUFFIXES and path.name != "embed-guard-profile.json":
             yield path
 
 

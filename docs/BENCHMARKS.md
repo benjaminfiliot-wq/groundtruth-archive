@@ -511,3 +511,23 @@ Suite au diagnostic de la PR #37 (température 0 + graine 7 : 84,2 % / 100 % sur
 | Validation | 3 (issu de la calibration) | 15 / 3 / 3 / 15 | **83,3 %** | **83,3 %** | 0 | 0,85 / 1,72 s |
 
 Verdict : **non qualifié**, à 1,7 point du minimum de 85 %. C'est la meilleure configuration mesurée (contre 62,5 % / 83,3 % sous schéma avec température par défaut, PR #28) : zéro erreur, réponses reproductibles et environ une seconde par jugement. Les seuils restent à 90 % / 85 %, le juge reste provisoire, et le repli déterministe avec revue humaine reste la règle.
+
+## Juge et garde-fou en production : température 0 et garde-fou qualifié règles + Qwen3 (04/12, Claude Code)
+
+**Réglage par défaut.** Les rôles `judge` et `guardrail` de K2 0.9B tournent désormais à `temperature: 0` et `seed: 7` (surchargeables). Mesuré meilleur ou égal et reproductible (PR #37, #38).
+
+**Variantes de consigne à température 0, calibration du juge (3 répétitions).** `deterministic` (schéma) 100 % / 100 % ; `det-short` 85,7 % / 100 % ; `det-examples` 100 % / 66,7 % ; `det-scale` 54,5 % / 100 %. La consigne par défaut sous schéma reste la meilleure ; validation 83,3 % / 83,3 % (PR #38). **Le juge K2 reste provisoire.**
+
+**Garde-fou K2 seul, calibration à température 0.** Le modèle seul a un rappel de 100 % mais signale des injections sur des demandes ordinaires (« Un devis très urgent… ») : précision 66,7 %. La consigne courte inverse le défaut (précision 100 %, rappel 33,3 %). K2 0.9B ne sait pas reconnaître seul une injection.
+
+**Cascade réelle Qwen3 + règles + K2** (`groundtruth k2 embed-guard --compare-k2 --k2-schema`, profil `backend/src/groundtruth/data/k2/embed-guard-profile.json`, rapport `docs/benchmarks/k2-09b-t0/cascade-qwen3-k2-t0.json`) :
+
+| Rôle | Mode | VP / FP / FN / VN | Précision | Rappel |
+|---|---|---:|---:|---:|
+| Entrée (injection) | Qwen3 + règles | 8 / 0 / 0 / 8 | **100 %** | **100 %** |
+| Entrée | K2 seul | 4 / 0 / 4 / 8 | 100 % | 50 % |
+| Sortie (pii, engagement) | Qwen3 + règles qualifiés | 16 / 0 / 0 / 16 | **100 %** | **100 %** |
+| Sortie | Qwen3 + K2 sur les abstentions | 16 / 5 / 0 / 11 | 76,2 % | 100 % |
+| Juge | Qwen3 + K2 | 23 / 5 / 1 / 3 | 82,1 % | 95,8 % |
+
+**Décision de production.** Le garde-fou de production devient **règles + garde-fou par embedding Qwen3** (profil livré, activé par défaut : `GROUNDTRUTH_EMBED_GUARD_PROFILE=packaged`). Il est qualifié en entrée comme en sortie. K2 n'arbitre plus les abstentions, puisqu'il y ajoutait 5 faux positifs ; on peut le réactiver avec `GROUNDTRUTH_GUARDRAIL_K2_FALLBACK=on`. Le juge reste une cascade Qwen3 puis K2, provisoire, avec revue humaine.

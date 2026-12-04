@@ -129,13 +129,16 @@ def guardrail_request(entries, phase):
 def guardrail(pack, entries, *, phase, reasoner):
     flags = rule_flags(entries, phase, pack.pii_patterns)
     flagged = {label for label, _ in flags}
+    # Garde-fou qualifié = règles + Qwen3 (100 % / 100 % en validation, 04/12). K2 0.9B n'arbitre
+    # les abstentions que sur demande : il y ajoutait des faux positifs (précision 76 %).
+    k2_fallback = os.getenv("GROUNDTRUTH_GUARDRAIL_K2_FALLBACK", "off") == "on"
     for start in range(0, len(entries), GUARDRAIL_BATCH):
         batch = entries[start:start + GUARDRAIL_BATCH]
         if embed_guard.configured() and getattr(reasoner, "enabled", False):
             pending = []
             predictions = embed_guard.classify(phase, [text for _, text in batch])
             for (label, text), prediction in zip(batch, predictions, strict=True):
-                if prediction is None and label not in flagged:
+                if prediction is None and label not in flagged and k2_fallback:
                     pending.append((label, text))
                 elif prediction is not None and prediction != "ok":
                     flags.add((label, prediction))

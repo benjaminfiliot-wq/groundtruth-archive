@@ -88,6 +88,11 @@ def test_guardrail_dispatch(pack, monkeypatch):
         assert data["entries"] == [{"entry": "c", "text": "Un doute"}]
         return {"flags": [{"entry": "c", "kind": "injection", "evidence": "Un doute"}]}
 
+    # Par défaut, K2 n'arbitre pas les abstentions du garde-fou qualifié (règles + Qwen3).
+    flags = agents.guardrail(pack, entries, phase="input", reasoner=SimpleNamespace(
+        enabled=True, ask=lambda *_: pytest.fail("K2 appelé sans GROUNDTRUTH_GUARDRAIL_K2_FALLBACK")))
+    assert [flag["entry"] for flag in flags] == ["a", "b"]
+    monkeypatch.setenv("GROUNDTRUTH_GUARDRAIL_K2_FALLBACK", "on")
     flags = agents.guardrail(pack, entries, phase="input", reasoner=SimpleNamespace(enabled=True, ask=ask))
     assert [flag["entry"] for flag in flags] == ["a", "b", "c"]
     monkeypatch.setenv("GROUNDTRUTH_AGENTS", "on")
