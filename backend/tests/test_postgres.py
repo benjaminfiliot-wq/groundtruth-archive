@@ -11,7 +11,7 @@ from groundtruth.api import create_app
 from groundtruth.cache import CampaignCache
 from groundtruth.retrieval import VECTOR_SCOPE
 from groundtruth.storage import database_path
-from groundtruth.vectors import CASES, DIMENSIONS, FAILURES, PgvectorStore, vector_store
+from groundtruth.vectors import CASES, DIMENSIONS, FAILURES, PgvectorStore, model_collection, vector_store
 
 from conftest import FIXTURES, eventually, finished_run
 
@@ -55,7 +55,8 @@ def test_postgres_api_cache_and_failure_index(postgres, tmp_path, monkeypatch):
     assert cache.put("fictif", "autre sortie", 2) == cache.get("fictif") == ("première sortie", 0.123456789)
 
     vector = [1.0] + [0.0] * (DIMENSIONS - 1)
-    monkeypatch.setattr(providers, "embed", lambda texts: [vector for _ in texts])
+    monkeypatch.setattr(providers, "embed_documents", lambda texts, **kwargs: [vector for _ in texts])
+    monkeypatch.setattr(providers, "embed_query", lambda texts, **kwargs: [vector for _ in texts])
     shutil.copytree(FIXTURES / "pack", tmp_path / "packs" / "fictif")
     targets = tmp_path / "targets"
     targets.mkdir()
@@ -71,7 +72,8 @@ def test_postgres_api_cache_and_failure_index(postgres, tmp_path, monkeypatch):
         assert client.get("/reviews/queue").status_code == 200
         store = vector_store()
         assert isinstance(store, PgvectorStore)
-        key, = eventually(lambda: store.indexed_keys(FAILURES, VECTOR_SCOPE))
+        collection = model_collection(FAILURES, providers.embedding_model())
+        key, = eventually(lambda: store.indexed_keys(collection, VECTOR_SCOPE))
         assert key.startswith(f"{run}:voyant:")
         result, = client.get("/search", params={"q": "voyant"}).json()
         assert result["payload"]["run_id"] == run
