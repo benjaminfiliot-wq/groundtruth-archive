@@ -41,7 +41,7 @@ export function AnalysisView({ analysis, summary }: { analysis: Analysis; summar
                     {cluster.diff_lines.length === 0 ? (
                       <span className="text-slate-600">Aucune ligne de configuration modifiée.</span>
                     ) : (
-                      <pre className="max-h-72 overflow-auto rounded border border-slate-200 bg-slate-50 py-2 font-mono text-xs">
+                      <pre tabIndex={0} aria-label={`Lignes du diff du groupe ${index + 1}`} className="max-h-72 overflow-auto rounded border border-slate-200 bg-slate-50 py-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-blue-800">
                         {cluster.diff_lines.map((line, i) => (
                           <span key={i} className={`block whitespace-pre-wrap break-words px-3 ${DIFF_CLASS[diffLineKind(line)]}`}>
                             {line}

@@ -463,6 +463,14 @@ relit le statut en file ou en cours, affiche les sorties et télécharge le
 rapport calculé par FastAPI. Le replay K2 demeure consultable séparément.
 [Exécution et vérification](demo-vercel/atelier-local.md).
 
+Recette indépendante du 4–5 décembre : atelier isolé PASS sur dix paires,
+rapport téléchargé et BLOCK K2 rejoué sans nouvelle génération. Le build
+lecture seule corrigé passe Chromium et les cinq audits axe ; Vercel reste
+à corriger (deux écarts d’accessibilité et un numéro de téléphone non vérifié
+dans une preuve). Aucun redéploiement ni fusion. La CI ajoute les recettes
+isolées de l’atelier et du build lecture seule. [Décision, commandes et
+relevés](demo-vercel/recette-finale.md).
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.

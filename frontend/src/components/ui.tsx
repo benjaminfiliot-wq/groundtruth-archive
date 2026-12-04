@@ -11,17 +11,19 @@ import type { DataState } from "@/lib/use-api-data";
 
 export function PageHeader({
   title,
+  heading: Heading = "h1",
   subtitle,
   actions,
 }: {
   title: string;
+  heading?: "h1" | "h2";
   subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="break-words text-2xl font-semibold tracking-tight">{title}</h1>
+        <Heading className="break-words text-2xl font-semibold tracking-tight">{title}</Heading>
         {subtitle ? <p className="mt-1 max-w-3xl text-sm text-slate-600">{subtitle}</p> : null}
       </div>
       {actions}
@@ -90,8 +92,10 @@ export function Stat({
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      <dd className="mt-1">
+        <div className="text-2xl font-semibold tabular-nums">{value}</div>
+        {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      </dd>
     </div>
   );
 }

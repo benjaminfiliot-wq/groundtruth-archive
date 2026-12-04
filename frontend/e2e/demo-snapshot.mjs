@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { chromium } from "@playwright/test";
 
 const root = new URL("../", import.meta.url);
@@ -135,6 +136,12 @@ try {
   assert.equal(write.status(), 405);
   assert.deepEqual(external, [], "Aucune requête hors du frontend");
   assert.deepEqual(errors, [], "Aucune erreur navigateur");
+  if (process.argv.includes("--jury-proof")) {
+    const { stdout } = await promisify(execFile)(process.execPath, [fileURLToPath(new URL("e2e/jury-proof.mjs", root))], {
+      env: { ...process.env, GROUNDTRUTH_DEMO_URL: origin },
+    });
+    console.log(stdout);
+  }
 } finally {
   await browser?.close();
   if (server?.exitCode === null) server.kill();

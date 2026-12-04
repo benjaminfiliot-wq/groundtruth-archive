@@ -28,7 +28,14 @@ PASS, ouvre les sorties, télécharge le Markdown et vérifie le replay K2.
 Le fournisseur stub est rapide. Le navigateur peut voir la campagne
 terminée dès la première lecture.
 
-## Vérification de la pile locale
+Si les ports 18100 ou 13000 sont occupés, le lanceur et le test acceptent
+deux autres ports locaux via `E2E_API_PORT` et `E2E_FRONTEND_PORT`.
+Définir par exemple `$env:E2E_API_PORT = '18121'` et
+`$env:E2E_FRONTEND_PORT = '13021'` avant de lancer la commande, puis ouvrir
+`http://127.0.0.1:13021` pour l’atelier. Le lanceur refuse de démarrer sur
+un port déjà occupé.
+
+## Preuves historiques du chantier Codex
 
 Le 503 n8n a été résolu en fixant l’hôte de sa base à `postgres-pgvector`
 dans sa configuration Compose. Le nom partagé `postgres` se résolvait sur

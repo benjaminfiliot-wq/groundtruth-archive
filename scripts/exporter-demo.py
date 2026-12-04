@@ -23,6 +23,7 @@ SENSITIVE_KEY = re.compile(
 SENSITIVE_TEXT = re.compile(
     r"(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>\"']+"
     r"|[\w.+%-]+@[\w.-]+\.[a-z]{2,}"
+    r"|(?<!\w)(?:0[1-9]|\+33[ .-]?[1-9])(?:[ .-]?\d{2}){4}\b"
     r"|(?:[a-z]:[\\/]|\\\\|/(?:app|data|home|root|tmp|Users|var|workspace)/)[^\s<>\"']+"
     r"|\b(?:localhost|[\w.-]+\.(?:localhost|internal|local)|127\.0\.0\.1)(?::\d+)?\b"
     r"|\bBearer\s+[\w.~-]+",

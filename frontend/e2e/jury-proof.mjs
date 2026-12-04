@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import AxeBuilder from "@axe-core/playwright";
+import { chromium } from "@playwright/test";
+
+const origin = new URL(process.env.GROUNDTRUTH_DEMO_URL).origin;
+const root = new URL("../", import.meta.url);
+const snapshot = JSON.parse(await readFile(new URL("src/lib/demo-snapshot.json", root), "utf8"));
+const output = new URL(`test-results/jury-proof-${new URL(origin).hostname === "127.0.0.1" ? "local" : "public"}/`, root);
+await mkdir(output, { recursive: true });
+const findings = { origin, pages: {}, proofs: {}, writes: {}, external: [], errors: [] };
+const browser = await chromium.launch();
+const comparable = (text) => text.replace(/\r\n/g, "\n");
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  await context.route("**/*", (route) => {
+    if (new URL(route.request().url()).origin === origin) return route.continue();
+    findings.external.push(new URL(route.request().url()).origin);
+    return route.abort();
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => findings.errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") findings.errors.push(message.text());
+  });
+  for (const [name, path, ready] of [
+    ["accueil", "/", "Ouvrir le verdict BLOCK de support-rag"],
+    ["demo", "/demo", "2. Vérifiez le verdict de la campagne"],
+    ["architecture", "/architecture", "État et preuves par brique"],
+    ["block", `/runs/${snapshot.featured_run_id}`, "Analyse des causes"],
+    ["revues", "/reviews", "Les revues se valident sur la machine locale."],
+  ]) {
+    assert.equal((await page.goto(origin + path)).status(), 200);
+    await page.locator("main").getByText(ready).first().waitFor();
+    if (name === "demo") {
+      const summary = page.locator("summary").filter({ hasText: "archive" });
+      await summary.focus();
+      await page.keyboard.press("Enter");
+      assert(await summary.evaluate((node) => node.closest("details").open));
+    }
+    await page.evaluate(() => document.fonts.ready);
+    const axe = await new AxeBuilder({ page }).analyze();
+    findings.pages[name] = {
+      headings: await page.locator("main h1").allTextContents(),
+      overflow: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      violations: axe.violations.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.map(({ target }) => target) })),
+    };
+    await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, output)) });
+  }
+  for (const [path, expected, mime] of [
+    ...await Promise.all(["AUDIT.txt", "BENCHMARKS.txt", "N8N.txt"].map(async (name) =>
+      [`/demo/${name}`, await readFile(new URL(`public/demo/${name}`, root), "utf8"), /^text\/plain/])),
+    ...Object.entries(snapshot.reports).map(([id, text]) => [`/demo/runs/${id}/report.md`, text, /^text\/plain/]),
+  ]) {
+    const response = await context.request.get(origin + path, { maxRedirects: 0 });
+    assert.equal(response.status(), 200, path);
+    assert.match(response.headers()["content-type"], mime, path);
+    const text = comparable(await response.text());
+    findings.proofs[path] = {
+      matches: text === comparable(expected),
+      sha256: createHash("sha256").update(text).digest("hex"),
+      telephoneLike: [...text.matchAll(/(?<!\w)(?:0[1-9]|\+33[ .-]?[1-9])(?:[ .-]?\d{2}){4}\b/g)].length,
+    };
+  }
+  for (const resource of ["runs", "reviews", "benchmarks"]) {
+    const response = await context.request.post(`${origin}/api/write/${resource}`, { data: {}, maxRedirects: 0 });
+    findings.writes[resource] = response.status();
+  }
+} finally {
+  await browser.close();
+  const evidence = JSON.stringify(findings, null, 2);
+  await writeFile(new URL("resultats.json", output), evidence + "\n");
+  console.log(evidence);
+}
+assert.deepEqual(findings.external, []);
+assert.deepEqual(findings.errors, []);
+assert.deepEqual(Object.values(findings.writes), [405, 405, 405]);
+assert(Object.values(findings.proofs).every(({ telephoneLike }) => telephoneLike === 0), "Une preuve contient une chaîne au format de numéro de téléphone");
+assert(Object.values(findings.proofs).every(({ matches }) => matches), "Une preuve diffère de la version locale");
+assert(Object.values(findings.pages).every(({ headings, overflow, violations }) => headings.length === 1 && !overflow && violations.length === 0), "Écarts d’accessibilité ou de largeur");

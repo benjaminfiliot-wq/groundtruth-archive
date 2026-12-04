@@ -1,14 +1,28 @@
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const frontend = join(root, "frontend");
+const apiPort = process.env.E2E_API_PORT ?? "18100";
+const frontendPort = process.env.E2E_FRONTEND_PORT ?? "13000";
+for (const port of [apiPort, frontendPort]) {
+  if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535) throw new Error(`Port local invalide : ${port}`);
+}
+if (apiPort === frontendPort) throw new Error("Choisissez deux ports distincts pour l’atelier.");
+for (const port of [apiPort, frontendPort]) {
+  const probe = createServer();
+  await new Promise((resolve, reject) => {
+    probe.once("error", (error) => reject(new Error(`Port ${port} indisponible ; choisissez E2E_API_PORT et E2E_FRONTEND_PORT.`, { cause: error })));
+    probe.listen(Number(port), "127.0.0.1", () => probe.close((error) => error ? reject(error) : resolve()));
+  });
+}
 const workspace = mkdtempSync(join(tmpdir(), "groundtruth-jury-"));
-const api = "http://127.0.0.1:18100";
-const origin = "http://127.0.0.1:13000";
+const api = `http://127.0.0.1:${apiPort}`;
+const origin = `http://127.0.0.1:${frontendPort}`;
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/^(?:GROUNDTRUTH_|NEXT_PUBLIC_GROUNDTRUTH_|OTEL_|LANGCHAIN_|LANGSMITH_|OLLAMA_)/i.test(key)));
 const env = {
@@ -36,9 +50,9 @@ if (build.error) throw build.error;
 if (build.status !== 0) process.exit(build.status ?? 1);
 
 const processes = [
-  spawn("uv", ["run", "--project", join(root, "backend"), "--locked", "uvicorn", "groundtruth.api:app",
-    "--host", "127.0.0.1", "--port", "18100"], { cwd: workspace, env, stdio: "inherit" }),
-  spawn(process.execPath, [next, "start", "--hostname", "127.0.0.1", "--port", "13000"], {
+  spawn("uv", ["run", "--project", join(root, "backend"), "--python", "3.12", "--locked", "uvicorn", "groundtruth.api:app",
+    "--host", "127.0.0.1", "--port", apiPort], { cwd: workspace, env, stdio: "inherit" }),
+  spawn(process.execPath, [next, "start", "--hostname", "127.0.0.1", "--port", frontendPort], {
     cwd: frontend, env, stdio: "inherit",
   }),
 ];

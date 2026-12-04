@@ -1,5 +1,9 @@
 # Vérification de la démo en ligne
 
+> État après contre-recette : **atelier local prêt ; URL publique à corriger
+> avant diffusion jury**. Voir [la décision et les preuves](recette-finale.md).
+> Le relevé ci-dessous décrit le premier passage sur Vercel.
+
 La démo de production Vercel est accessible sans compte. Le parcours
 Chromium sur le domaine public a vérifié la navigation guidée, les
 preuves, les actions protégées et l’absence d’erreur navigateur.

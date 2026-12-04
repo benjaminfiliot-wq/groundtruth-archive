@@ -36,6 +36,7 @@ export default function HomePage() {
       )}
       <PageHeader
         title="Dernières campagnes"
+        heading={demoModeEnabled() ? "h2" : "h1"}
         subtitle="Chaque campagne compare une version de référence (baseline) à une version candidate sur un pack de tests. La décision résume le risque de régression."
       />
       <Gate state={state}>{(runs) => <RunsOverview runs={sortRuns(runs)} />}</Gate>

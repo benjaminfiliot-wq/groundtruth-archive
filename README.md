@@ -35,7 +35,11 @@ Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminau
 
 ## Démo en ligne
 
-[Tester Groundtruth sur Vercel](https://groundtruth-demo-asus.vercel.app/demo)
+[Ouvrir la démo Vercel](https://groundtruth-demo-asus.vercel.app/demo)
+
+**Pour le jury :** utiliser l’[atelier local](docs/demo-vercel/atelier-local.md)
+tant que les correctifs de confidentialité et d’accessibilité ne sont pas
+sur Vercel. [Décision et résultats de recette](docs/demo-vercel/recette-finale.md).
 
 L’interface Next.js peut présenter en lecture seule les campagnes enregistrées
 sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK
@@ -81,14 +85,14 @@ npm.cmd --prefix frontend run lint
 $env:NEXT_PUBLIC_GROUNDTRUTH_DEMO = 'true'
 $env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:1'
 npm.cmd --prefix frontend run build
-node frontend/e2e/demo-snapshot.mjs
+node frontend/e2e/demo-snapshot.mjs --jury-proof
 ```
 
 Le test ouvre les pages avec Chromium headless, sert les rapports depuis
 l’instantané et refuse toute requête du navigateur hors du frontend. Les
 captures sont écrites dans `frontend/test-results/demo/`.
-Pour vérifier une instance hébergée avec le même parcours, définir
-`GROUNDTRUTH_DEMO_URL` à son URL HTTPS avant la commande Node.
+Pour vérifier une instance hébergée, définir `GROUNDTRUTH_DEMO_URL` à son
+URL HTTPS et suivre la recette (le test strict signale les écarts de l’instance).
 [Voir le relevé de vérification](docs/demo-vercel/README.md).
 
 ## Parcours de la démonstration locale

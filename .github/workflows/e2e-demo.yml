@@ -7,6 +7,7 @@ on:
       - "backend/**"
       - "frontend/**"
       - "packs/artisans-btp/**"
+      - "packs/support-rag/**"
       - "targets/stub-v1.yaml"
       - ".github/workflows/e2e-demo.yml"
   pull_request:
@@ -46,6 +47,19 @@ jobs:
       - name: Tester le parcours de démo
         working-directory: frontend
         run: npm run e2e
+      - name: Tester l’atelier jury isolé
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_GROUNDTRUTH_JURY: "true"
+          NEXT_PUBLIC_GROUNDTRUTH_DEMO: "false"
+        run: npm run e2e -- jury.spec.ts
+      - name: Vérifier l’instantané sans API
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_GROUNDTRUTH_DEMO: "true"
+          NEXT_PUBLIC_GROUNDTRUTH_API: "http://127.0.0.1:1"
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build && node e2e/demo-snapshot.mjs --jury-proof
       - name: Publier les captures et traces Playwright en cas d’échec
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
