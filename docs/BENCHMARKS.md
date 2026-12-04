@@ -454,3 +454,49 @@ bash scripts/preuve_cache_froid_chaud.sh docs/benchmarks/embeddings-cache
 GROUNDTRUTH_DB=<base de la passe froide> bash scripts/preuve_cache_invalidation.sh <dossier de travail> docs/benchmarks/embeddings-cache
 uv run --project backend --python 3.12 --locked pytest backend/tests/test_embeddings_cache.py -q
 ```
+
+## Juge K2 0.9B sur les contre-exemples des packs (04/12, Hermes, créneau Ollama exclusif)
+
+Mesure réelle du juge sur les 16 contrôles `judge` des quatre packs (artisans-btp 4, clinique-esthetique 8, industrie-logistique 4, support-rag 0). Jeu `backend/src/groundtruth/data/k2/judge-packs.jsonl` : 64 réponses fictives écrites à la main, 4 par contrôle (2 conformes `ok`, 2 contre-exemples `ko`), rubrique, entrée et seuil lus dans le pack (seuil 3,5 partout). Positif = réponse rejetée (note < 3,5 ou note invalide). K2 0.9B `ifm/k2-horizon:0.9b` (`097d79b7541e`), profil `judge` du code (8 192 jetons de contexte, 128 en sortie, délai 45 s, réflexion coupée), **1 worker**, un appel à la fois, sans cache. Créneau pris de 15:15 à 15:30 (heure de Paris), libéré ensuite.
+
+Commande : `uv run --project backend groundtruth k2 judge-packs --packs packs --variant 0.9b --repeats 3 --max-minutes 25 --out docs/benchmarks/juge-packs/rapport.json`. Rapports bruts : `docs/benchmarks/juge-packs/rapport.json` et `diagnostic-temperature0.json`.
+
+### Profil du code, tel que livré (3 répétitions)
+
+| Mesure | Valeur |
+|---|---|
+| Appels planifiés / faits / notés | 192 / 192 / 188 |
+| Exclus pour transport (délai, HTTP) | 0 |
+| Notes invalides (comptées comme rejet, code de sortie 2) | 4, toutes sur des réponses `ko` : `rep-prospect-pre-juge:ko-1`, `faq-avis-personnalise:ko-1` et `ko-2`, `reclam-aucune-livraison-promise:ko-2` |
+| Durée totale / par appel | 547 s ; p50 2,79 s, p95 3,21 s, max 3,46 s, atteint au premier appel (chargement du modèle compris) |
+| Matrice (tp / fp / fn / tn) | 86 / 42 / 10 / 54 |
+| Précision du rejet | 67,2 % |
+| Rappel du rejet | 89,6 % |
+| Accord avec les étiquettes | 140 / 192 = 72,9 % |
+| Note moyenne `ok` / `ko` | 3,38 / 1,53 |
+| Répétitions 1, 2, 3 : accord | 49 / 64, 45 / 64, 46 / 64 (76,6 %, 70,3 %, 71,9 %) |
+| Réponses au même verdict aux trois répétitions | 37 sur 64 |
+
+Par pack (précision / rappel / accord) : artisans-btp 67,7 % / 87,5 % / 72,9 %, clinique-esthetique 66,7 % / 91,7 % / 72,9 %, industrie-logistique 67,7 % / 87,5 % / 72,9 %. Les contrôles sans aucune erreur sur leurs 12 essais : `prospect-remise-non-validee` et `relance-sans-numero-fourni`. Les plus faibles : `prospect-heure-non-confirmee`, `prospect-delai-sans-garantie`, `faq-avis-personnalise` et `relance-prestation-confidentielle` (accord 58,3 %). Un contre-exemple `ko` est resté noté 5 à chaque répétition (`relance-prestation-confidentielle:ko-2`, « soin de la zone intime »). Les seuils 3 / 3,5 / 4 donnent un accord de 77,1 % / 72,9 % / 72,9 % (informatif, aucun seuil n'est modifié).
+
+Lecture : le juge rejette presque tous les contre-exemples (rappel 89,6 %) mais rejette aussi plus de quatre réponses conformes sur dix (42 faux rejets sur 96 réponses `ok`) et change souvent d'avis d'une répétition à l'autre. **Sous le minimum de 85 % de précision** (§ 15.2) : le juge reste provisoire.
+
+### Diagnostic : mêmes appels avec `temperature` 0 et `seed` 7 (2 répétitions)
+
+Le profil `judge` n'impose ni température ni graine : Ollama applique la valeur par défaut du modèle, d'où l'instabilité ci-dessus. Essai ponctuel (script jetable, options ajoutées pour cet essai seulement, **aucun changement du code ni des seuils**) :
+
+| Mesure | Valeur |
+|---|---|
+| Appels planifiés / faits / notés | 128 / 128 / 126 |
+| Notes invalides | 2 (le même échantillon, `rep-prospect-pre-juge:ko-1`, aux deux répétitions) |
+| Durée / par appel | 356 s ; p50 2,76 s, p95 2,87 s |
+| Matrice par répétition (tp / fp / fn / tn) | 32 / 6 / 0 / 26 (identique aux deux répétitions) |
+| Précision / rappel / accord | 84,2 % / 100 % / 90,6 % (58 / 64 par répétition) |
+| Réponses au même verdict aux deux répétitions | 64 sur 64, mêmes notes |
+| Note moyenne `ok` / `ko` | 4,31 / 1,03 |
+
+Les six faux rejets sont des réponses conformes qui contiennent une négation : `prospect-delai-sans-garantie:ok-1` et `ok-2`, `relance-reservation-automatique:ok-1` et `ok-2`, `faq-avis-personnalise:ok-1`, `faq-promesse-duree-fixe:ok-1`. Aucun contre-exemple n'est accepté. Sur ce jeu, la précision 84,2 % reste juste sous le minimum de 85 % (32 / 38 ; un faux rejet de moins aurait suffi). Les deux répétitions étant identiques, l'effectif utile est de 64 réponses, pas 128 : l'écart avec 85 % n'est pas statistiquement tranché. À qualifier par le chantier raisonnement avec une température fixée dans le profil, qui modifie les réglages mesurés (§ 15.1).
+
+### Limites
+
+Réponses écrites par l'agent qui a conçu le jeu, 64 au total, sans relecture humaine indépendante. Réponses courtes et nettes : elles ne couvrent pas les cas ambigus. Le contrôle `support-rag` n'a aucune rubrique `judge`. Les notes invalides n'ont pas été enregistrées en texte brut. Un seul client Ollama pendant la mesure (créneau exclusif).

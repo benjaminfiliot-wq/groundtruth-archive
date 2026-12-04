@@ -10,7 +10,7 @@ import yaml
 from .agents import attach_analysis, configuration_diff, design_proposals
 from .benchmark import benchmark
 from .embed_benchmark import benchmark_embeddings
-from . import k2, k2_eval, k2_reports
+from . import k2, k2_eval, k2_judge_packs, k2_reports
 from .storage import DATABASE_ERRORS, database_path
 from .engine import alert, compare_targets, run_campaign
 from .models import load_pack, load_target
@@ -61,6 +61,13 @@ def main(argv: list[str] | None = None) -> int:
     embed_guard.add_argument("--out", type=Path, required=True)
     embed_guard.add_argument("--compare-k2", action="store_true")
     embed_guard.add_argument("--k2-schema", action="store_true")
+    judge_packs = k2_commands.add_parser("judge-packs")
+    judge_packs.add_argument("--packs", type=Path, default=Path("packs"))
+    judge_packs.add_argument("--variant", choices=tuple(k2.K2_VARIANTS), default=k2.DEFAULT_VARIANT)
+    judge_packs.add_argument("--repeats", type=positive, default=3)
+    judge_packs.add_argument("--max-minutes", type=positive, help="Arrêt propre au-delà de cette durée")
+    judge_packs.add_argument("--dry-run", action="store_true", help="Liste les contre-exemples, sans appeler K2")
+    judge_packs.add_argument("--out", type=Path, required=True)
     summarize = k2_commands.add_parser("summarize")
     summarize.add_argument("--reports", type=Path, required=True)
     summarize.add_argument("--benchmarks", type=Path, required=True)
@@ -180,6 +187,16 @@ def run_k2_command(args):
             raise ValueError("--k2-schema exige --compare-k2")
         run(args.profile, args.out, compare_k2=args.compare_k2, constrained=args.k2_schema)
         return 0
+    if args.k2_command == "judge-packs":
+        if args.dry_run:
+            report = k2_judge_packs.dry_run(args.packs)
+        else:
+            report = k2_judge_packs.evaluate(args.packs, variant=args.variant, repeats=args.repeats,
+                                             max_seconds=args.max_minutes and args.max_minutes * 60)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        k2_reports.atomic_write(args.out, json_report(report))
+        print(f"judge-packs : {report.get('status', 'plan')}, {len(report['samples'])} essais")
+        return 2 if report.get("status") == "error" else 0
     if args.k2_command == "summarize":
         rows = k2_reports.collect_reports(args.reports)
         k2_reports.update_benchmarks(args.benchmarks, rows)
