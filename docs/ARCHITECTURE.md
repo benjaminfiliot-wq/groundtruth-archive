@@ -256,6 +256,8 @@ Dans la file de revue, la première raison applicable est retenue dans l'ordre `
 ## 7. Frontend (`frontend/`, Next.js + TypeScript + Tailwind)
 Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Le navigateur lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API`. Les erreurs remontent par défaut. Le réglage explicite `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` ouvre le repli sur données fictives et active un bandeau. Ces deux variables sont figées au build de production. La phase 3 ajoute les cas proposés (`/packs/[id]/proposals`), la recherche hybride (`/search`) et les liens Grafana (`NEXT_PUBLIC_GRAFANA_URL`, défaut `http://localhost:3001`) et `/metrics` (§ 13.5).
 
+Les POST du navigateur passent par `/api/write/{runs|reviews|benchmarks}` sur l'origine du frontend. Le serveur Next vérifie l'origine et relaie le JSON vers `GROUNDTRUTH_API_INTERNAL_URL` avec `GROUNDTRUTH_API_TOKEN` si configuré. Ces valeurs sont privées et fournies à l'exécution. En Compose de production, `GT_PUBLIC_ORIGIN` fixe l'origine autorisée et le jeton est exigé dans les deux services. L'accès au frontend local donne les droits d'écriture du tableau de bord. Le contrat HTTP de FastAPI reste celui du § 6.
+
 ## 8. Infra (`infra/`)
 - `docker-compose.yml` : api, frontend, ollama (optionnel, profil `gpu`/`cpu`/`rocm`), webhook de test, le profil `observability` (§ 12) et les profils de la phase 3 `postgres`, `qdrant`, `langfuse`, `ops`, `backup` (§ 13.4). Guide : `infra/README.md`.
 - `infra/terraform/local` : fournisseur Docker (kreuzwerker/docker) qui reproduit la même pile sur la machine (démo `terraform apply`) ; une variable booléenne par profil, toutes fausses par défaut : `observability_enabled` (§ 12), `postgres_enabled`, `qdrant_enabled`, `langfuse_enabled`, `ops_enabled`, `backup_enabled` (§ 13.4).
@@ -413,6 +415,8 @@ Choix retenus (détails : `infra/README.md`, `infra/langfuse/README.md`, `infra/
 Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorties des agents sont vérifiées et recoupées, et les branches fusionnées.
 
 ## 14. État
+
+Le relais des écritures du frontend a été vérifié en Chromium sur une pile Compose de production isolée avec Caddy, FastAPI protégée et Postgres. La campagne et la revue obtiennent HTTP 200 via Next et HTTP 401 en direct sans jeton. Le formulaire de banc réussit avec une cible stub, et le relais renvoie 403 à une origine étrangère. Une sentinelle privée est absente du HTML et des fichiers statiques. Essai sans Ollama, commandes dans [le guide d'exploitation](EXPLOITATION.md#démarrer).
 
 Le frontend de production a été vérifié derrière Caddy 2.11.9 en HTTPS local avec FastAPI isolée et des données fictives. Chromium a couvert chargement, liste vide, HTTP 500, coupure réseau, panne réelle de l'amont (HTTP 502), navigation sous CSP et repli démo explicitement activé. La campagne stub via Caddy a rendu PASS. Axe sur l'accueil vide relève zéro violation. Sur le build final, deux mesures Lighthouse 13.7 donnent 100 en accessibilité, 79 et 88 en performance et un LCP de 0,9 s. La CSP produite par Next utilise un nonce par page et Caddy ajoute les en-têtes de sécurité dans le déploiement autonome. Les commandes et le périmètre de la configuration figurent dans [le guide frontend](../frontend/README.md#servir-le-build-derrière-caddy).
 

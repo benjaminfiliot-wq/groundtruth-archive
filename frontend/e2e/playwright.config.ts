@@ -9,7 +9,7 @@ const backend = join(__dirname, "..", "..", "backend");
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: "production.spec.ts",
+  testIgnore: ["production.spec.ts", "protected-writes.spec.ts"],
   outputDir: "../test-results",
   workers: 1,
   timeout: 60_000,
@@ -41,7 +41,11 @@ export default defineConfig({
       url: frontendURL,
       reuseExistingServer: false,
       timeout: 180_000,
-      env: { NEXT_PUBLIC_GROUNDTRUTH_API: apiURL, NEXT_TELEMETRY_DISABLED: "1" },
+      env: {
+        NEXT_PUBLIC_GROUNDTRUTH_API: apiURL,
+        GROUNDTRUTH_API_INTERNAL_URL: apiURL,
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
     },
   ],
 });

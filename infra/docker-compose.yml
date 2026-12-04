@@ -40,6 +40,8 @@ services:
     image: groundtruth-frontend:local
     environment:
       NEXT_PUBLIC_GROUNDTRUTH_API: ${NEXT_PUBLIC_GROUNDTRUTH_API:-http://127.0.0.1:8100}
+      GROUNDTRUTH_API_INTERNAL_URL: http://api:8000
+      GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
