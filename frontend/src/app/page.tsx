@@ -20,7 +20,10 @@ export default function HomePage() {
             Groundtruth rejoue les mêmes tests sur les deux versions et indique les cas qui régressent.
           </p>
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <Link href={`/runs/${featuredRunId}`} className="rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">
+            <Link href="/demo" className="rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">
+              Tester la démo guidée
+            </Link>
+            <Link href={`/runs/${featuredRunId}`} className="text-blue-800 underline">
               Ouvrir le verdict BLOCK de support-rag
             </Link>
             <a href="/demo/BENCHMARKS.txt" className="text-blue-800 underline">Mesures et protocole (texte)</a>

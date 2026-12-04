@@ -88,6 +88,11 @@ const layers = [
 
 const proofLink = "font-medium text-blue-800 underline underline-offset-2";
 
+function ProofLink({ href, label }: { href: string; label: string }) {
+  if (href.startsWith("/demo/")) return <a href={href} className={proofLink}>{label}</a>;
+  return <Link href={href} className={proofLink}>{label}</Link>;
+}
+
 export default function ArchitecturePage() {
   if (!demoModeEnabled()) notFound();
 
@@ -143,8 +148,8 @@ export default function ArchitecturePage() {
               <div className="space-y-1 text-sm leading-relaxed text-slate-700">
                 <p>{proof}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <Link href={href} className={proofLink}>{label}</Link>
-                  {extra && <Link href={extra.href} className={proofLink}>{extra.label}</Link>}
+                  <ProofLink href={href} label={label} />
+                  {extra && <ProofLink href={extra.href} label={extra.label} />}
                 </div>
               </div>
             </li>
