@@ -11,7 +11,7 @@ from groundtruth.models import Check, Target
 
 def test_default_roles_use_09b_budgets():
     budgets = {
-        "target": (8192, 512, 71), "guardrail": (8192, 512, 60),
+        "target": (8192, 512, 188), "guardrail": (8192, 512, 60),
         "judge": (8192, 128, 45), "analyst": (16384, 768, 120),
         "designer": (16384, 1024, 120), "reranker": (8192, 256, 60),
         "ragas": (16384, 512, 90),
@@ -60,7 +60,7 @@ def test_generate_dispatches_k2_profile(monkeypatch, provider):
                     base_url="http://127.0.0.1:11434", options={"num_predict": 1400})
     assert providers.generate(target, "test", "Bonjour") == "ok"
     url, body, timeout = calls[0]
-    assert timeout == (142 if provider == "ollama" else 120)
+    assert timeout == (410 if provider == "ollama" else 120)
     if provider == "ollama":
         assert url.endswith("/api/chat")
         assert body["think"] is False

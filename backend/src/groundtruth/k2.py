@@ -132,7 +132,9 @@ def resolve_profile(role, *, model=None, base_url=None, options=None, think=None
     if think not in (True, False, "low", "medium", "high"):
         raise ValueError("Mode de réflexion K2 invalide")
     if role == "target" and transport == "ollama_chat" and output > 0:
-        default_timeout = 30 + math.ceil(2 * output / 25)
+        # Débit effectif mesuré le 04/12 sur CPU, préremplissage compris : 60 à 120 s par appel
+        # de 512 jetons (répétition réelle d8ad827b, 22 ReadTimeout à 71 s). On vise ~4 jetons/s.
+        default_timeout = 60 + math.ceil(output / 4)
     timeout = float(os.getenv("GROUNDTRUTH_MODEL_TIMEOUT", default_timeout))
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Délai K2 invalide")
