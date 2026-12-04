@@ -632,6 +632,42 @@ Suite au diagnostic de la PR #37 (température 0 + graine 7 : 84,2 % / 100 % sur
 
 Verdict : **non qualifié**, à 1,7 point du minimum de 85 %. C'est la meilleure configuration mesurée (contre 62,5 % / 83,3 % sous schéma avec température par défaut, PR #28) : zéro erreur, réponses reproductibles et environ une seconde par jugement. Les seuils restent à 90 % / 85 %, le juge reste provisoire, et le repli déterministe avec revue humaine reste la règle.
 
+## Juge K2 0.9B à 85 % (04/12, Hermes puis Codex)
+
+Le [protocole](benchmarks/k2-09b-juge-85/PROTOCOLE.md) a été commité avant les mesures. Les 48 cas fictifs ajoutés pour la sélection prolongent la calibration. Les 12 cas de validation d'origine sont protégés par un test d'empreinte. La classe positive correspond aux réponses à rejeter.
+
+Hermes a collecté les neuf notes élémentaires sur chacun des 48 cas, soit 432 appels K2 (0 note manquante, latences médiane et p95 de 2,77 s et 3,09 s). Le [journal](benchmarks/k2-09b-juge-85/journal.json) consigne les 39 couples configuration-seuil, dont les votes, l'auto-cohérence et la cascade. Le rôle `judge` du profil Qwen3 livré porte `qualified: false`. La cascade est donc revenue à K2 sur les 48 cas, sans appel d'embedding. La consigne courte au seuil de 3 a gagné selon le minimum de la précision et du rappel, avec 19 vrais rejets, 0 faux rejet, 5 rejets manqués et 24 vraies acceptations. Le meilleur vote à trois consignes obtient 72,7 % de précision et 100 % de rappel. L'auto-cohérence atteint au mieux un minimum de 70,8 %.
+
+Commandes depuis la racine du dépôt, sous PowerShell et avec le créneau Ollama exclusif.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:GROUNDTRUTH_EMBED_GUARD_PROFILE = 'packaged'
+$dir = 'docs/benchmarks/k2-09b-juge-85'
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role judge --variant 0.9b --split selection --repeats 1 --experiment collect --out "$dir/selection-collect.json"
+uv run --project backend --python 3.12 --locked python scripts/juge85_prejuge.py "$dir/selection-prejuge.json"
+uv run --project backend --python 3.12 --locked python scripts/juge85_analyse.py "$dir/selection-collect.json" "$dir/selection-prejuge.json" "$dir/journal.json"
+```
+
+Le [rapport de seuil](benchmarks/k2-09b-juge-85/selection-finaliste.json) reprend le seuil du journal, l'empreinte et le digest de la collecte. Le profil de la collecte est sérialisé avec le nom CLI `det-short` de la consigne courte à température 0 et graine 7.
+
+La commande de validation a produit une mesure complète le 04/12 à 21 h 15.
+
+```powershell
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role judge --variant 0.9b --split validation --repeats 3 --experiment det-short --thresholds-from "$dir/selection-finaliste.json" --out "$dir/validation.json"
+```
+
+À 20 h 55, l'orchestrateur a fermé le terminal de la première tentative. Dix réponses HTTP 200 figurent dans le journal Ollama. Aucun rapport n'a été écrit et aucune note n'a été lue. La mesure complète a repris avec la même consigne, le même seuil et les trois répétitions prévues. [Extrait du journal Ollama](benchmarks/k2-09b-juge-85/validation-ollama.log.txt).
+
+**Qualification à 85 % manquée.** La consigne courte au seuil de 3 obtient **83,3 % de précision et 83,3 % de rappel**, à égalité avec la PR #38. Les 36 jugements donnent 15 vrais rejets, 3 faux rejets, 3 rejets manqués et 15 vraies acceptations. Le banc relève 0 erreur, avec une latence médiane de 0,80 s et un p95 de 1,34 s. Le cas `j-14` est accepté à tort et `j-17` rejeté à tort lors de chacune des trois répétitions. Les répétitions portent sur les mêmes 12 cas, dont six réponses à rejeter. Le juge par défaut demeure provisoire sous revue humaine. [Rapport de validation](benchmarks/k2-09b-juge-85/validation.json).
+
+La suite backend hors Ollama donne `313 passed, 9 skipped, 2 deselected`.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m 'not ollama'
+```
+
 ## Juge et garde-fou en production : température 0 et garde-fou qualifié règles + Qwen3 (04/12, Claude Code)
 
 **Réglage par défaut.** Les rôles `judge` et `guardrail` de K2 0.9B tournent désormais à `temperature: 0` et `seed: 7` (surchargeables). Mesuré meilleur ou égal et reproductible (PR #37, #38).

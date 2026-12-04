@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     calibrate = k2_commands.add_parser("calibrate")
     calibrate.add_argument("--role", choices=(*k2_eval.ROLES, "all"), required=True)
     calibrate.add_argument("--variant", choices=(*k2.K2_VARIANTS, "all"), required=True)
-    calibrate.add_argument("--split", choices=("calibration", "validation"), required=True)
+    calibrate.add_argument("--split", choices=("calibration", "selection", "validation"), required=True)
     calibrate.add_argument("--repeats", type=positive, default=1)
     calibrate.add_argument("--thresholds-from", type=Path)
     calibrate.add_argument("--experiment", choices=k2_eval.EXPERIMENTS, default="reference")
@@ -209,7 +209,7 @@ def run_k2_command(args):
     calibration = k2_reports.read_json(args.thresholds_from) if args.thresholds_from else None
     if args.split == "validation" and "judge" in roles:
         if not isinstance(calibration, dict) or calibration.get("schema_version") != 1 or (
-            calibration.get("split") != "calibration"
+            calibration.get("split") not in ("calibration", "selection")
         ):
             raise ValueError("La validation du juge exige un rapport de calibration v1")
     installed = k2.installed_models()
