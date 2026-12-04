@@ -3,13 +3,14 @@ import shutil
 import sqlite3
 import subprocess
 
+import httpx
 from fastapi.testclient import TestClient
 
 from groundtruth import providers
 from groundtruth.api import create_app
 from groundtruth.cli import main
 
-from conftest import FIXTURES, finished_run
+from conftest import FIXTURES, eventually, finished_run
 
 
 def test_cli(tmp_path, monkeypatch, capsys):
@@ -222,3 +223,49 @@ def test_markdown_garde_les_apostrophes():
     from groundtruth.reports import markdown_text
 
     assert markdown_text("l'application <b> & #1") == "l'application &lt;b&gt; &amp; \#1"
+
+
+def test_api_keeps_report_and_webhook_after_model_timeouts(tmp_path, monkeypatch):
+    shutil.copytree(FIXTURES / "pack", tmp_path / "packs" / "fictif")
+    targets = tmp_path / "targets"
+    targets.mkdir()
+    baseline = (FIXTURES / "baseline.yaml").read_text(encoding="utf-8")
+    (targets / "baseline.yaml").write_text(baseline, encoding="utf-8")
+    (targets / "candidate.yaml").write_text(
+        baseline.replace("provider: stub", "provider: ollama")
+        .replace("model: automate", "model: ifm/k2-horizon:0.9b"),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GROUNDTRUTH_AGENTS", "off")
+    webhook_url = "http://local.invalid/webhook"
+    monkeypatch.setenv("GROUNDTRUTH_WEBHOOKS", webhook_url)
+    steps = []
+    sent = []
+
+    def post(url, *, json, timeout):
+        request = httpx.Request("POST", url)
+        if url == webhook_url:
+            sent.append(json)
+            return httpx.Response(200, request=request)
+        assert url.endswith("/api/chat")
+        prompt = json["messages"][-1]["content"]
+        steps.append(prompt)
+        if "cobalt" in prompt:
+            raise httpx.ReadTimeout("fictif")
+        return httpx.Response(200, json={"message": {"content": '{"active": false}'}}, request=request)
+
+    monkeypatch.setattr(httpx, "post", post)
+    with TestClient(create_app(tmp_path, tmp_path / "database.sqlite")) as client:
+        response = client.post("/runs", json={
+            "pack": "fictif", "baseline": "baseline.yaml", "candidate": "candidate.yaml",
+            "repeats": 1, "no_cache": True,
+        })
+        run_id = response.json()["id"]
+        run = finished_run(client, run_id)
+        assert (run["status"], run["verdict"]["decision"]) == ("done", "WARN")
+        report = client.get(f"/runs/{run_id}/report.md")
+        assert report.status_code == 200 and "ReadTimeout" in report.text
+        assert eventually(lambda: sent)
+        assert sent[0]["cases"][0]["status"] == "error"
+        assert sent[0]["compared_cases"] == 1
+        assert len(steps) == 3 and steps[0] == steps[1] and "veille" in steps[2]

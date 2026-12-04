@@ -100,6 +100,7 @@ export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
   stable_fail: "Stable (échec)",
   regressed: "Régressé",
   fixed: "Corrigé",
+  error: "Erreur modèle",
 };
 
 export interface CaseFilters {

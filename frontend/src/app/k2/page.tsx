@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { K2View } from "@/components/k2/K2View";
-import { setDemoMode } from "@/lib/demo-mode";
 import { loadK2 } from "@/lib/k2-load";
 import type { K2Status } from "@/lib/types";
 import type { DataState } from "@/lib/use-api-data";
@@ -16,7 +15,6 @@ export default function K2Page() {
     let active = true;
     loadK2().then((next) => {
       if (!active) return;
-      setDemoMode(next.phase === "ready" && next.demo);
       setState(next);
       setRefreshing(false);
     });

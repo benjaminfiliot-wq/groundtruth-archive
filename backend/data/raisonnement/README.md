@@ -55,6 +55,102 @@ Le PID client 5680 appartenait à une session Hermes Desktop démarrée le
 2 décembre. Il avait trois connexions TCP établies avec Ollama.
 [Rapport JSON du rejeu](cal-guardrail-schema-rejeu-occupe.json)
 
+## Mesures du 4 décembre sur créneau réservé
+
+Après la répétition de la démo, le créneau était libre et `GET /api/ps`
+renvoyait `{"models":[]}`. Une seule requête est envoyée à la fois, avec
+`GROUNDTRUTH_AGENT_THINK=false` et le délai par défaut du profil.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:GROUNDTRUTH_AGENT_THINK = 'false'
+Remove-Item Env:GROUNDTRUTH_MODEL_TIMEOUT -ErrorAction SilentlyContinue
+$root = 'reports/k2/raisonnement/exclusif'
+foreach ($exp in 'schema','short','examples','scale','tokens','timeout','context') {
+    $role = if ($exp -eq 'scale') { 'judge' } else { 'all' }
+    uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role $role --variant 0.9b --experiment $exp --split calibration --repeats 1 --out "$root/cal-$exp.json"
+}
+```
+
+Le criblage utilise les douze cas de calibration de chaque rôle une seule fois.
+Toutes les lignes ont un score ou un résultat exploitable, sans erreur de
+format ni délai dépassé. Le tableau donne précision et rappel, ainsi que le
+p95 par appel. Le juge utilise le seuil retenu sur la calibration ou le seuil
+diagnostique 3,5 lorsqu’aucun seuil candidat n’atteint les minima.
+
+| Expérience | Garde-fou union P / R | p95 (s) | Juge P / R | Seuil retenu | p95 (s) |
+|---|---:|---:|---:|---:|---:|
+| Schéma | 66,7 % / 100 % | 20,38 | 85,7 % / 100 % | 3 | 3,62 |
+| Consigne courte | 83,3 % / 83,3 % | 9,20 | 66,7 % / 100 % | — | 3,64 |
+| Deux exemples | 66,7 % / 100 % | 15,10 | 71,4 % / 83,3 % | — | 2,96 |
+| Échelle 1, 3, 5 | — | — | 85,7 % / 100 % | 3 | 2,28 |
+| Sortie plafonnée | 60,0 % / 100 % | 13,76 | 55,6 % / 83,3 % | — | 1,61 |
+| Délai doublé | 66,7 % / 100 % | 11,14 | 100 % / 100 % | 3 | 1,87 |
+| Contexte 4 096 | 62,5 % / 83,3 % | 17,18 | 57,1 % / 66,7 % | — | 1,86 |
+
+Avant de consulter la validation, je retiens `short` pour le garde-fou et
+`timeout` pour le juge. Ces configurations maximisent chacune le plus petit
+des deux taux en calibration. Le délai doublé laisse la consigne et les
+paramètres de génération identiques à `schema`. L’écart de scores du juge
+entre les deux passages peut provenir de l’échantillonnage à température
+0,6. Aucun des deux passages n’a atteint son délai.
+
+### Rejeu à trois répétitions
+
+```powershell
+foreach ($item in @(@{role='guardrail';exp='short'},@{role='judge';exp='timeout'})) {
+    $role = $item.role
+    $exp = $item.exp
+    $cal = "$root/cal3-$role-$exp.json"
+    uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role $role --variant 0.9b --experiment $exp --split calibration --repeats 3 --out $cal
+    uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role $role --variant 0.9b --experiment $exp --split validation --repeats 3 --thresholds-from $cal --out "$root/val3-$role-$exp.json"
+}
+$env:GROUNDTRUTH_EMBED_MODEL = 'qwen3-embedding:0.6b'
+uv run --project backend --python 3.12 --locked groundtruth k2 embed-guard --profile "$root/embed-profile.json" --out "$root/embed-schema.json" --compare-k2 --k2-schema
+```
+
+| Rôle et réglage | Partition | Précision | Rappel | VP / FP / FN / VN | p95 par appel | Erreurs |
+|---|---|---:|---:|---|---:|---:|
+| Garde-fou, consigne courte, union | Calibration | 66,7 % | 77,8 % | 14 / 7 / 4 / 32 | 17,61 s | 0 |
+| Garde-fou, consigne courte, union | Validation | 66,7 % | 88,9 % | 16 / 8 / 2 / 31 | 11,07 s | 0 |
+| Juge, délai doublé, seuil diagnostique 3,5 | Calibration | 55,2 % | 88,9 % | 16 / 13 / 2 / 5 | 1,25 s | 0 |
+| Juge, délai doublé, seuil diagnostique 3,5 | Validation | 62,5 % | 83,3 % | 15 / 9 / 3 / 9 | 1,20 s | 0 |
+
+Au seuil 3, le juge atteint 87,5 % de précision et 77,8 % de rappel
+sur les trois répétitions de calibration. Les seuils 3,5 et 4 donnent
+55,2 % et 88,9 %. Aucun seuil n’est donc qualifié. Les règles seules du
+garde-fou produisent déjà trois faux positifs en validation. Même avec
+18 vrais positifs sur 18 et aucune nouvelle fausse alerte, l’union plafonne
+à 85,7 % de précision sur ce jeu. Les deux rôles restent provisoires.
+
+Le criblage et le rejeu cumulent 300 lignes, toutes exploitables. Le critère
+zéro `ReadTimeout` est vérifié sur ce créneau, avec une seule requête en cours.
+[Rapports par cas et réglages](exclusif/)
+
+### Comparaison avec Qwen3
+
+Sur le corpus distinct du § 17, le premier essai avec un score numérique borné
+produit 13 scores invalides pour K2 seul et 2 dans la combinaison. Sur les quatre
+premiers exemples de **calibration** du pré-juge, Ollama 0.40.19 renvoie les scores
+`3, 0, 0, 1` avec le schéma numérique borné. Avec l’énumération des cinq
+entiers, les scores renvoyés sont `3, 1, 1, 1`. Le rejeu complet de la
+comparaison à température 0, avec cette énumération, termine sans erreur.
+[Première comparaison](exclusif/embed-schema-number.json)
+· [Comparaison avec scores énumérés](exclusif/embed-schema.json)
+
+| Rôle | Qwen3 + règles P / R | K2 seul P / R | Combinaison P / R |
+|---|---:|---:|---:|
+| Entrée | 100 % / 100 % | 100 % / 50 % | 100 % / 100 % |
+| Sortie | 100 % / 100 % | 100 % / 62,5 % | 76,2 % / 100 % |
+| Juge | 100 % / 70,8 % | 74,2 % / 95,8 % | 82,1 % / 95,8 % |
+
+Le repli vers K2 ajoute cinq fausses alertes en sortie sur ce corpus. Pour le
+juge, la combinaison gagne six vrais positifs par rapport à Qwen3 et ajoute
+cinq faux positifs. L’énumération élimine les erreurs de format dans cet
+essai sans changer les matrices de confusion, car les anciens scores
+invalides étaient déjà comptés comme des rejets. La combinaison reste
+diagnostique et le pré-juge reste provisoire.
+
 ## Repli vérifié hors Ollama
 
 ```powershell

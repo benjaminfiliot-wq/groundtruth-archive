@@ -341,7 +341,7 @@ def compare_with_agents(pack, baseline, candidate, campaign, compare, *, analyze
         entries = [
             (f"{side}/{case.case_id}/{index}", repeat.output)
             for side in ("baseline", "candidate") for case in state[side].cases
-            for index, repeat in enumerate(case.repeats, 1)
+            for index, repeat in enumerate(case.repeats, 1) if not repeat.error
         ]
         flags = guardrail(pack, entries, phase="output", reasoner=reasoner)
         verdict = compare(pack, state["baseline"], state["candidate"])
@@ -432,7 +432,10 @@ def design_proposals(directory: Path, pack: DomainPack, count: int, *, logs=None
         proposed = answer.get("cases")
         for entry in proposed if isinstance(proposed, list) else []:
             try:
-                candidates.append(Case.model_validate(entry))
+                # Le modèle ajoute parfois des clés hors format : on les écarte, le pack les refuserait.
+                candidates.append(Case.model_validate(
+                    {key: value for key, value in entry.items() if key in Case.model_fields}
+                    if isinstance(entry, dict) else entry))
             except ValidationError:
                 continue
         tasks = [task.id for task in pack.tasks]

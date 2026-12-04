@@ -3,9 +3,10 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from fractions import Fraction
+from json import JSONDecodeError
 from math import comb
 from statistics import mean
-from time import perf_counter
+from time import perf_counter, sleep
 
 import httpx
 
@@ -22,10 +23,11 @@ class Repeat:
     latency_s: float
     checks: list[CheckResult]
     cached: bool | None = None
+    error: str | None = None
 
     @property
     def passed(self) -> bool:
-        return all(check.passed is not False for check in self.checks)
+        return self.error is None and all(check.passed is not False for check in self.checks)
 
 
 @dataclass(frozen=True)
@@ -61,7 +63,7 @@ class Campaign:
                 {"case_id": case.case_id, "rate": float(case.rate), "repeats": [
                     {"output": repeat.output, "latency_s": repeat.latency_s,
                      "checks": [check.as_json() for check in repeat.checks],
-                     "passed": repeat.passed} for repeat in case.repeats
+                     "passed": repeat.passed, **({"error": repeat.error} if repeat.error else {})} for repeat in case.repeats
                 ]}
                 for case in self.cases
             ],
@@ -72,6 +74,16 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
                  workers: int = 2, judge: str | None = None, no_cache=False, db=None) -> Campaign:
     if repeats < 1 or workers < 1:
         raise ValueError("repeats et workers doivent etre positifs")
+    if target.provider == "ollama":
+        parallel = int(os.getenv("OLLAMA_NUM_PARALLEL") or "1")
+        if parallel < 1:
+            raise ValueError("OLLAMA_NUM_PARALLEL doit être un entier positif")
+        if workers > parallel:
+            logging.getLogger(__name__).warning(
+                "Cible %s : workers Ollama limités de %d à %d (OLLAMA_NUM_PARALLEL)",
+                target.name, workers, parallel,
+            )
+            workers = parallel
     tasks = {task.id: task for task in pack.tasks}
     check_sets = {case.id: tasks[case.task].checks + case.checks for case in pack.cases}
     explicit_judge = judge
@@ -101,7 +113,18 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
         cached = entry is not None if cache else None
         if entry is None:
             before = perf_counter()
-            output = providers.generate(target, case.task, case.input, case.context)
+            for attempt in range(2):
+                try:
+                    output = providers.generate(target, case.task, case.input, case.context)
+                    break
+                except (httpx.HTTPError, JSONDecodeError, k2.InvalidModelResponse) as exc:
+                    if attempt == 0:
+                        sleep(0.25)
+                        continue
+                    reason = type(exc).__name__
+                    if isinstance(exc, httpx.HTTPStatusError):
+                        reason += f" (HTTP {exc.response.status_code})"
+                    return Repeat("", perf_counter() - before, [], cached, reason)
             entry = output, perf_counter() - before
             if cache:
                 entry = cache.put(key, *entry)
@@ -146,18 +169,28 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
         base, cand = base_by_id[case.id], cand_by_id[case.id]
         base_rate, cand_rate = base.rate, cand.rate
         base_pass, cand_pass = base_rate >= cutoff, cand_rate >= cutoff
-        baseline_passed += base_pass
-        candidate_passed += cand_pass
+        errors = {
+            side: [{"repeat": index, "reason": repeat.error}
+                   for index, repeat in enumerate(result.repeats, 1) if repeat.error]
+            for side, result in (("baseline", base), ("candidate", cand))
+        }
+        pair_error = any(errors.values())
+        if not pair_error:
+            baseline_passed += base_pass
+            candidate_passed += cand_pass
         status = {
             (True, True): "stable_pass", (False, False): "stable_fail",
             (True, False): "regressed", (False, True): "fixed",
         }[base_pass, cand_pass]
-        sample = next((r for r in cand.repeats if not r.passed), cand.repeats[0])
+        sample = next((r for r in cand.repeats if not r.passed and not r.error),
+                      next((r for r in cand.repeats if not r.error), cand.repeats[0]))
         baseline_sample = next((r for r in base.repeats if r.passed), base.repeats[0])
         cases.append({
             "case_id": case.id, "task": case.task, "critical": case.critical,
             "baseline_rate": float(base_rate), "candidate_rate": float(cand_rate),
-            "status": status, "flaky": 0 < base_rate < 1 or 0 < cand_rate < 1,
+            "status": "error" if pair_error else status,
+            "flaky": not pair_error and (0 < base_rate < 1 or 0 < cand_rate < 1),
+            **({"errors": errors} if pair_error else {}),
             "failed_checks": sorted({
                 check.type for r in cand.repeats for check in r.checks if check.passed is False
             }),
@@ -170,7 +203,10 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
     critical = [case for case in regressions if case["critical"]]
     fixed = sum(case["status"] == "fixed" for case in cases)
     p_value = mcnemar_exact(len(regressions), fixed)
-    delta = Fraction(candidate_passed - baseline_passed, len(cases))
+    error_cases = sum(case["status"] == "error" for case in cases)
+    compared = len(cases) - error_cases
+    denominator = compared or 1
+    delta = Fraction(candidate_passed - baseline_passed, denominator)
     reasons = []
     if critical and limits.block_on_critical:
         reasons.extend(f"cas critique régressé : {case['case_id']}" for case in critical)
@@ -182,10 +218,15 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
     elif regressions:
         decision = "WARN"
         reasons.append(f"{len(regressions)} cas en régression")
+    if error_cases:
+        reasons.append(f"Campagne incomplète : {error_cases}/{len(cases)} cas en erreur")
+        if decision == "PASS":
+            decision = "WARN"
     return {
         "decision": decision, "reasons": reasons,
-        "baseline_pass_rate": baseline_passed / len(cases),
-        "candidate_pass_rate": candidate_passed / len(cases),
+        "error_cases": error_cases, "compared_cases": compared,
+        "baseline_pass_rate": baseline_passed / denominator,
+        "candidate_pass_rate": candidate_passed / denominator,
         "delta": float(delta), "p_value": float(p_value),
         "regressed": len(regressions), "fixed": fixed,
         "critical_regressed": len(critical), "flaky": sum(case["flaky"] for case in cases),

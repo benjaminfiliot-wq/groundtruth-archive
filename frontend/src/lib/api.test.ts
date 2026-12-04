@@ -127,16 +127,21 @@ describe("repli sur les données de démonstration", () => {
   });
 
   it("bascule en mode démo quand l'appel échoue", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", "true");
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     const result = await loadOrDemo(api.runs, demoRuns);
     expect(result.demo).toBe(true);
     expect(result.data).toEqual(demoRuns());
   });
 
-  it("bascule aussi sur une erreur HTTP 500", async () => {
+  it.each([undefined, "false"])("propage les erreurs avec le mode démo à %s", async (mode) => {
+    vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", mode);
+    const fallback = vi.fn(demoRuns);
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 500));
-    const result = await loadOrDemo(api.runs, demoRuns);
-    expect(result.demo).toBe(true);
+    await expect(loadOrDemo(api.runs, fallback)).rejects.toMatchObject({ status: 500 });
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await expect(loadOrDemo(api.runs, fallback)).rejects.toMatchObject({ status: 0 });
+    expect(fallback).not.toHaveBeenCalled();
   });
 
   it("les données de démo respectent le contrat (decision/delta cohérents)", () => {

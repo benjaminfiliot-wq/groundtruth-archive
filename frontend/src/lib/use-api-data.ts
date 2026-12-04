@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { loadOrDemo } from "./api";
-import { setDemoMode } from "./demo-mode";
 
 export type DataState<T> =
   | { phase: "loading" }
@@ -16,10 +15,9 @@ export interface PollOptions<T> {
 }
 
 /**
- * Charge des données depuis l'API, avec repli sur les données fictives.
+ * Charge des données depuis l'API, avec repli si le mode démo est activé.
  * `call`, `fallback` et `poll` doivent être stables (fonctions de module, useCallback, useMemo).
- * Si l'API ne répond pas, le bandeau « mode démo » s'active pour toute l'application.
- * `reload()` relit sans repasser par l'état de chargement. La phase `error` n'arrive que si le repli échoue aussi.
+ * `reload()` relit sans repasser par l'état de chargement.
  */
 export function useApiData<T>(call: () => Promise<T>, fallback: (error: unknown) => T, poll?: PollOptions<T>) {
   const [state, setState] = useState<DataState<T>>({ phase: "loading" });
@@ -30,13 +28,10 @@ export function useApiData<T>(call: () => Promise<T>, fallback: (error: unknown)
     loadOrDemo(call, fallback).then(
       (result) => {
         if (!active) return;
-        setDemoMode(result.demo);
         setState({ phase: "ready", data: result.data, demo: result.demo });
       },
       (error: unknown) => {
-        // Le repli lui-même peut échouer (identifiant inconnu de la démo).
         if (!active) return;
-        setDemoMode(false);
         setState({ phase: "error", message: error instanceof Error ? error.message : "Erreur inconnue" });
       },
     );

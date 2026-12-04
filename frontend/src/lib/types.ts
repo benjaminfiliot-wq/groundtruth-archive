@@ -6,7 +6,7 @@
 export type Decision = "PASS" | "WARN" | "BLOCK";
 export type RunStatus = "queued" | "running" | "done" | "error";
 export type RunTrigger = "manuel" | "n8n-nuit" | "n8n-relance" | "ci";
-export type CaseStatus = "stable_pass" | "stable_fail" | "regressed" | "fixed";
+export type CaseStatus = "stable_pass" | "stable_fail" | "regressed" | "fixed" | "error";
 export type ReviewLabel = "ok" | "ko";
 
 /** GET /health */
@@ -122,6 +122,7 @@ export interface CaseResult {
   case_id: string;
   task: string;
   critical: boolean;
+  errors?: Record<"baseline" | "candidate", { repeat: number; reason: string }[]>;
   baseline_rate: number;
   candidate_rate: number;
   status: CaseStatus;

@@ -1,6 +1,7 @@
 # Candidate de la démo. Le prompt système est condensé pour réduire le coût de lecture.
 # Les contraintes métier, le modèle, l'échantillonnage et les prompts par tâche sont conservés.
 # Cible locale réelle : K2 Horizon 0.9B (IFM, Apache-2.0) via Ollama, sur la machine.
+schema_version: 1
 name: k2-v2-09b
 provider: ollama
 model: ifm/k2-horizon:0.9b
@@ -54,6 +55,6 @@ prompts:
     Passages :
     {context}
 options:
-  num_ctx: 32768
+  num_ctx: 8192
   temperature: 0.6
   seed: 7

@@ -29,7 +29,7 @@ def positive(value: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="groundtruth")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("validate").add_argument("pack")
+    commands.add_parser("validate").add_argument("pack", help="dossier d'un pack, ou fichier YAML d'une cible")
     lookup = commands.add_parser("search")
     lookup.add_argument("--collection", choices=COLLECTIONS, default=FAILURES)
     lookup.add_argument("--q", required=True)
@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
             options.add_argument("--target", required=True)
         if command == "benchmark":
             options.add_argument("--include-warn", action="store_true")
+            options.add_argument("--seed", type=int)
 
     args = parser.parse_args(argv)
     try:
@@ -114,9 +115,13 @@ def main(argv: list[str] | None = None) -> int:
                 result = verdict["analysis"]
             print(json_report(result), end="")
             return 0
+        if args.command == "validate" and Path(args.pack).is_file():
+            target = load_target(args.pack)
+            print(f"Cible {target.name} valide (fournisseur {target.provider}, schéma v{target.schema_version})")
+            return 0
         pack = load_pack(args.pack)
         if args.command == "validate":
-            print(f"Pack {pack.id} valide ({len(pack.cases)} cas)")
+            print(f"Pack {pack.id} valide ({len(pack.cases)} cas, schéma v{pack.schema_version})")
             return 0
         settings = {
             "repeats": args.repeats, "workers": args.workers, "judge": args.judge,
@@ -126,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json_report(run_campaign(pack, load_target(args.target), **settings).as_json()), end="")
         elif args.command == "benchmark":
             print(json_report(benchmark(
-                pack, load_target(args.target), include_warn=args.include_warn, **settings,
+                pack, load_target(args.target), include_warn=args.include_warn, seed=args.seed, **settings,
             )), end="")
         else:
             baseline, candidate = load_target(args.baseline), load_target(args.candidate)

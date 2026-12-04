@@ -65,15 +65,24 @@ de l'index en mémoire.
 
 ## Évaluation Ragas
 
+L'API de production utilise l'installation de base, comme l'image
+`infra/docker/backend.Dockerfile`. Réservez l'extra `ragas` aux évaluations
+locales dans un environnement Python séparé. Ragas 0.4.4 installe
+`diskcache 5.6.3`, visé par l'avis `PYSEC-2026-2447` sans version corrigée
+proposée par l'audit du 04/12/2026. Cet environnement d'évaluation doit
+rester local, avec des données fictives et des caches de confiance.
+
 Installez l'option `ragas` et choisissez un modèle de juge local via
 `GROUNDTRUTH_JUDGE_MODEL` ou l'option CLI `--judge`. La variable a priorité
 pour Ragas. Le juge K2 Horizon et le modèle d'embedding configuré passent par
 `http://localhost:11434/v1` par défaut. `OLLAMA_BASE_URL` permet de viser une
 autre instance Ollama. La télémétrie de la bibliothèque Ragas est désactivée.
 
+Dans un terminal dédié, depuis la racine du dépôt :
+
 ```powershell
-uv sync --project backend --python 3.12 --locked --extra ragas
-uv run --project backend --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1-09b.yaml --judge ifm/k2-horizon:0.9b --repeats 1 --workers 1
+$env:UV_PROJECT_ENVIRONMENT = Join-Path $env:TEMP ('groundtruth-ragas-' + [guid]::NewGuid())
+uv run --project backend --python 3.12 --locked --extra ragas groundtruth run --pack packs/support-rag --target targets/k2-v1-09b.yaml --judge ifm/k2-horizon:0.9b --repeats 1 --workers 1
 ```
 
 Les contrôles sont sautés (`passed: null`) avec une cible stub, sans modèle de
@@ -83,7 +92,8 @@ Si le gabarit contient `{context}`, `options.context_top_k` limite le nombre de 
 transmis et évalués. `reference` est nécessaire à la précision du contexte.
 La sortie JSON de `run` expose le score numérique des contrôles Ragas calculés.
 
-Pour tester hors Ollama sous PowerShell, utilisez une adresse locale inactive.
+Pour tester hors Ollama sous PowerShell, utilisez le même environnement
+isolé et une adresse locale inactive.
 Avec l'option `ragas`, les tests d'intégration de ses métriques exécutent la
 bibliothèque avec des réponses HTTP simulées.
 

@@ -40,6 +40,8 @@ def test_cli_builds_profile_from_simulated_vectors(tmp_path, monkeypatch, constr
         user_data = json.loads(messages[-1]["content"])
         if constrained:
             assert schema["required"] == (["score"] if "rubric" in user_data else ["flags"])
+            if "rubric" in user_data:
+                assert schema["properties"]["score"]["enum"] == [1, 2, 3, 4, 5]
         else:
             assert schema is None
         if "pii" in user_data.get("kinds", []):
@@ -55,6 +57,8 @@ def test_cli_builds_profile_from_simulated_vectors(tmp_path, monkeypatch, constr
     assert main(args) == 0
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report.get("k2_format") == ("schema" if constrained else None)
+    if constrained:
+        assert report["k2_score_values"] == [1, 2, 3, 4, 5]
     assert all(role["qualified"] for role in report["roles"].values())
     assert report["roles"]["input"]["k2_only"]["recall"] == 0
     assert report["roles"]["input"]["combined_diagnostic"]["recall"] == 1

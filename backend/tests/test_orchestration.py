@@ -6,12 +6,14 @@ from queue import Queue
 from threading import Event
 from uuid import uuid4
 
+import httpx
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg import sql
 
 from groundtruth import api, providers, runs
+from groundtruth.models import load_target
 from groundtruth.storage import connect
 
 from conftest import FIXTURES, finished_run
@@ -71,7 +73,6 @@ def test_file_fifo_et_stubs_en_parallele(app, monkeypatch):
         assert releases[name].wait(15)
         return compare(pack, *stub_targets, **kwargs)
 
-    from groundtruth.models import load_target
     stub_targets = [load_target(str(FIXTURES / f"{name}.yaml")) for name in ("baseline", "candidate")]
     monkeypatch.setattr(api, "compare_targets", controlled)
     with TestClient(app) as client:
@@ -215,3 +216,65 @@ def test_jeton_sur_toutes_les_routes_post(app, monkeypatch):
         assert client.post("/reviews", json={
             "run_id": run["id"], "case_id": "voyant", "label": "ko",
         }).status_code == 200
+
+
+def test_erreurs_et_cors(app, monkeypatch):
+    with TestClient(app, raise_server_exceptions=False) as client:
+        for origin, expected in (("http://localhost:3000", 200), ("https://fictif.invalid", 400)):
+            response = client.options("/runs", headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            })
+            assert response.status_code == expected
+            assert ("access-control-allow-origin" in response.headers) == (expected == 200)
+
+        assert client.post("/runs", json={**REQUEST, "candidate": "inconnue"}).status_code == 404
+        response = client.post("/runs", json={**REQUEST, "repeats": "valeur-fictive"})
+        assert response.status_code == 422
+        assert "valeur-fictive" not in response.text
+        assert client.post("/runs", json={**REQUEST, "repeats": 101}).status_code == 422
+        assert client.post("/reviews", json={
+            "run_id": "fictif", "case_id": "voyant", "label": "ko", "note": "\0",
+        }).status_code == 422
+
+        def broken_pack(_path):
+            raise RuntimeError("détail interne fictif")
+
+        monkeypatch.setattr(api, "load_pack", broken_pack)
+        response = client.get("/packs/fictif")
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Erreur interne du serveur"}
+
+    monkeypatch.setenv("GROUNDTRUTH_CORS_ORIGINS", "*")
+    with pytest.raises(ValueError, match="origines explicites"):
+        api.cors_origins()
+
+
+def test_delai_k2_libere_la_file(app, tmp_path, monkeypatch, caplog):
+    (tmp_path / "targets" / "premiere.yaml").write_text(
+        "name: premier\nprovider: ollama\nmodel: ifm/k2-horizon:0.9b\n", encoding="utf-8",
+    )
+    monkeypatch.setenv("GROUNDTRUTH_MODEL_TIMEOUT", "0.5")
+    monkeypatch.setenv("GROUNDTRUTH_AGENTS", "off")
+
+    def simulated_model(url, *, json, timeout):
+        if json["model"] == "ifm/k2-horizon:0.9b":
+            assert timeout == 0.5
+            raise httpx.ReadTimeout("adresse interne fictive")
+        return httpx.Response(200, json={"message": {"content": "{}"}},
+                              request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", simulated_model)
+    with TestClient(app) as client:
+        first = submit(client, baseline="premiere")
+        second = submit(client, baseline="deuxieme")
+        # Moteur résilient (PR #25) : un délai dépassé ne tue plus la campagne ;
+        # les cas sont marqués en erreur et le verdict signale une campagne incomplète.
+        incomplete = finished_run(client, first["id"])
+        assert incomplete["status"] == "done"
+        assert incomplete["verdict"]["decision"] in {"WARN", "BLOCK"}
+        assert incomplete["verdict"]["error_cases"] > 0
+        assert any("incomplète" in reason for reason in incomplete["verdict"]["reasons"])
+        assert finished_run(client, second["id"])["status"] == "done"
+        assert "adresse interne fictive" not in caplog.text
