@@ -1,0 +1,26 @@
+{
+	auto_https disable_redirects
+}
+
+{$GT_FRONTEND_SITE:localhost} {
+	bind {$GT_FRONTEND_BIND:127.0.0.1}
+	tls internal
+
+	header {
+		-X-Powered-By
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	handle_path /gt-api/* {
+		reverse_proxy {$GT_API_UPSTREAM:127.0.0.1:8100}
+	}
+
+	handle {
+		# La CSP est transmise par Next avec un nonce propre à la page.
+		reverse_proxy {$GT_FRONTEND_UPSTREAM:127.0.0.1:3000}
+	}
+}

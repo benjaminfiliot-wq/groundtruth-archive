@@ -27,6 +27,10 @@ export const REQUEST_TIMEOUT_MS = 4000;
 /** La recherche hybride reclasse ses résultats avec K2 en local : plusieurs minutes sans GPU. */
 export const SEARCH_TIMEOUT_MS = 600_000;
 
+export function demoFallbackEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_GROUNDTRUTH_DEMO === "true";
+}
+
 export function apiBaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_GROUNDTRUTH_API;
   return (url && url.trim() !== "" ? url.trim() : DEFAULT_API_URL).replace(/\/+$/, "");
@@ -134,6 +138,7 @@ export async function loadOrDemo<T>(call: () => Promise<T>, fallback: (error: un
   try {
     return { data: await call(), demo: false };
   } catch (error) {
+    if (!demoFallbackEnabled()) throw error;
     return { data: fallback(error), demo: true };
   }
 }
