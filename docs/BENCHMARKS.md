@@ -500,3 +500,14 @@ Les six faux rejets sont des réponses conformes qui contiennent une négation :
 ### Limites
 
 Réponses écrites par l'agent qui a conçu le jeu, 64 au total, sans relecture humaine indépendante. Réponses courtes et nettes : elles ne couvrent pas les cas ambigus. Le contrôle `support-rag` n'a aucune rubrique `judge`. Les notes invalides n'ont pas été enregistrées en texte brut. Un seul client Ollama pendant la mesure (créneau exclusif).
+
+## Juge K2 0.9B à température 0 : requalification officielle (04/12, Claude Code)
+
+Suite au diagnostic de la PR #37 (température 0 + graine 7 : 84,2 % / 100 % sur les contre-exemples des packs), le juge a été requalifié sur le jeu officiel (`groundtruth k2 calibrate --role judge --variant 0.9b --experiment deterministic`, sortie JSON contrainte, `temperature: 0`, `seed: 7`, trois répétitions, créneau Ollama exclusif). Rapports : `docs/benchmarks/k2-09b-juge-temperature0/`.
+
+| Partition | Seuil | VP / FP / FN / VN | Précision | Rappel | Erreurs | p50 / p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Calibration | 3 | 18 / 0 / 0 / 18 | 100 % | 100 % | 0 | 0,98 / 3,41 s |
+| Validation | 3 (issu de la calibration) | 15 / 3 / 3 / 15 | **83,3 %** | **83,3 %** | 0 | 0,85 / 1,72 s |
+
+Verdict : **non qualifié**, à 1,7 point du minimum de 85 %. C'est la meilleure configuration mesurée (contre 62,5 % / 83,3 % sous schéma avec température par défaut, PR #28) : zéro erreur, réponses reproductibles et environ une seconde par jugement. Les seuils restent à 90 % / 85 %, le juge reste provisoire, et le repli déterministe avec revue humaine reste la règle.
