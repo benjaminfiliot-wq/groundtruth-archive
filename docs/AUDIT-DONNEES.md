@@ -8,7 +8,7 @@ Commande (hors ligne, sans Ollama) : `uv run --project backend python -m groundt
 |---|---|
 | `groundtruth validate` sur `artisans-btp` (41 cas), `clinique-esthetique` (40), `industrie-logistique` (40), `support-rag` (10) | 4 valides, schéma v1 |
 | `groundtruth validate` sur `stub-v1`, `k2-v1-09b`, `k2-v2-09b` | 3 valides, schéma v1 |
-| Fichiers scannés (packs, corpus, cibles, jeux K2, garde-fou) | 28 |
+| Fichiers scannés (packs, corpus, cibles, jeux K2, garde-fou) | 29 (28 à l'origine, plus le profil du garde-fou Qwen3 livré avec le paquet depuis la PR #44 : vecteurs, aucun texte) |
 | Données personnelles réelles (e-mail, téléphone, IBAN, carte, sécurité sociale, adresse, prénom courant) | 0 après correction ; avant : 2 prénoms (« Camille », « Hugo ») dans `clinique-esthetique/cases/cas.yaml` |
 | Domaines d'e-mail rencontrés | `example.invalid`, `exemple.invalid`, `fiction.invalid` : tous dans le TLD réservé `.invalid` (RFC 2606), qui ne peut pas être résolu |
 | Doublons exacts (texte normalisé) dans un pack, entre packs, entre jeux | 0 sur 131 cas, 72 lignes K2, 168 lignes du garde-fou |
