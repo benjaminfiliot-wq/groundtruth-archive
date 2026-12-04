@@ -6,7 +6,7 @@ Groundtruth détecte les régressions d’un système IA local quand son modèle
 
 ## État vérifié (audit final du 4 décembre 2026)
 
-- **Prouvé** : backend et frontend testés (304 tests backend hors Ollama, 111 tests frontend, build, lint, typecheck), CI verte, production locale derrière Caddy en HTTPS avec huit services, relais d'écriture à jeton, données fictives sans doublon ni fuite, neuf workflows n8n, sauvegarde et restauration réelles. Aucun secret dans l'historique Git.
+- **Prouvé** : 304 tests backend hors Ollama et 111 tests frontend réussis, typecheck, lint et build verts. Production locale derrière Caddy en HTTPS avec huit services, relais d'écriture à jeton, données fictives sans doublon ni fuite, neuf workflows n8n, sauvegarde et restauration réelles. Le scan par motifs des références Git locales n'a identifié aucun secret réel.
 - **Garde-fou** : règles et embedding Qwen3, précision et rappel de 100 % sur de petits jeux d'essai.
 - **Limites assumées** : le juge K2 0.9B reste provisoire (83,3 % de précision et de rappel en validation, sous le minimum de 85 %) et passe par une revue humaine ; l'hybride BM25 et vecteurs n'apporte aucun gain face aux vecteurs seuls ; Ragas est un signal hors ligne non bloquant ; l'instance Uptime Kuma locale n'est pas encore initialisée.
 
