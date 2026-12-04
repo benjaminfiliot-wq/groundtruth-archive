@@ -150,3 +150,40 @@ $env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
 uv run pytest -q
 uv run pytest -q -m postgres
 ```
+
+## Banc de raisonnement K2
+
+Depuis la racine du dépôt, sur un créneau Ollama exclusif, fixer la réflexion
+à `false`. Le banc émet une requête à la fois. Utiliser un fichier de rapport
+par variante et par partition pour conserver les erreurs et les latences.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:GROUNDTRUTH_AGENT_THINK = 'false'
+Remove-Item Env:GROUNDTRUTH_MODEL_TIMEOUT -ErrorAction SilentlyContinue
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role all --variant 0.9b --experiment schema --split calibration --repeats 3 --out reports/k2/raisonnement/cal-schema.json
+uv run --project backend --python 3.12 --locked groundtruth k2 calibrate --role all --variant 0.9b --experiment schema --split validation --repeats 3 --thresholds-from reports/k2/raisonnement/cal-schema.json --out reports/k2/raisonnement/val-schema.json
+uv run --project backend --python 3.12 --locked groundtruth k2 embed-guard --profile reports/embed-guard/profile.json --out reports/embed-guard/schema.json --compare-k2 --k2-schema
+```
+
+Comparer `reference` à `schema`, puis tester `short`, `examples`, `scale`
+(avec `--role judge`), `context`, `tokens` et `timeout` contre `schema`.
+Choisir les réglages sur la partition de calibration. Le verdict du banc
+repose sur trois répétitions des deux partitions et sur les seuils du
+[contrat](../docs/ARCHITECTURE.md#152-mesurer-et-calibrer-avant-de-choisir).
+Le banc utilise toujours les mêmes annotations et lie le seuil choisi pour le
+juge à l’empreinte des annotations, au modèle et aux réglages de l’expérience.
+
+En production, le garde-fou K2 provisoire cède aux règles déterministes et, si
+un profil compatible est configuré, aux phases qualifiées du garde-fou par
+embeddings. Pour une campagne qui exige des décisions déterministes, omettre
+`--judge` et laisser `GROUNDTRUTH_K2_JUDGE_MODEL` vide. Utiliser la revue
+humaine pour les cas dont l’appréciation dépend du barème. Un contrôle de juge
+sauté figure avec `passed: null`.
+
+Vérification hors Ollama depuis la racine.
+
+```powershell
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m 'not ollama'
+```

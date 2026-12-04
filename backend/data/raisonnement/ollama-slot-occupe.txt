@@ -1,0 +1,12 @@
+﻿slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 30628
+time=2026-12-04T09:53:38.787+01:00 level=INFO source=sched.go:306 msg="reloading model" reason="runner options changed" runner.name=registry.ollama.ai/ifm/k2-horizon:0.9b runner.inference="[{ID:0 Library:Vulkan}]" runner.pid=24336 runner.num_ctx=65536 runner.size="3.3 GiB" runner.vram="3.3 GiB" runner.parallel=1
+slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  16384, progress = 0.53, t = 249.38 s / 65.70 tokens per second
+slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  18432, progress = 0.60, t = 314.24 s / 58.66 tokens per second
+slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  20480, progress = 0.67, t = 399.59 s / 51.25 tokens per second
+slot print_timing: id  0 | task 0 | prompt processing, n_tokens =  22528, progress = 0.74, t = 486.65 s / 46.29 tokens per second
+[GIN] 2026/12/04 - 10:04:37 | 500 |    15m0s |       127.0.0.1 | POST     "/v1/chat/completions"
+srv          stop: cancel task, id_task = 0
+slot   operator(): id  0 | task 16 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 12072
+[GIN] 2026/12/04 - 10:07:05 | 500 |    15m0s |       127.0.0.1 | POST     "/v1/chat/completions"
+srv          stop: cancel task, id_task = 16
+slot   operator(): id  0 | task 172 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 12072
