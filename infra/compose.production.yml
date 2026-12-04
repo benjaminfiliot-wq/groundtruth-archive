@@ -8,6 +8,8 @@ services:
       GROUNDTRUTH_DATABASE_URL: ${GROUNDTRUTH_DATABASE_URL:?Renseigner GROUNDTRUTH_DATABASE_URL}
       GROUNDTRUTH_QDRANT_URL: ${GROUNDTRUTH_QDRANT_URL:-http://qdrant:6333}
       GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:?Renseigner GROUNDTRUTH_API_TOKEN}
+      # Activation explicite : ne pas hériter du récepteur de test du Compose de base.
+      GROUNDTRUTH_WEBHOOKS: ${GT_N8N_WEBHOOK_URL:-}
     command: ["/app/.venv/bin/uvicorn", "groundtruth.api:app", "--host", "0.0.0.0", "--port", "8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/orchestration/status', timeout=5).close()"]

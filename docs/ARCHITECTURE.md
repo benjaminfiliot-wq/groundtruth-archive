@@ -422,6 +422,8 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+**Contre-vérification de la chaîne locale (04/12)** — Le BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5` est persisté mais n'a pas atteint n8n : l'API vise un puits Caddy. Les GET n8n → API répondent ; les POST n'ont pas encore d'identifiant dans le graphe actif. Le correctif Compose et la recette isolée sont détaillés dans [les preuves n8n](../infra/n8n/PRODUCTION.md#contre-vérification-finale). La bascule de production n'a pas été exécutée. Le dernier instantané Restic a été restauré dans une base jetable : PASS historique et pgvector présents, BLOCK tardif absent.
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.

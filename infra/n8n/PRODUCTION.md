@@ -1,5 +1,55 @@
 # Validation de production des workflows n8n — 04/12/2026
 
+## Contre-vérification finale
+
+**API → webhook.** Le conteneur API vise actuellement `http://caddy:8081/disabled`, pas le webhook n8n. Une lecture du point désactivé répond HTTP 200 côté Caddy ; ce statut ne prouve aucune livraison. Le POST `groundtruth-alerte` est bien enregistré dans n8n sur le routeur actif `scineBJQVLza7rwd` ; l'ancien workflow d'alerte est inactif et le relais externe du notificateur est désactivé. Le BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5` est `done` en Postgres (80 % → 70 %, `archive` et `hors-ligne`, fin à 22:21:39 UTC). Dernière exécution du routeur : `910`, à 20:39 UTC, PASS fictif de la PR #51 ; dernière exécution du notificateur : `922`, à 21:00 UTC. Ni routage ni journal d'alerte BLOCK n'ont suivi la campagne. Le BLOCK `9fc2e78c9399463ba7fc8d578b7e8ffb` relu par l'Assistant dans la PR #51 est une autre campagne.
+
+**n8n → API.** La PR #51 est ouverte, mais la version publiée de `GT — API` (`jcazlNjH7CqS1Odq`, `e9ab2aaf-a7bc-4b17-9fcc-a081df815696`) est active. Depuis n8n, `GET http://api:8000/orchestration/status` répond 200 sans jeton. L'API refuse une écriture anonyme (401), et les deux nœuds POST de cette version publiée déclarent encore `authentication: none`, sans identifiant. Le jeton d'écriture n'est pas un secret du webhook entrant et ne doit pas lui être transmis.
+
+**Correctif.** `compose.production.yml` prend le webhook sortant dans `GT_N8N_WEBHOOK_URL` et le transmet comme `GROUNDTRUTH_WEBHOOKS`. Une valeur vide désactive l'envoi au lieu d'hériter du récepteur de test. L'URL `http://n8n:5678/webhook/groundtruth-alerte` utilise le réseau Docker déjà partagé, sans traverser Caddy ni dépendre du port hôte. Aucun changement de workflow publié ou de configuration active n'a été appliqué.
+
+### Recette isolée
+
+Depuis la racine, avec Docker Desktop, Bash Git, Python et les deux images locales `gt-prod-infra-api:local` et `docker.n8n.io/n8nio/n8n:2.45.6` :
+
+```bash
+bash infra/n8n/recette-locale.sh
+OLLAMA_BASE_URL=http://127.0.0.1:1 uv run --project backend --python 3.12 --locked pytest backend/tests -q -m 'not ollama'
+```
+
+La recette vérifie d'abord le rendu Compose sans et avec URL ; puis elle crée deux conteneurs sur un réseau interne jetable, sans ports publiés, volumes de production, accès Ollama ni relais externe. Elle publie les sources SDK utiles, avec une table n8n neuve et un identifiant Header Auth fictif. Observé : run `87b0c6f0aab04b8bbd9e7666d4d321d0` **BLOCK**, routeur `jjXuMJ5fYKMmTPtm` exécution `7`, notificateur `qOs6Uzgffu6kH113` exécution `8`, ligne d'alerte `1`, priorité haute. `GT — API` (`XerU1GJgbkZSpYAX`) : GET `2`, POST initial `4`, rejeu `6`, revue `10`. Le rejeu du même `request_id` rend `duplicate: true` avec le même run, et les lectures finales retrouvent une seule campagne, une seule alerte et la revue du cas `voyant`. Aucun rejeu direct du webhook n'est couvert : le notificateur fait un `insert` et ne déduplique pas deux livraisons HTTP identiques. L'API ne dispose pas non plus d'une file de remise des alertes passées. Suite backend : 308 réussis, 14 sautés, 2 désélectionnés (sans extra Ragas, Ollama ni Postgres de tests).
+
+Deuxième lancement depuis zéro : run `8381f95c3b484523892adafea86cf2ec` BLOCK, routeur `aoBahWUlQKy6ve2j` (`7`), notificateur `EOIZKKJyUM2kDn3n` (`8`), `GT — API` `7apiCwlPDWcge4xC` (`2`, `4`, `6`, `10`) ; une alerte et une revue. Les deux piles jetables ont été supprimées.
+
+### Santé, persistance et restauration
+
+- Huit services `gt-prod-infra`, seul Caddy publié sur `127.0.0.1:8443`. Les cinq URLs HTTPS répondent 200 avec l'autorité Caddy (`ssl_verify_result=0`, après redirection Kuma) ; les sept points de sonde répondent 200 depuis le conteneur Kuma. Prometheus voit `groundtruth-api` UP. API et frontend sont healthy, pgvector est en 0.8.7. Caddy vise bien le Kuma initialisé de `stack-local` sur 3003, distinct de l'ancienne instance 3011. Joignabilité HTTP ne prouve pas l'existence des sept moniteurs dans le compte Kuma.
+- L'API persiste ses campagnes dans Postgres Groundtruth ; volumes distincts pour Postgres, API, Qdrant, Grafana, Prometheus et Caddy. n8n a conservé `stack-local_n8n_data` et sa base `n8n` sur `postgres-pgvector` (`stack-local_pg_data`). Le 503 antérieur venait du nom Docker ambigu `postgres` quand n8n était raccordé aux deux réseaux ; l'hôte déployé est désormais `postgres-pgvector`. La clé de chiffrement n8n est configurée, sans lecture de sa valeur.
+- Le volume Restic local contient `f32c89ae` et `ba76c48b` (dernier : 08:58 UTC). Relu en montage lecture seule : `restic --no-lock check --read-data` sans erreur ; restauration vérifiée de quatre fichiers, `pg_restore` en Postgres jetable retrouve `feccb44e641146fe879c3f7fcd4aa8a7|done|PASS`, pgvector 0.8.7, mais pas `af8484ed…` (postérieur). La recette Restic fictive a aussi réussi avec fichiers, SQLite, Postgres et vecteur. Aucune sauvegarde de production déclenchée ; planification et copie hors machine non prouvées. Le périmètre Restic Groundtruth ne couvre pas la base n8n, son volume et sa clé, ni Qdrant, Kuma, Grafana ou Caddy. Prévoir des sauvegardes séparées et des restaurations isolées avant de considérer la pile entière récupérable.
+
+### Bascule proposée — ne pas exécuter sans accord
+
+1. Depuis le dépôt stable `C:\Users\benja\dev\groundtruth`, intégrer ce correctif et réconcilier la PR #51 avec le graphe déjà publié. Ne pas republier ses sources non authentifiées par-dessus une version configurée. Réserver un créneau, geler les nouvelles écritures (interface, CI et planification n8n) et attendre `queued=0`, `running=0`. Pour préserver le BLOCK tardif, produire et vérifier un nouvel instantané Groundtruth avec le [guide d'exploitation](../../docs/EXPLOITATION.md#sauvegarder-et-restaurer) avant la recréation. Consigner la version publiée `GT — API` et les identifiants des conteneurs ; conserver la révision Compose de départ pour le retour arrière.
+2. Vérifier la connexion de `n8n` à `gt-prod-infra_groundtruth`, le `POST groundtruth-alerte` publié sur `scineBJQVLza7rwd`, et le relais externe toujours désactivé. Si la connexion a disparu, rétablir uniquement après accord : `docker network connect gt-prod-infra_groundtruth n8n`. Ne pas recréer n8n pour cette bascule. Avant une future recréation de n8n, rendre le réseau partagé persistant dans son Compose et conserver `DB_POSTGRESDB_HOST=postgres-pgvector`.
+3. Dans `%USERPROFILE%\.groundtruth-secrets\gt-prod.env`, ajouter `GT_N8N_WEBHOOK_URL=http://n8n:5678/webhook/groundtruth-alerte` sans changer les autres réglages. Puis, depuis le dépôt stable, lancer les commandes ci-dessous. Contrôler chaque code de sortie. `up` recrée **uniquement l'API** : courte indisponibilité, pas de rebuild ni de redémarrage de Postgres, Caddy ou n8n. Vérifier préalablement que le tag pointe vers l'image en service.
+
+   ```powershell
+   $gt = @('-p','gt-prod-infra','--env-file',"$env:USERPROFILE\.groundtruth-secrets\gt-prod.env",'-f','infra/docker-compose.yml','-f','infra/compose.production.yml')
+   docker compose @gt config --quiet
+   docker compose @gt ps
+   docker inspect --format '{{.Image}}' gt-prod-infra-api-1
+   docker image inspect --format '{{.Id}}' gt-prod-infra-api:local
+   # Continuer seulement si les deux empreintes concordent et que la file est vide.
+   docker compose @gt up -d --no-deps --no-build --pull never --wait --wait-timeout 60 api
+   docker compose @gt exec -T api python -c "import os, urllib.request; assert os.environ.get('GROUNDTRUTH_WEBHOOKS') == 'http://n8n:5678/webhook/groundtruth-alerte'; print(urllib.request.urlopen('http://n8n:5678/healthz/readiness', timeout=5).status)"
+   docker exec n8n node -e "fetch('http://api:8000/orchestration/status').then(async r=>{if(!r.ok)throw Error(r.status);console.log((await r.json()).queue)})"
+   ```
+
+4. Pour les écritures **n8n → API**, Benjamin crée l'identifiant **Header Auth** `Groundtruth API` dans le même projet que le workflow, nom d'en-tête `Authorization`, valeur `Bearer <jeton de production>` saisie uniquement dans n8n. Dans `GT — API`, associer cet identifiant aux deux nœuds POST (« avec request_id, avec reprise » et « une seule fois ») via **Generic Credential Type → Header Auth** ; laisser le GET en **None**. Publier, puis relire la version active. Ne reprendre les planifications qu'après une recette fictive autorisée : copier `backend/tests/fixtures/pack` vers `packs/fictif` et les cibles `baseline.yaml` et `candidate.yaml` du même dossier de fixtures vers `targets/recette-n8n-baseline.yaml` et `targets/recette-n8n-candidate.yaml`, uniquement si ces trois destinations sont absentes des catalogues montés. Appeler `GT — API` via un workflow manuel sans webhook ni planification, avec `method: POST`, `path: /runs`, `body: {pack: fictif, baseline: recette-n8n-baseline.yaml, candidate: recette-n8n-candidate.yaml, repeats: 1, request_id: <clé de recette unique>}`. Rejouer le même corps, vérifier le même run et une seule alerte haute ; vérifier `POST /reviews` avec le cas `voyant` de ce run. Consigner les identifiants et retirer uniquement les trois fixtures ajoutées avant de rouvrir les écritures. Pas de rejeu automatique de `af8484ed…` ni d'envoi externe.
+5. Si une vérification échoue, maintenir les planifications suspendues, remettre `GT_N8N_WEBHOOK_URL=` et relancer **la même** commande `up` pour neutraliser les envois. Si nécessaire, réactiver également la version publiée précédente de `GT — API`. Recontrôler santé HTTPS, accès Postgres et écoute n8n. Ne pas utiliser `down -v` et ne pas restaurer une base en place pour ce retour arrière.
+
+## Preuves antérieures
+
 Périmètre. Instance locale publiée `n8n.localhost`, projet Groundtruth. Neuf workflows `GT —` actifs, dont le sous-workflow de lecture de la dernière campagne. Les exécutions ci-dessous utilisent les versions publiées, sauf la préparation de fixtures explicitement indiquée. Les campagnes utilisent des cibles stub et des données fictives.
 
 | Parcours | Exécutions n8n | Vérification |
