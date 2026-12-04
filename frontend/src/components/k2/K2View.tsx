@@ -61,7 +61,12 @@ export function K2View({
           {state.message}
         </p>
       ) : null}
-      {state.phase === "ready" ? <Status status={state.data} /> : null}
+      {state.phase === "ready" ? (
+        <>
+          {state.demo && <p role="status" className="text-sm text-amber-900">Données de démonstration.</p>}
+          <Status status={state.data} />
+        </>
+      ) : null}
     </div>
   );
 }

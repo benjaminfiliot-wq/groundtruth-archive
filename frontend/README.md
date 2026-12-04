@@ -12,7 +12,45 @@ cp .env.example .env.local      # facultatif : NEXT_PUBLIC_GROUNDTRUTH_API (déf
 npm run dev                     # http://localhost:3000
 ```
 
-Sans API, le bandeau « mode démo » s'affiche et des données **fictives** sont servies (`src/lib/demo.ts`). Avec l'API (`uv run --project backend ...`), les mêmes pages lisent les vraies données ; CORS est autorisé par l'API pour `http://localhost:3000`.
+Par défaut, une erreur de l'API reste visible. Pour autoriser le repli sur les données fictives, définissez explicitement `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` dans `.env.local` avant de lancer Next.js. Le bandeau indique que le repli est autorisé et les vues qui l'utilisent signalent les données de démonstration. La valeur est figée au build de production.
+
+## Servir le build derrière Caddy
+
+Depuis la racine du dépôt, sur un poste où Caddy et l'API locale sont disponibles. L'API écoute sur `127.0.0.1:8100`. L'adresse `/gt-api` permet au navigateur de joindre l'API sur la même origine HTTPS que l'interface.
+
+```powershell
+npm.cmd --prefix frontend ci
+$env:NEXT_PUBLIC_GROUNDTRUTH_API = '/gt-api'
+$env:NEXT_PUBLIC_GROUNDTRUTH_DEMO = 'false'
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend start -- --hostname 127.0.0.1
+```
+
+Dans un second terminal, configurez le nom local et lancez Caddy. Ce fichier couvre le déploiement autonome du frontend. Pour la pile Compose, consultez le §13.4 de l'architecture.
+
+```powershell
+$env:GT_FRONTEND_SITE = 'localhost:17443'
+caddy validate --config frontend/Caddyfile --adapter caddyfile
+caddy run --config frontend/Caddyfile --adapter caddyfile
+```
+
+Installez l'autorité locale de Caddy sur les postes autorisés pour ouvrir `https://localhost:17443`. Caddy écoute par défaut sur `127.0.0.1` dans cette configuration. Changez l'interface avec `GT_FRONTEND_BIND` et les destinations avec `GT_FRONTEND_UPSTREAM` et `GT_API_UPSTREAM`. Les réglages `NEXT_PUBLIC_*` sont publics et réservés aux URL et au mode démo. Le jeton d'API facultatif reste dans le backend. Si ce jeton est activé, Caddy transmet les réponses 401 du backend et les formulaires du navigateur ne disposent pas de ce jeton.
+
+Next applique une CSP avec un nonce par page dans le build de production. Ce rendu dynamique permet l'hydratation et la navigation. Caddy transmet cette politique et ajoute HSTS, la politique de référent et les en-têtes de protection du navigateur.
+
+Vérification Chromium derrière Caddy, incluant axe et les captures dans `frontend/test-results/` :
+
+```powershell
+npm.cmd --prefix frontend exec -- playwright install chromium
+$env:GROUNDTRUTH_PROD_URL = 'https://localhost:17443'
+npm.cmd --prefix frontend run e2e:production
+```
+
+Pour la panne réelle, arrêtez uniquement le processus de l'API isolée de validation, puis relancez avec `GROUNDTRUTH_PROD_OUTAGE=true`. Pour vérifier l'opt-in de démo, construisez et redémarrez un build de validation avec `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true`, puis relancez avec `GROUNDTRUTH_PROD_DEMO=true`. Effacez le marqueur de test quand vous changez de scénario. Pour mesurer un serveur de validation doté de l'autorité Caddy locale :
+
+```powershell
+npm.cmd exec --yes --package=lighthouse@13.7.0 -- lighthouse https://localhost:17443/ --quiet '--chrome-flags=--headless --ignore-certificate-errors' '--only-categories=accessibility,performance' --output=json --output-path=lighthouse-accueil.json
+```
 
 ## Tester
 
@@ -90,4 +128,4 @@ Cibles de démo : `stub-v1` (CI) et `k2-v1-09b` / `k2-v2-09b` (deux configuratio
 - **Pack complet** (`GET /packs/{id}`) : lu comme `pack.yaml` + `cases` (liste des cas fusionnés). Un champ absent est toléré.
 - **`target` de `POST /benchmarks`** : le champ `file` renvoyé par `GET /targets` (ex. `targets/k2-v1-09b.yaml`), que le backend accepte aussi bien avec ou sans préfixe.
 - **Variantes du banc** : « détectée » = décision `BLOCK` (variante `block`) ou `BLOCK`/`WARN` (variante `block_or_warn`), lu sur le champ `decision` de chaque mutation.
-- **`GET /k2`** : seule une API injoignable affiche les données de démonstration. Une erreur HTTP (dont 404) ou une réponse d'une autre forme que le §15.3 affiche un message, qui nomme le champ en cause : un inventaire fictif passerait pour l'état de la machine.
+- **`GET /k2`** : le repli explicite en mode démo couvre les pannes réseau. Une erreur HTTP (dont 404) ou une réponse d'une autre forme que le §15.3 affiche un message.
