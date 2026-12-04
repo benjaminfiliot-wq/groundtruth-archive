@@ -54,7 +54,7 @@ describe("client typé", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
     await api.postReview({ run_id: "r1", case_id: "c1", label: "ko", note: "sortie fausse" });
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("http://127.0.0.1:8100/reviews");
+    expect(url).toBe("/api/write/reviews");
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ run_id: "r1", case_id: "c1", label: "ko", note: "sortie fausse" });
     expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
@@ -64,6 +64,8 @@ describe("client typé", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "r9", status: "queued" }));
     const created = await api.createRun({ pack: "artisans-btp", baseline: "a", candidate: "b", repeats: 3 });
     expect(created).toEqual({ id: "r9", status: "queued" });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/write/runs");
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("Authorization")).toBe(false);
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       pack: "artisans-btp",
       baseline: "a",
@@ -98,7 +100,7 @@ describe("client typé", () => {
     const created = await api.createBenchmark({ pack: "artisans-btp", target: "targets/k2-v1-09b.yaml", repeats: 1 });
     expect(created).toEqual({ id: "b1", status: "queued" });
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("http://127.0.0.1:8100/benchmarks");
+    expect(url).toBe("/api/write/benchmarks");
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ pack: "artisans-btp", target: "targets/k2-v1-09b.yaml", repeats: 1 });
   });

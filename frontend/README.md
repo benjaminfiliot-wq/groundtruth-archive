@@ -34,7 +34,7 @@ caddy validate --config frontend/Caddyfile --adapter caddyfile
 caddy run --config frontend/Caddyfile --adapter caddyfile
 ```
 
-Installez l'autorité locale de Caddy sur les postes autorisés pour ouvrir `https://localhost:17443`. Caddy écoute par défaut sur `127.0.0.1` dans cette configuration. Changez l'interface avec `GT_FRONTEND_BIND` et les destinations avec `GT_FRONTEND_UPSTREAM` et `GT_API_UPSTREAM`. Les réglages `NEXT_PUBLIC_*` sont publics et réservés aux URL et au mode démo. Le jeton d'API facultatif reste dans le backend. Si ce jeton est activé, Caddy transmet les réponses 401 du backend et les formulaires du navigateur ne disposent pas de ce jeton.
+Installez l'autorité locale de Caddy sur les postes autorisés pour ouvrir `https://localhost:17443`. Caddy écoute par défaut sur `127.0.0.1` dans cette configuration. Changez l'interface avec `GT_FRONTEND_BIND` et les destinations avec `GT_FRONTEND_UPSTREAM` et `GT_API_UPSTREAM`. Les réglages `NEXT_PUBLIC_*` sont publics et réservés aux URL et au mode démo. Pour les écritures derrière Caddy, renseignez `GROUNDTRUTH_WRITE_ORIGIN=https://localhost:17443` dans l'environnement du serveur Next. Il utilise `GROUNDTRUTH_API_INTERNAL_URL` (par défaut `http://127.0.0.1:8100`) et, si FastAPI l'exige, le même `GROUNDTRUTH_API_TOKEN` que le backend. Ce jeton est lu au démarrage côté serveur. Voir [le guide d'exploitation](../docs/EXPLOITATION.md#démarrer) pour la pile protégée.
 
 Next applique une CSP avec un nonce par page dans le build de production. Ce rendu dynamique permet l'hydratation et la navigation. Caddy transmet cette politique et ajoute HSTS, la politique de référent et les en-têtes de protection du navigateur.
 

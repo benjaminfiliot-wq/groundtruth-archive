@@ -5,7 +5,7 @@ if (!baseURL) throw new Error("Indiquez GROUNDTRUTH_PROD_URL pour le Caddy de va
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "production.spec.ts",
+  testMatch: process.env.GROUNDTRUTH_PROD_API_URL ? "protected-writes.spec.ts" : "production.spec.ts",
   outputDir: process.env.GROUNDTRUTH_PROD_OUTAGE === "true"
     ? "../test-results/production-outage"
     : process.env.GROUNDTRUTH_PROD_DEMO === "true"

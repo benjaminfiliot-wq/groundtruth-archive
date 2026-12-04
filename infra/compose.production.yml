@@ -22,6 +22,9 @@ services:
   frontend:
     image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-frontend:local
     ports: !reset []
+    environment:
+      GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:?Renseigner GROUNDTRUTH_API_TOKEN}
+      GROUNDTRUTH_WRITE_ORIGIN: ${GT_PUBLIC_ORIGIN:-https://groundtruth.localhost:8443}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
       interval: 10s
