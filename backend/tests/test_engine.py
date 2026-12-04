@@ -192,3 +192,24 @@ def test_model_timeout_retries_and_preserves_other_cases(
     else:
         assert verdict["error_cases"] == 0
         assert verdict["decision"] == "PASS"
+
+
+def test_campaign_entirely_in_error_blocks(pack, baseline, monkeypatch):
+    from groundtruth import engine
+
+    reference = run_campaign(pack, baseline, repeats=1)
+    target = baseline.model_copy(update={"provider": "ollama"})
+
+    def generate(*_args):
+        raise httpx.ReadTimeout("fictif")
+
+    monkeypatch.delenv("OLLAMA_NUM_PARALLEL", raising=False)
+    monkeypatch.setattr(engine, "sleep", lambda _delay: None)
+    monkeypatch.setattr(providers, "ollama_available", lambda: False)
+    monkeypatch.setattr(providers, "generate", generate)
+    campaign = run_campaign(pack, target, repeats=1, no_cache=True)
+    verdict = compare(pack, reference, campaign)
+    assert verdict["compared_cases"] == 0
+    assert verdict["error_cases"] == len(pack.cases)
+    assert verdict["decision"] == "BLOCK"
+    assert any("Aucun cas comparable" in reason for reason in verdict["reasons"])
