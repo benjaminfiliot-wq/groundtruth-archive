@@ -51,7 +51,7 @@ def test_design_filters_semantic_duplicates(pack, tmp_path, monkeypatch):
     monkeypatch.setattr(providers, "embed_documents",
                         lambda texts, **kwargs: [closest] * (len(texts) - 1) + [different])
     batch = design_proposals(directory, pack, 2, logs=["Journal fictif"])
-    assert batch["cases"] == items[1:]
+    assert batch["cases"] == [{**item, "tags": ["agent", "proposition"]} for item in items[1:]]
     assert (directory / "proposals" / f"{batch['id']}.yaml").is_file()
     assert len(list((directory / "cases").glob("*.yaml"))) == 1
 
