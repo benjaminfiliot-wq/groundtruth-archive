@@ -121,7 +121,7 @@ def test_real_pack_with_stub(pack_id, regressions, neutrals, skips):
     assert all(case.rate == 1 for case in campaign.cases)
     result = benchmark(pack, target)
     assert set(result) == {
-        "pack", "target", "created_at", "block", "block_or_warn",
+        "pack", "target", "created_at", "seed", "fingerprint", "block", "block_or_warn",
         "mean_detection_time_s", "mutations",
     }
     assert result["pack"] == pack_id and result["target"] == "stub-v1"

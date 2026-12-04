@@ -80,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             options.add_argument("--target", required=True)
         if command == "benchmark":
             options.add_argument("--include-warn", action="store_true")
+            options.add_argument("--seed", type=int)
 
     args = parser.parse_args(argv)
     try:
@@ -124,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json_report(run_campaign(pack, load_target(args.target), **settings).as_json()), end="")
         elif args.command == "benchmark":
             print(json_report(benchmark(
-                pack, load_target(args.target), include_warn=args.include_warn, **settings,
+                pack, load_target(args.target), include_warn=args.include_warn, seed=args.seed, **settings,
             )), end="")
         else:
             baseline, candidate = load_target(args.baseline), load_target(args.candidate)

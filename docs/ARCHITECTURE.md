@@ -178,14 +178,15 @@ analyse, `analysis_summary` contient le résumé utilisé dans le rapport Markdo
 Sortie JSON du banc :
 
 ```json
-{"pack": "artisans-btp", "target": "stub-v1", "created_at": "...",
+{"pack": "artisans-btp", "target": "stub-v1", "created_at": "...", "seed": 7, "fingerprint": "e324c575...",
  "block": {"precision": 1.0, "recall": 1.0, "false_positives": 0, "true_positives": 3, "false_negatives": 0, "true_negatives": 2},
  "block_or_warn": {"precision": 1.0, "recall": 1.0, "false_positives": 0, "true_positives": 3, "false_negatives": 0, "true_negatives": 2},
  "mean_detection_time_s": 0.004,
  "mutations": [{"id": "oubli-effraction", "label": "regression", "decision": "BLOCK", "detected": true,
                 "skipped": false, "skip_reason": null, "detection_time_s": 0.003, "regressed_cases": ["urg-vitre-effraction"]}]}
 ```
-Une mutation ignorée (`providers` ne contient pas le fournisseur de la cible) a `skipped: true` et n'entre dans aucune métrique.
+Une mutation ignorée a `skipped: true`, une `skip_reason` et n'entre dans aucune métrique. Trois causes : `providers` ne contient pas le fournisseur de la cible ; `drop_stub_rule` sur une cible qui n'est pas `stub` (aucune règle à retirer) ; mutation sans effet sur la cible (le texte à remplacer est absent, ou le modèle échangé est déjà celui de la cible). Un « remplacement » qui ne change rien ne doit jamais compter comme régression non détectée.
+Reproductibilité : `benchmark(..., seed=n)` (CLI `--seed n`) impose `options.seed` à la baseline et à toutes les candidates, et le rapport contient `seed` et `fingerprint` (SHA-256 du rapport sans `created_at` ni les temps). Même graine, même cible, même pack : même empreinte, quel que soit le nombre de workers. Avec le fournisseur `stub` le banc est déterministe sans graine.
 `detected` correspond à la décision `BLOCK` par défaut. L'option CLI `--include-warn` étend ce champ à `WARN`. Les deux blocs de métriques sont toujours calculés.
 
 ## 5. CLI (`uv run --project backend groundtruth ...`)
@@ -195,7 +196,7 @@ groundtruth validate packs/<id>                       # vérifie un pack
 groundtruth run --pack packs/<id> --target targets/x.yaml [--repeats 3] [--workers 2] [--judge ifm/k2-horizon:0.9b]
 groundtruth compare --pack packs/<id> --baseline <cible|git:ref:chemin> --candidate <cible>
                     [--repeats 3] [--out rapport.md] [--json verdict.json] [--fail-on block|warn]
-groundtruth benchmark --pack packs/<id> --target targets/x.yaml [--repeats 1]
+groundtruth benchmark --pack packs/<id> --target targets/x.yaml [--repeats 1] [--seed n] [--include-warn]
 ```
 Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fail-on`, 2 = erreur.
 
@@ -422,6 +423,7 @@ La préparation à la publication est documentée dans [PUBLICATION.md](PUBLICAT
 | Module | Responsable | État |
 |---|---|---|
 | garde-fou et pré-juge par embeddings (§ 17) | Codex | Mesure locale Qwen3 0.6B et K2 0.9B publiée dans [BENCHMARKS](BENCHMARKS.md). Les deux phases du garde-fou sont qualifiées sur le jeu synthétique. Le pré-juge reste provisoire. Suite backend hors Ollama : 136 réussis, 7 sautés, 2 désélectionnés. |
+| évaluations hors modèle (§ 4, § 4.2) | Hermes (Claude) via Orca, branche `gemini-evaluations` | fait et vérifié sans Ollama. Banc des mutations avec `stub-v1` sur les quatre packs : 10 régressions détectées sur 10 (BLOCK ou WARN), 9 BLOCK, 1 WARN (`oubli-annulation`, 3 cas non critiques sur 40, p = 1/8), 5 changements neutres → PASS, aucun faux positif. Reproductibilité : `--seed`, empreinte identique sur deux exécutions et deux nombres de workers. McNemar et seuils vérifiés à la main (valeurs exactes en fractions, frontières Δ = −0,05 et p ≥ α). Corrections : les mutations `drop_stub_rule` ne font plus échouer le banc sur une cible réelle, une mutation sans effet est ignorée et signalée. Reste à faire : rubriques du juge sur le vrai K2 (créneau Ollama). Test : `uv run --project backend --python 3.12 --locked pytest backend/tests/test_evaluations.py -q` |
 | Contrat (ce fichier), README, AGENTS | Claude Code (orchestrateur) | fait |
 | backend : moteur, CLI, API, tests | Codex via Orca | fait (§ 2 à 6) ; 34 tests pytest sous Python 3.12, dont la persistance SQLite et les trois packs sans Ollama (35/35 cas, 7/7 régressions compatibles détectées, aucun faux positif) |
 | frontend : tableau de bord | T3 Code | fait : 5 pages branchées sur les routes du contrat (dont `/reviews/queue` et `/benchmarks`, bouton « Lancer le banc », badge « modèle local » via `/health`), mode démo avec les vrais packs, 35 tests Vitest ; `npm run build` et `npm run lint` verts (lancer et tester : `frontend/README.md`). |
