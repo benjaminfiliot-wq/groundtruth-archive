@@ -14,7 +14,7 @@ RAGAS_CHECKS = frozenset({
 
 class Check(BaseModel):
     type: Literal[
-        "json_valid", "json_field_equals", "number_in_range", "contains_any",
+        "json_valid", "json_field_equals", "json_array_equals_unordered", "number_in_range", "contains_any",
         "contains_all", "not_contains", "regex", "max_length", "no_pii",
         "semantic_similarity", "judge",
         "ragas_faithfulness", "ragas_answer_relevancy", "ragas_context_precision",
@@ -33,6 +33,7 @@ class Check(BaseModel):
     def validate_parameters(self):
         required = {
             "json_field_equals": ("path", "value"),
+            "json_array_equals_unordered": ("path", "value"),
             "number_in_range": ("path", "min", "max"),
             "contains_any": ("values",),
             "contains_all": ("values",),
@@ -45,6 +46,8 @@ class Check(BaseModel):
         for name in required.get(self.type, ()):
             if name not in self.model_fields_set or (name != "value" and getattr(self, name) is None):
                 raise ValueError(f"{self.type} requiert {name}")
+        if self.type == "json_array_equals_unordered" and not isinstance(self.value, list):
+            raise ValueError("json_array_equals_unordered requiert une liste")
         if self.type == "number_in_range" and self.min > self.max:
             raise ValueError("Intervalle inverse")
         if self.type == "semantic_similarity" and not -1 <= self.min <= 1:
