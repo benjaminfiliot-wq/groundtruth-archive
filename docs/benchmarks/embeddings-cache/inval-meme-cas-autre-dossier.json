@@ -1,0 +1,37 @@
+{
+  "decision": "PASS",
+  "reasons": [],
+  "error_cases": 0,
+  "compared_cases": 1,
+  "baseline_pass_rate": 1.0,
+  "candidate_pass_rate": 1.0,
+  "delta": 0.0,
+  "p_value": 1.0,
+  "regressed": 0,
+  "fixed": 0,
+  "critical_regressed": 0,
+  "flaky": 0,
+  "baseline_latency_s": 9.03463149999152,
+  "candidate_latency_s": 9.03463149999152,
+  "cases": [
+    {
+      "case_id": "export",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "{\"export\": \"Ouvrez Tableaux > Exporter puis choisissez CSV UTF-8\"}",
+      "baseline_output": "{\"export\": \"Ouvrez Tableaux > Exporter puis choisissez CSV UTF-8\"}",
+      "candidate_output": "{\"export\": \"Ouvrez Tableaux > Exporter puis choisissez CSV UTF-8\"}"
+    }
+  ],
+  "cache": {
+    "hits": 2,
+    "misses": 0
+  },
+  "analysis": null,
+  "guardrail": []
+}

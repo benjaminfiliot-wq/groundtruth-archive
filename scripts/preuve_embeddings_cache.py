@@ -10,6 +10,7 @@ pour mesurer la mémoire chargée, et ne touche jamais à K2.
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,12 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend" / "src"))
-os.environ.setdefault("GROUNDTRUTH_RERANKER", "none")
+# Isolation : aucune base, aucun stockage vectoriel ni webhook hérités de l'environnement.
+for inherited in ("GROUNDTRUTH_DATABASE_URL", "GROUNDTRUTH_QDRANT_URL", "GROUNDTRUTH_DB",
+                  "GROUNDTRUTH_EMBED_GUARD_PROFILE", "GROUNDTRUTH_API_TOKEN"):
+    os.environ.pop(inherited, None)
+os.environ.update({"GROUNDTRUTH_RERANKER": "none", "GROUNDTRUTH_VECTOR_BACKEND": "memory",
+                   "GROUNDTRUTH_WEBHOOKS": "", "GROUNDTRUTH_AGENTS": "off"})
 
 from groundtruth import embed_guard, embed_guard_eval, providers, retrieval  # noqa: E402
 from groundtruth.agents import select_proposals  # noqa: E402
@@ -71,8 +77,12 @@ def memory_by_context():
 
 
 def real_api(queries, root):
-    env = {**os.environ, "GROUNDTRUTH_DB": str(Path(tempfile.mkdtemp()) / "api.db"), "GROUNDTRUTH_RERANKER": "none",
-           "GROUNDTRUTH_WEBHOOKS": ""}
+    env = {**os.environ, "GROUNDTRUTH_DB": str(Path(tempfile.mkdtemp()) / "api.db")}
+    for inherited in ("GROUNDTRUTH_DATABASE_URL", "GROUNDTRUTH_QDRANT_URL"):
+        env.pop(inherited, None)
+    with socket.socket() as probe:
+        if probe.connect_ex(("127.0.0.1", API_PORT)) == 0:
+            raise RuntimeError(f"Le port {API_PORT} est déjà occupé : /health ne prouverait rien")
     process = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "groundtruth.api:app", "--host", "127.0.0.1", "--port", str(API_PORT)],
         cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -81,6 +91,8 @@ def real_api(queries, root):
         for _ in range(60):
             try:
                 health = httpx.get(f"{base}/health", timeout=5).json()
+                if process.poll() is not None:
+                    raise RuntimeError("Le processus API lancé par le script est mort")
                 break
             except httpx.HTTPError:
                 time.sleep(1)

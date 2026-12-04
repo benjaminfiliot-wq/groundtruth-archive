@@ -1,0 +1,2 @@
+{"date": "2026-12-04T15:10", "modele": "qwen3-embedding:0.6b", "source": "scripts/mesure_memoire_embedding.py (/api/ps après déchargement puis un appel /api/embed)",
+ "octets_charges_par_num_ctx": {"2048": 877783940, "4096": 1010953092, "8192": 1277291396, "32768 (sans num_ctx)": 2875321220}}

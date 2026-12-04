@@ -310,6 +310,9 @@ recherches remplissent la nouvelle collection à la demande à partir des cas
 et verdicts existants. La sélection du moteur vectoriel est décrite au § 13.1.
 L'analyste regroupe les cas courants dans un index temporaire en mémoire et
 recherche les échecs passés via le moteur configuré.
+Le garde-fou par embedding (§ 17) lit le même modèle normalisé (`providers.embedding_model()`) et envoie le même `num_ctx` Qwen3 que la recherche :
+un contexte différent d'un appel à l'autre fait recharger le modèle par Ollama, et sans `num_ctx` il se charge à 32 768 tokens (2,88 Go mesurés le 04/12,
+contre 1,28 Go à 8 192 et 0,88 Go à 2 048). Un profil de garde-fou n'est lu que si son tag est celui du modèle configuré.
 Compose transmet `GROUNDTRUTH_EMBED_MODEL` au service API depuis
 `infra/.env` ou l'environnement du processus Compose.
 
