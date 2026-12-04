@@ -1,0 +1,94 @@
+# Proxy inverse du profil `ops` (docs/ARCHITECTURE.md § 13.4) : HTTPS local avec l'autorité
+# interne de Caddy (`tls internal`) devant le frontend, l'API, Grafana et Uptime Kuma.
+#
+# Noms (*.localhost se résout vers 127.0.0.1 dans les navigateurs, sans fichier hosts) :
+#   https://groundtruth.localhost:8443          frontend
+#   https://api.groundtruth.localhost:8443      API FastAPI
+#   https://grafana.groundtruth.localhost:8443  Grafana (profil observability)
+#   https://status.groundtruth.localhost:8443   Uptime Kuma
+# Variables d'environnement lues par Caddy (valeurs par défaut ci-dessous) :
+#   GT_DOMAIN         domaine de base                    (groundtruth.localhost)
+#   GT_PUBLIC_ORIGIN  origine du frontend vue du navigateur (https://groundtruth.localhost:8443),
+#                     autorisée en CORS sur l'API par Caddy (le backend lit aussi GROUNDTRUTH_CORS_ORIGINS)
+{
+	# Le port publié (8443) diffère de 443 : une redirection HTTP -> HTTPS pointerait au mauvais endroit.
+	auto_https disable_redirects
+}
+
+{$GT_DOMAIN:groundtruth.localhost} {
+	tls internal
+	reverse_proxy frontend:3000
+}
+
+api.{$GT_DOMAIN:groundtruth.localhost} {
+	tls internal
+
+	@preflight method OPTIONS
+	handle @preflight {
+		header Access-Control-Allow-Origin "{$GT_PUBLIC_ORIGIN:https://groundtruth.localhost:8443}"
+		header Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		header Access-Control-Allow-Headers "Content-Type, Authorization"
+		header Access-Control-Max-Age "600"
+		header Vary "Origin"
+		respond 204
+	}
+
+	handle {
+		reverse_proxy api:8000 {
+			# Un seul en-tête CORS dans la réponse : celui de Caddy.
+			header_down -Access-Control-Allow-Origin
+		}
+		header Access-Control-Allow-Origin "{$GT_PUBLIC_ORIGIN:https://groundtruth.localhost:8443}"
+		header Vary "Origin"
+	}
+}
+
+grafana.{$GT_DOMAIN:groundtruth.localhost} {
+	tls internal
+	reverse_proxy grafana:3000
+}
+
+status.{$GT_DOMAIN:groundtruth.localhost} {
+	tls internal
+	reverse_proxy host.docker.internal:3011
+}
+
+n8n.{$GT_DOMAIN:groundtruth.localhost} {
+	tls internal
+	reverse_proxy host.docker.internal:5678
+}
+
+# Interface de sondes pour le Kuma existant. Ce port reste dans Docker.
+http://gt-production-proxy:8081 {
+	@apiHealth {
+		method GET
+		path /api/health /api/orchestration/status
+	}
+	handle @apiHealth {
+		uri strip_prefix /api
+		reverse_proxy api:8000
+	}
+	handle /frontend {
+		rewrite * /
+		reverse_proxy frontend:3000
+	}
+	handle /n8n {
+		rewrite * /healthz/readiness
+		reverse_proxy host.docker.internal:5678
+	}
+	handle /grafana {
+		rewrite * /api/health
+		reverse_proxy grafana:3000
+	}
+	handle /prometheus {
+		rewrite * /-/ready
+		reverse_proxy prometheus:9090
+	}
+	handle /qdrant {
+		rewrite * /healthz
+		reverse_proxy qdrant:6333
+	}
+	handle {
+		respond 404
+	}
+}
