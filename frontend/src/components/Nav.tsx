@@ -18,6 +18,7 @@ const LINKS = [
 
 export function Nav() {
   const pathname = usePathname();
+  const links = demoModeEnabled() ? [...LINKS, { href: "/architecture", label: "Architecture" }] : LINKS;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" || pathname.startsWith("/runs") : pathname.startsWith(href);
 
@@ -31,7 +32,7 @@ export function Nav() {
           Groundtruth
         </Link>
         <ul className="flex flex-wrap gap-1 text-sm">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}

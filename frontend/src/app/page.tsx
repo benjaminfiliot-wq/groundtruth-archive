@@ -24,6 +24,7 @@ export default function HomePage() {
               Ouvrir le verdict BLOCK de support-rag
             </Link>
             <a href="/demo/BENCHMARKS.txt" className="text-blue-800 underline">Mesures et protocole (texte)</a>
+            <Link href="/architecture" className="text-blue-800 underline">Architecture et preuves</Link>
           </div>
         </Card>
       )}

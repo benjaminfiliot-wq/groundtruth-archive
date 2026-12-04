@@ -15,7 +15,7 @@ from urllib.parse import quote
 HOST = "api.groundtruth.localhost"
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "frontend/src/lib/demo-snapshot.json"
-EVIDENCE = ROOT / "frontend/public/demo/BENCHMARKS.txt"
+EVIDENCE_DIR = ROOT / "frontend/public/demo"
 SENSITIVE_KEY = re.compile(
     r"(?:^|_)(?:password|secret|token|api_key|authorization|headers|email|url|uri|local_path)(?:$|_)",
     re.IGNORECASE,
@@ -120,6 +120,19 @@ def write_atomic(path, content):
         draft.unlink(missing_ok=True)
 
 
+def export_evidence(directory, token):
+    architecture = (ROOT / "docs/ARCHITECTURE.md").read_text(encoding="utf-8")
+    audit = architecture.split("### Synthèse vérifiée", 1)[1].split("Le détail par chantier", 1)[0]
+    documents = {
+        "AUDIT.txt": "Synthèse vérifiée" + audit.rstrip() + "\n",
+        "BENCHMARKS.txt": (ROOT / "docs/BENCHMARKS.md").read_text(encoding="utf-8"),
+        "N8N.txt": (ROOT / "infra/n8n/PRODUCTION.md").read_text(encoding="utf-8"),
+    }
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, content in documents.items():
+        write_atomic(directory / name, sanitize(content, token))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ca-file", required=True, help="Certificat racine de Caddy (PEM)")
@@ -141,8 +154,7 @@ def main():
     finally:
         api.close()
     content = json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-    evidence = sanitize((ROOT / "docs/BENCHMARKS.md").read_text(encoding="utf-8"), token)
-    write_atomic(EVIDENCE, evidence)
+    export_evidence(EVIDENCE_DIR, token)
     write_atomic(OUTPUT, content)
     print(f"Instantané exporté : {len(snapshot['run_details'])} campagnes.")
 
