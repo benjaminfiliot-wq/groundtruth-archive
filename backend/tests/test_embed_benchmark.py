@@ -21,7 +21,7 @@ from groundtruth.vectors import CASES, DIMENSIONS, QdrantStore, model_collection
 ROOT = Path(__file__).resolve().parents[2]
 QWEN = "qwen3-embedding:0.6b"
 VECTOR = [1.0] + [0.0] * (DIMENSIONS - 1)
-QWEN_OPTIONS = {"num_ctx": 8192}
+QWEN_OPTIONS = {"num_ctx": 2048}
 
 
 def test_default_embedding_model(monkeypatch):

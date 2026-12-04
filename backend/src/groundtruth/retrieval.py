@@ -41,12 +41,40 @@ def tokens(text):
     return re.findall(r"[^\W_]+", "".join(char for char in normalized if not unicodedata.combining(char)))
 
 
-def bm25(query, documents):
-    counts = {doc.id: Counter(tokens(doc.text)) for doc in documents}
+# Mots vides français, sans accents comme les jetons. Les négations (ne, pas, sans, ni, plus)
+# restent : elles portent l'intention d'une phrase (« pas de fuite sous l'évier »).
+STOPWORDS_FR = frozenset(tokens(
+    "le la les l un une des de du d et ou à a au aux en dans sur sous pour par avec ce cet cette ces "
+    "se sa son ses mon ma mes ton ta tes notre nos votre vos leur leurs il elle ils elles je j tu nous "
+    "vous on qui que qu dont où y est sont été être ai as avons avez ont suis es c ça cela ceci mais "
+    "car donc comme très aussi"))
+
+
+def stem(word):
+    """Racine légère : pluriel (s, x) puis e final, pour rapprocher fuite/fuites, cassé/cassée."""
+    if len(word) > 4 and word[-1] in "sx":
+        word = word[:-1]
+    for _ in range(2):
+        if len(word) > 4 and word.endswith("e"):
+            word = word[:-1]
+    return word
+
+
+def analyze(text, analyzer="plain"):
+    words = tokens(text)
+    if analyzer == "plain":
+        return words
+    if analyzer == "fr":
+        return [stem(word) for word in words if word not in STOPWORDS_FR]
+    raise ValueError(f"Analyseur lexical inconnu : {analyzer}")
+
+
+def bm25(query, documents, *, analyzer="plain"):
+    counts = {doc.id: Counter(analyze(doc.text, analyzer)) for doc in documents}
     lengths = {key: counts[key].total() for key in counts}
     average = sum(lengths.values()) / max(1, len(lengths))
     scores = Counter()
-    for term in sorted(set(tokens(query))):
+    for term in sorted(set(analyze(query, analyzer))):
         matches = [(key, words[term]) for key, words in counts.items() if term in words]
         weight = log(1 + (len(counts) - len(matches) + 0.5) / (len(matches) + 0.5))
         for key, frequency in matches:
@@ -55,13 +83,38 @@ def bm25(query, documents):
     return sorted(scores, key=lambda key: (-scores[key], key))
 
 
-def fuse(*rankings, weights=None):
+def fuse(*rankings, weights=None, k=RRF_K):
     scores = Counter()
     weights = (1,) * len(rankings) if weights is None else weights
     for ranking, weight in zip(rankings, weights, strict=True):
         for rank, key in enumerate(ranking, 1):
-            scores[key] += weight / (RRF_K + rank)
+            scores[key] += weight / (k + rank)
     return sorted(scores, key=lambda key: (-scores[key], key)), scores
+
+
+@dataclass(frozen=True)
+class HybridConfig:
+    """Réglages de la recherche hybride ; la consigne de requête vit dans providers.RETRIEVAL_TASK."""
+    analyzer: str = "plain"
+    rrf_k: int = RRF_K
+    lexical_weight: float = 1
+    vector_weight: float = 1
+    lexical_limit: int | None = None
+    vector_limit: int = RERANK_LIMIT
+
+
+# Réglage retenu sur le jeu de calibration seul, puis mesuré sur le jeu de validation (docs/BENCHMARKS.md).
+# Poids vectoriel dix fois supérieur et k = 10 : BM25 départage les quasi-égalités et rattrape les mots
+# exacts (identifiants, références) sans plus noyer le classement vectoriel.
+DEFAULT_HYBRID = HybridConfig(rrf_k=10, vector_weight=10, lexical_limit=20)
+
+
+def hybrid_ranking(query, documents, vector_ranking, config=None):
+    """Fusion RRF pondérée de BM25 et du classement vectoriel ; renvoie (classement, notes)."""
+    config = config or DEFAULT_HYBRID
+    lexical = bm25(query, documents, analyzer=config.analyzer)[:config.lexical_limit]
+    return fuse(lexical, vector_ranking[:config.vector_limit],
+                weights=(config.lexical_weight, config.vector_weight), k=config.rrf_k)
 
 
 def deterministic_scores(query, documents):
@@ -145,9 +198,8 @@ def search_documents(query, collection, documents, *, k=10, use_reranker=True):
         raise ValueError("La recherche exige une requête et un nombre de résultats positif")
     if not documents:
         return []
-    lexical = bm25(query, documents)
-    semantic = semantic_ranking(query, documents, collection, limit=max(k, RERANK_LIMIT))
-    ranking, scores = fuse(lexical, semantic)
+    semantic = semantic_ranking(query, documents, collection, limit=max(k, DEFAULT_HYBRID.vector_limit))
+    ranking, scores = hybrid_ranking(query, documents, semantic)
     by_id = {doc.id: doc for doc in documents}
     rerank_scores = {}
     if use_reranker and ranking:

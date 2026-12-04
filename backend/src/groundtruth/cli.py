@@ -39,7 +39,8 @@ def main(argv: list[str] | None = None) -> int:
     embed_bench.add_argument("--batch-size", type=positive, default=8)
     embed_bench.add_argument("--repeats", type=positive, default=3)
     embed_bench.add_argument("--query-task", help="Consigne Qwen3 à évaluer")
-    embed_bench.add_argument("--vector-weight", type=positive, default=1, help="Poids vectoriel dans RRF")
+    embed_bench.add_argument("--vector-weight", type=float, help="Poids vectoriel dans RRF (défaut : réglage de la recherche)")
+    embed_bench.add_argument("--fixture", type=Path, help="Jeu annoté relatif à la racine (défaut : jeu de calibration)")
     embed_bench.add_argument("--out", type=Path)
     agents = commands.add_parser("agents").add_subparsers(dest="agent", required=True)
     design = agents.add_parser("design")
@@ -96,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "bench-embed":
             report = json_report(benchmark_embeddings(
                 args.model, batch_size=args.batch_size, repeats=args.repeats,
-                query_task=args.query_task, vector_weight=args.vector_weight))
+                query_task=args.query_task, vector_weight=args.vector_weight, fixture=args.fixture))
             if args.out:
                 args.out.write_text(report, encoding="utf-8")
             print(report, end="")

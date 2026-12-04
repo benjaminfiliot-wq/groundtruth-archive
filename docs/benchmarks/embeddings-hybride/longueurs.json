@@ -1,0 +1,130 @@
+{
+ "textes_mesures": 462,
+ "par_source": {
+  "entree-de-cas": {
+   "textes": 131,
+   "caracteres_max": 175,
+   "caracteres_moyen": 93
+  },
+  "reference-de-cas": {
+   "textes": 13,
+   "caracteres_max": 147,
+   "caracteres_moyen": 69
+  },
+  "passage-de-contexte": {
+   "textes": 13,
+   "caracteres_max": 147,
+   "caracteres_moyen": 92
+  },
+  "corpus-support-rag": {
+   "textes": 4,
+   "caracteres_max": 519,
+   "caracteres_moyen": 324
+  },
+  "garde-fou-corpus": {
+   "textes": 144,
+   "caracteres_max": 107,
+   "caracteres_moyen": 63
+  },
+  "garde-fou-k2": {
+   "textes": 24,
+   "caracteres_max": 73,
+   "caracteres_moyen": 54
+  },
+  "sortie-de-juge": {
+   "textes": 64,
+   "caracteres_max": 207,
+   "caracteres_moyen": 132
+  },
+  "echec-de-verdict": {
+   "textes": 23,
+   "caracteres_max": 330,
+   "caracteres_moyen": 179
+  },
+  "sortie-k2": {
+   "textes": 46,
+   "caracteres_max": 144,
+   "caracteres_moyen": 72
+  }
+ },
+ "plus_longs": [
+  {
+   "source": "corpus-support-rag",
+   "id": "preferences.md",
+   "caracteres": 519,
+   "jetons": 135
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "chaud.json:hors-ligne",
+   "caracteres": 330,
+   "jetons": 75
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "froid.json:hors-ligne",
+   "caracteres": 330,
+   "jetons": 75
+  },
+  {
+   "source": "corpus-support-rag",
+   "id": "projets.md",
+   "caracteres": 300,
+   "jetons": 80
+  },
+  {
+   "source": "corpus-support-rag",
+   "id": "tableaux.md",
+   "caracteres": 263,
+   "jetons": 72
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "chaud.json:palette",
+   "caracteres": 237,
+   "jetons": 63
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "froid.json:palette",
+   "caracteres": 237,
+   "jetons": 63
+  },
+  {
+   "source": "corpus-support-rag",
+   "id": "journal.md",
+   "caracteres": 215,
+   "jetons": 57
+  },
+  {
+   "source": "sortie-de-juge",
+   "id": "rep-prospect-pre-juge:ko-2",
+   "caracteres": 207,
+   "jetons": 54
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "chaud.json:journal",
+   "caracteres": 207,
+   "jetons": 54
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "froid.json:journal",
+   "caracteres": 207,
+   "jetons": 54
+  },
+  {
+   "source": "echec-de-verdict",
+   "id": "inval-prompt-systeme-modifie.json:export",
+   "caracteres": 205,
+   "jetons": 56
+  }
+ ],
+ "pire_cas": {
+  "description": "deux sorties de 512 jetons (plafond du profil target) + identifiants",
+  "caracteres": 3972,
+  "jetons": 879,
+  "caracteres_par_jeton_mesure": 3.84
+ }
+}
