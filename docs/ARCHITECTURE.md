@@ -46,6 +46,7 @@ packs/artisans-btp/
 `pack.yaml` :
 
 ```yaml
+schema_version: 1                  # facultatif (1 par défaut) ; une autre valeur est refusée
 id: artisans-btp
 name: Artisans et BTP
 language: fr
@@ -80,6 +81,14 @@ Cas (`cases/*.yaml`, une liste) :
     - {type: json_field_equals, path: urgent, value: true}
 ```
 
+### 2.0 Schéma versionné et refus des définitions invalides
+
+Les packs (`pack.yaml`, `cases/*.yaml`, `mutations.yaml`) et les cibles (`targets/*.yaml`) portent `schema_version` (entier, **1** si absent). Une autre valeur est refusée (`schema_version 2 non pris en charge (versions connues : 1)`) : un changement incompatible du format incrémente cette version et s'accompagne de la migration des fichiers. Toute clé inconnue (faute de frappe comme `thresold`), tout fichier YAML illisible, tout fichier de `cases/` qui n'est pas en `.yaml` et toute liste mal formée sont aussi refusés. Le message nomme les chemins et les raisons, jamais les valeurs ni les chemins du disque.
+
+- CLI : `groundtruth validate <dossier-de-pack | cible.yaml>` ; une définition invalide donne `Erreur : …` sur la sortie d'erreur et le code 2 (idem pour `run`, `compare`, `benchmark`).
+- API : `GET /packs/{id}`, `POST /runs`, `POST /benchmarks` et `POST /packs/{id}/proposals` répondent **422** avec `{"detail": "<message>"}` pour un pack ou une cible invalide (cible Git comprise), 404 pour un fichier absent. Les listes `GET /packs` et `GET /targets` omettent les éléments invalides (avertissement dans le journal) pour qu'un fichier cassé ne masque pas les autres.
+- Audit des données fictives : `uv run --project backend python -m groundtruth.audit_donnees [--root .] [--out rapport.json]` (code 1 si une anomalie bloquante) : validité des packs, absence de données personnelles réelles (e-mails hors TLD réservé `.invalid`, téléphones, IBAN et cartes à somme de contrôle valide, numéros de sécurité sociale, adresses, prénoms courants), doublons et fuites calibration/validation par empreinte SHA-256 du texte normalisé (jeux K2, garde-fou par embedding, packs), échantillon d'étiquettes à relire tiré avec une graine fixe.
+
 ### 2.1 Blocs métier (champ `system`)
 `speed-to-lead`, `quoting`, `rag`, `receptionist`, `po-erp`, `reactivation`, `reviews`, ou toute autre valeur libre. Ce sont les 7 systèmes vendus par l'agence ; un pack en utilise autant qu'il veut.
 
@@ -112,6 +121,7 @@ passage transmis, la fidélité et la précision avec référence valent zéro.
 Une version du système IA = un modèle + ses prompts. La baseline et la candidate sont deux fichiers (ou le même fichier à deux commits : `git:<ref>:<chemin>`).
 
 ```yaml
+schema_version: 1           # facultatif (1 par défaut), voir § 2.0
 name: triage-k2-v1
 provider: ollama            # ollama | openai (compatible : LiteLLM, FreeLLMAPI) | stub
 model: ifm/k2-horizon:0.9b  # facultatif (vide) pour le fournisseur stub
@@ -191,7 +201,7 @@ Une mutation ignorée (`providers` ne contient pas le fournisseur de la cible) a
 ## 5. CLI (`uv run --project backend groundtruth ...`)
 
 ```
-groundtruth validate packs/<id>                       # vérifie un pack
+groundtruth validate packs/<id>                       # vérifie un pack (ou une cible : validate targets/x.yaml)
 groundtruth run --pack packs/<id> --target targets/x.yaml [--repeats 3] [--workers 2] [--judge ifm/k2-horizon:0.9b]
 groundtruth compare --pack packs/<id> --baseline <cible|git:ref:chemin> --candidate <cible>
                     [--repeats 3] [--out rapport.md] [--json verdict.json] [--fail-on block|warn]
@@ -408,6 +418,7 @@ La préparation à la publication est documentée dans [PUBLICATION.md](PUBLICAT
 | frontend · orchestration | Codex | Page `/orchestration` et navigation livrées (§ 16.2). La page relit l’état et les 20 dernières campagnes toutes les 10 s quand la file est active. La durée totale va de la création à la fin, attente comprise. Si un détail est indisponible, seul le motif d’échec de la campagne concernée manque. Le relevé réel et son actualisation restent visibles. Repli fictif si une source principale est injoignable. 102 tests Vitest, TypeScript, ESLint et build vérifiés. Les réponses HTTP de l’API locale ont été contre-vérifiées lors de la revue. |
 | infra : compose, Terraform, CI | Hermes via Orca | fait (docker-compose api/frontend/ollama cpu+gpu/webhook, Terraform local + module oci optionnel, CI + porte de régression ; paires de la porte limitées aux cibles stub) |
 | packs : 3 niches + mutations, cibles stub-v1 et k2-v1 | Claude Code, Codex | 120 cas métier (40 par pack), dont 85 nouveaux cas nominaux, limites ou pièges. Vérification hors ligne : stub-v1 passe 120/120, le banc détecte les 7 régressions compatibles et les 4 mutations neutres donnent PASS. Les tests de revue de la PR 17 couvrent l'extraction du tableau racine sans ordre, le filtre de routage explicite et les paraphrases du routage évaluées avec un juge simulé. |
+| données et packs en production (§ 2.0) | Hermes via Orca (reprise de Gemini) | fait et vérifié hors ligne, sans Ollama : `schema_version` 1 sur les 4 packs et 3 cibles, clés inconnues et versions inconnues refusées ; pack ou cible invalide → 422 + message (API) et code 2 + message (CLI), alors qu'avant : HTTP 500 sur `GET /packs/{id}`, `GET /packs`, `GET /targets` et `POST /runs` ; audit `groundtruth.audit_donnees` : 131 cas de packs, 0 donnée personnelle, 0 doublon, 0 fuite calibration/validation, 46 étiquettes relues sur 131 (échantillon motivé, [AUDIT-DONNEES.md](AUDIT-DONNEES.md)) ; 38 tests dans `backend/tests/test_donnees.py`. Deux prénoms (« Camille », « Hugo ») remplacés par « A » et « B ». |
 | agents LangGraph (§ 9), cache (§ 10), base vectorielle (§ 11), sorties avant/après (§ 4.1), routes associées | Codex via Orca | fait : 41 tests réussis sans Ollama, 1 intégration ignorée quand le service est indisponible. Le client Qdrant est testé en mode local. Commandes dans `backend/README.md`. |
 | suivi : OpenTelemetry, /metrics, Grafana (§ 12) | Hermes via Orca | fait : spans OTLP (seulement si `OTEL_EXPORTER_OTLP_ENDPOINT`), 6 métriques du § 12 et `GET /metrics`, profil compose `observability` et variable Terraform `observability_enabled`, images épinglées (collecteur 0.166.0, Prometheus v3.16.0, Grafana 13.2.7). Vérifié : pile compose démarrée avec K2 0.9b local (4 appels → 4 spans, cible Prometheus `up`, 18 requêtes du tableau valides), `promtool`, validation du collecteur, `terraform validate` et `plan`. Fusionné avec les agents et le cache : `observe_campaign` enveloppe la campagne et lit `cache.hits/misses` dans le verdict. |
 | workflow n8n d'alerte | Claude Code | fait et publié : webhook `groundtruth-alerte`, journal dans la table n8n « Groundtruth — alertes », testé avec un vrai `alert()` du moteur (BLOCK, HTTP 200) ; canal Telegram/Slack à brancher quand un compte existe (infra/n8n/) |

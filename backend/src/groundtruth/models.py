@@ -4,7 +4,29 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+# Version du schéma des packs (pack.yaml) et des cibles (targets/*.yaml), voir docs/ARCHITECTURE.md § 2 et 3.
+# Un fichier sans `schema_version` est lu comme la version 1. Une version inconnue est refusée.
+SCHEMA_VERSION = 1
+SUPPORTED_SCHEMA_VERSIONS = (1,)
+
+
+class InvalidDefinition(ValueError):
+    """Pack ou cible illisible ou non conforme au schéma ; le message est destiné à l'utilisateur."""
+
+
+class Strict(BaseModel):
+    """Base des définitions chargées depuis des fichiers : une clé inconnue est une faute de frappe."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+def check_schema_version(value: int) -> int:
+    if value not in SUPPORTED_SCHEMA_VERSIONS:
+        known = ", ".join(str(version) for version in SUPPORTED_SCHEMA_VERSIONS)
+        raise ValueError(f"schema_version {value} non pris en charge (versions connues : {known})")
+    return value
 
 
 RAGAS_CHECKS = frozenset({
@@ -12,7 +34,7 @@ RAGAS_CHECKS = frozenset({
 })
 
 
-class Check(BaseModel):
+class Check(Strict):
     type: Literal[
         "json_valid", "json_field_equals", "json_array_equals_unordered", "number_in_range", "contains_any",
         "contains_all", "not_contains", "regex", "max_length", "no_pii",
@@ -66,7 +88,7 @@ def compile_pattern(pattern: str):
         raise ValueError(str(exc)) from exc
 
 
-class Task(BaseModel):
+class Task(Strict):
     id: str
     system: str
     description: str = ""
@@ -74,7 +96,7 @@ class Task(BaseModel):
     checks: list[Check] = Field(default_factory=list)
 
 
-class Case(BaseModel):
+class Case(Strict):
     id: str
     task: str
     input: str
@@ -88,7 +110,7 @@ class Case(BaseModel):
 Probability = Annotated[float, Field(ge=0, le=1)]
 
 
-class Thresholds(BaseModel):
+class Thresholds(Strict):
     min_case_pass_rate: Probability = 0.5
     max_pass_rate_drop: Probability = 0.05
     alpha: Probability = 0.05
@@ -96,17 +118,17 @@ class Thresholds(BaseModel):
     judge_min_score: float = Field(default=3.5, ge=1, le=5)
 
 
-class Replacement(BaseModel):
+class Replacement(Strict):
     source: str = Field(alias="from", min_length=1)
     to: str
 
 
-class StubRuleIndex(BaseModel):
+class StubRuleIndex(Strict):
     task: str
     index: int = Field(ge=0)
 
 
-class MutationAction(BaseModel, extra="forbid"):
+class MutationAction(Strict):
     drop_prompt_line: int | None = Field(default=None, ge=1)
     replace_prompt: Replacement | None = None
     swap_model: str | None = None
@@ -124,7 +146,7 @@ class MutationAction(BaseModel, extra="forbid"):
 Provider = Literal["ollama", "openai", "stub"]
 
 
-class Mutation(BaseModel):
+class Mutation(Strict):
     id: str
     label: Literal["regression", "neutral"]
     providers: list[Provider] | None = None
@@ -132,7 +154,8 @@ class Mutation(BaseModel):
     apply: MutationAction
 
 
-class DomainPack(BaseModel):
+class DomainPack(Strict):
+    schema_version: int = Field(default=SCHEMA_VERSION, strict=True)
     id: str
     name: str
     language: str
@@ -142,6 +165,8 @@ class DomainPack(BaseModel):
     pii_patterns: list[str] = Field(default_factory=list)
     cases: list[Case] = Field(min_length=1)
     mutations: list[Mutation] = Field(default_factory=list)
+
+    _schema_version = field_validator("schema_version")(check_schema_version)
 
     @model_validator(mode="after")
     def validate_pack(self):
@@ -157,13 +182,14 @@ class DomainPack(BaseModel):
         return self
 
 
-class StubRule(BaseModel):
+class StubRule(Strict):
     if_any: list[str]
     then: str
     if_prompt_contains: str | None = None
 
 
-class Target(BaseModel):
+class Target(Strict):
+    schema_version: int = Field(default=SCHEMA_VERSION, strict=True)
     name: str
     provider: Provider
     model: str = ""
@@ -177,6 +203,8 @@ class Target(BaseModel):
     stub_rules: dict[str, list[StubRule]] = Field(default_factory=dict)
     stub_default: dict[str, str] = Field(default_factory=dict)
 
+    _schema_version = field_validator("schema_version")(check_schema_version)
+
     @model_validator(mode="after")
     def require_model(self):
         if self.provider != "stub" and not self.model.strip():
@@ -185,24 +213,48 @@ class Target(BaseModel):
 
 
 def read_yaml(path: Path):
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        where = f" (ligne {mark.line + 1})" if mark else ""
+        raise InvalidDefinition(f"{path.name} : YAML invalide{where}") from exc
+    except UnicodeDecodeError as exc:
+        raise InvalidDefinition(f"{path.name} : encodage UTF-8 attendu") from exc
+
+
+def validate_definition(model, data, label: str):
+    """Valide `data` avec `model` ; le message liste les chemins et les raisons, jamais les valeurs."""
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in error['loc']) or '(racine)'} : {error['msg']}"
+            for error in exc.errors(include_url=False, include_input=False)[:5]
+        )
+        extra = f" (+{exc.error_count() - 5} autres)" if exc.error_count() > 5 else ""
+        raise InvalidDefinition(f"{label} invalide : {details}{extra}") from exc
 
 
 def load_pack(directory: str | Path) -> DomainPack:
     directory = Path(directory)
     data = read_yaml(directory / "pack.yaml")
     if not isinstance(data, dict):
-        raise ValueError("pack.yaml doit contenir un objet")
+        raise InvalidDefinition("pack.yaml doit contenir un objet")
     cases = []
-    for path in sorted((directory / "cases").glob("*.yaml")):
+    cases_dir = directory / "cases"
+    for path in sorted(cases_dir.glob("*")):
+        if path.suffix != ".yaml":
+            raise InvalidDefinition(f"cases/{path.name} : seuls les fichiers .yaml sont lus")
         entries = read_yaml(path)
         if not isinstance(entries, list):
-            raise ValueError(f"{path} doit contenir une liste")
+            raise InvalidDefinition(f"cases/{path.name} doit contenir une liste")
         cases.extend(entries)
     mutations = directory / "mutations.yaml"
-    return DomainPack.model_validate({
-        **data, "cases": cases, "mutations": read_yaml(mutations) if mutations.exists() else [],
-    })
+    loaded = read_yaml(mutations) if mutations.exists() else []
+    if not isinstance(loaded, list):
+        raise InvalidDefinition("mutations.yaml doit contenir une liste")
+    return validate_definition(DomainPack, {**data, "cases": cases, "mutations": loaded}, f"Pack {directory.name}")
 
 
 def load_target(source: str, *, cwd: Path | None = None) -> Target:
@@ -214,5 +266,14 @@ def load_target(source: str, *, cwd: Path | None = None) -> Target:
             ["git", "show", "--end-of-options", f"{ref}:{path}"],
             cwd=cwd, check=True, capture_output=True,
         )
-        return Target.model_validate(yaml.safe_load(result.stdout.decode("utf-8")))
-    return Target.model_validate(read_yaml((cwd or Path.cwd()) / source))
+        try:
+            data = yaml.safe_load(result.stdout.decode("utf-8"))
+        except (yaml.YAMLError, UnicodeDecodeError) as exc:
+            raise InvalidDefinition(f"{path} : YAML invalide") from exc
+        label = f"Cible {path}"
+    else:
+        path = (cwd or Path.cwd()) / source
+        data, label = read_yaml(path), f"Cible {path.name}"
+    if not isinstance(data, dict):
+        raise InvalidDefinition(f"{label} : le fichier doit contenir un objet")
+    return validate_definition(Target, data, label)

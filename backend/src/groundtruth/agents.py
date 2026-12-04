@@ -432,7 +432,10 @@ def design_proposals(directory: Path, pack: DomainPack, count: int, *, logs=None
         proposed = answer.get("cases")
         for entry in proposed if isinstance(proposed, list) else []:
             try:
-                candidates.append(Case.model_validate(entry))
+                # Le modèle ajoute parfois des clés hors format : on les écarte, le pack les refuserait.
+                candidates.append(Case.model_validate(
+                    {key: value for key, value in entry.items() if key in Case.model_fields}
+                    if isinstance(entry, dict) else entry))
             except ValidationError:
                 continue
         tasks = [task.id for task in pack.tasks]

@@ -23,7 +23,7 @@ from .agents import agent_model, configuration_diff, design_proposals, proposal_
 from . import k2
 from .benchmark import benchmark
 from .engine import alert, compare_targets
-from .models import DomainPack, Target, load_pack, load_target
+from .models import DomainPack, InvalidDefinition, Target, load_pack, load_target
 from .reports import json_report, markdown_report
 from .retrieval import FAILURES, search
 from .storage import Database, connect as connect_db, database_path, schema_connection
@@ -139,7 +139,10 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         path = catalog_path(packs, pack_id)
         if not (path / "pack.yaml").is_file():
             raise HTTPException(404, "Pack introuvable")
-        return load_pack(path)
+        try:
+            return load_pack(path)
+        except InvalidDefinition as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     def get_target(source, *, allow_git=False):
         if source.startswith("git:") and allow_git:
@@ -151,13 +154,18 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                 raise HTTPException(422, "Cible Git invalide")
             try:
                 return load_target(source, cwd=root)
+            except InvalidDefinition as exc:
+                raise HTTPException(422, str(exc)) from exc
             except (ValueError, yaml.YAMLError, subprocess.SubprocessError) as exc:
                 raise HTTPException(422, "Cible Git illisible ou invalide") from exc
         name = source.removeprefix("targets/")
         path = catalog_path(targets, name if name.endswith(".yaml") else f"{name}.yaml")
         if path.suffix != ".yaml" or not path.is_file():
             raise HTTPException(404, "Cible introuvable")
-        return load_target(str(path))
+        try:
+            return load_target(str(path))
+        except InvalidDefinition as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     def get_run(run_id):
         with connect() as connection:
@@ -236,7 +244,13 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
 
     @app.get("/packs")
     def list_packs():
-        found = [get_pack(path.parent.name) for path in sorted(packs.glob("*/pack.yaml"))]
+        found = []
+        for path in sorted(packs.glob("*/pack.yaml")):
+            try:
+                found.append(load_pack(path.parent))
+            except InvalidDefinition as exc:
+                # Un pack invalide ne doit pas masquer les autres : il reste refusé par GET /packs/{id}.
+                logging.getLogger(__name__).warning("Pack %s ignoré : %s", path.parent.name, exc)
         return [
             {"id": p.id, "name": p.name, "language": p.language,
              "tasks": len(p.tasks), "cases": len(p.cases)} for p in found
@@ -270,7 +284,11 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     def list_targets():
         result = []
         for path in sorted(targets.glob("*.yaml")):
-            target = get_target(path.name)
+            try:
+                target = load_target(str(path))
+            except InvalidDefinition as exc:
+                logging.getLogger(__name__).warning("Cible %s ignorée : %s", path.name, exc)
+                continue
             result.append({
                 "file": f"targets/{path.name}", "name": target.name,
                 "provider": target.provider, "model": target.model,
