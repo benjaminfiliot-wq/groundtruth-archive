@@ -50,7 +50,7 @@ grafana.{$GT_DOMAIN:groundtruth.localhost} {
 
 status.{$GT_DOMAIN:groundtruth.localhost} {
 	tls internal
-	reverse_proxy host.docker.internal:3011
+	reverse_proxy {$GT_KUMA_UPSTREAM:host.docker.internal:3011}
 }
 
 n8n.{$GT_DOMAIN:groundtruth.localhost} {

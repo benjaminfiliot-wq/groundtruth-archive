@@ -66,6 +66,9 @@ services:
     volumes:
       - ./caddy/production.Caddyfile:/etc/caddy/production.Caddyfile:ro
     command: ["caddy", "run", "--config", "/etc/caddy/production.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      # Instance Uptime Kuma déjà configurée vers laquelle pointe status.<domaine> (hôte:port vu du conteneur).
+      GT_KUMA_UPSTREAM: ${GT_KUMA_UPSTREAM:-host.docker.internal:3011}
     networks:
       groundtruth: {}
       kuma:
