@@ -212,7 +212,7 @@ def load_target(source: str, *, cwd: Path | None = None) -> Target:
             raise ValueError("Syntaxe attendue : git:ref:chemin")
         result = subprocess.run(
             ["git", "show", "--end-of-options", f"{ref}:{path}"],
-            cwd=cwd, check=True, capture_output=True,
+            cwd=cwd, check=True, capture_output=True, timeout=5,
         )
         return Target.model_validate(yaml.safe_load(result.stdout.decode("utf-8")))
     return Target.model_validate(read_yaml((cwd or Path.cwd()) / source))

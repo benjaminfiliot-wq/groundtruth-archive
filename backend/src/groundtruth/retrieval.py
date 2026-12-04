@@ -191,7 +191,9 @@ def index_failures(run_id, pack, verdict):
     if verdict["decision"] in {"WARN", "BLOCK"} and vector_backend() != "memory":
         documents = regression_documents(run_id, pack, verdict)
         if documents:
-            index_documents(vector_store(), FAILURES, {doc.vector_key: doc for doc in documents})
+            model = providers.embedding_model()
+            index_documents(vector_store(model=model), FAILURES,
+                            {doc.vector_key: doc for doc in documents}, model=model)
 
 
 def failure_text(case):

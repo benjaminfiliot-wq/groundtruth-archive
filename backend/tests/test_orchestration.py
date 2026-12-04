@@ -6,12 +6,14 @@ from queue import Queue
 from threading import Event
 from uuid import uuid4
 
+import httpx
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg import sql
 
 from groundtruth import api, providers, runs
+from groundtruth.models import load_target
 from groundtruth.storage import connect
 
 from conftest import FIXTURES, finished_run
@@ -215,3 +217,62 @@ def test_jeton_sur_toutes_les_routes_post(app, monkeypatch):
         assert client.post("/reviews", json={
             "run_id": run["id"], "case_id": "voyant", "label": "ko",
         }).status_code == 200
+
+
+def test_erreurs_et_cors(app, monkeypatch):
+    with TestClient(app, raise_server_exceptions=False) as client:
+        for origin, expected in (("http://localhost:3000", 200), ("https://fictif.invalid", 400)):
+            response = client.options("/runs", headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            })
+            assert response.status_code == expected
+            assert ("access-control-allow-origin" in response.headers) == (expected == 200)
+
+        assert client.post("/runs", json={**REQUEST, "candidate": "inconnue"}).status_code == 404
+        response = client.post("/runs", json={**REQUEST, "repeats": "valeur-fictive"})
+        assert response.status_code == 422
+        assert "valeur-fictive" not in response.text
+        assert client.post("/runs", json={**REQUEST, "repeats": 101}).status_code == 422
+        assert client.post("/reviews", json={
+            "run_id": "fictif", "case_id": "voyant", "label": "ko", "note": "\0",
+        }).status_code == 422
+
+        def broken_pack(_path):
+            raise RuntimeError("détail interne fictif")
+
+        monkeypatch.setattr(api, "load_pack", broken_pack)
+        response = client.get("/packs/fictif")
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Erreur interne du serveur"}
+
+    monkeypatch.setenv("GROUNDTRUTH_CORS_ORIGINS", "*")
+    with pytest.raises(ValueError, match="origines explicites"):
+        api.cors_origins()
+
+
+def test_delai_k2_libere_la_file(app, tmp_path, monkeypatch, caplog):
+    (tmp_path / "targets" / "premiere.yaml").write_text(
+        "name: premier\nprovider: ollama\nmodel: ifm/k2-horizon:0.9b\n", encoding="utf-8",
+    )
+    monkeypatch.setenv("GROUNDTRUTH_MODEL_TIMEOUT", "0.5")
+    monkeypatch.setenv("GROUNDTRUTH_AGENTS", "off")
+
+    def simulated_model(url, *, json, timeout):
+        if json["model"] == "ifm/k2-horizon:0.9b":
+            assert timeout == 0.5
+            raise httpx.ReadTimeout("adresse interne fictive")
+        return httpx.Response(200, json={"message": {"content": "{}"}},
+                              request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", simulated_model)
+    with TestClient(app) as client:
+        first = submit(client, baseline="premiere")
+        second = submit(client, baseline="deuxieme")
+        failed = finished_run(client, first["id"])
+        assert failed["status"] == "error"
+        assert failed["failure_reason"] == "Délai du fournisseur de modèle dépassé"
+        assert finished_run(client, second["id"])["status"] == "done"
+        assert "run_failed" in caplog.text
+        assert "adresse interne fictive" not in caplog.text

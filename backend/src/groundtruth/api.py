@@ -13,9 +13,11 @@ from typing import Literal
 from uuid import uuid4
 
 import yaml
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
+from httpx import TimeoutException
 from pydantic import BaseModel, Field
 
 from . import providers, telemetry
@@ -36,10 +38,10 @@ class RunRequest(BaseModel):
     pack: str
     baseline: str
     candidate: str
-    repeats: int = Field(default=3, ge=1)
+    repeats: int = Field(default=3, ge=1, le=100)
     no_cache: bool = False
     trigger: Literal["manuel", "n8n-nuit", "n8n-relance", "ci"] = "manuel"
-    request_id: str | None = None
+    request_id: str | None = Field(default=None, min_length=1, max_length=256, pattern=r"^[^\x00]*$")
 
 
 class RunJob(BaseModel):
@@ -51,7 +53,7 @@ class RunJob(BaseModel):
 
 
 class ProposalRequest(BaseModel):
-    n: int = Field(default=5, ge=1)
+    n: int = Field(default=5, ge=1, le=100)
     logs: list[str] | None = None
 
 
@@ -59,17 +61,19 @@ class ReviewRequest(BaseModel):
     run_id: str
     case_id: str
     label: Literal["ok", "ko"]
-    note: str = ""
+    note: str = Field(default="", max_length=8192, pattern=r"^[^\x00]*$")
 
 
 class BenchmarkRequest(BaseModel):
     pack: str
     target: str
-    repeats: int = Field(default=1, ge=1)
+    repeats: int = Field(default=1, ge=1, le=100)
     no_cache: bool = False
 
 
 def catalog_path(directory: Path, name: str) -> Path:
+    if "/" in name or "\\" in name or "\0" in name:
+        raise HTTPException(404, "Ressource introuvable")
     path = (directory / name).resolve()
     if path.parent != directory.resolve():
         raise HTTPException(404, "Ressource introuvable")
@@ -79,7 +83,10 @@ def catalog_path(directory: Path, name: str) -> Path:
 def cors_origins() -> list[str]:
     """Origines du frontend autorisées (GROUNDTRUTH_CORS_ORIGINS, séparées par des virgules)."""
     value = os.getenv("GROUNDTRUTH_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
-    return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+    origins = [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+    if "*" in origins:
+        raise ValueError("GROUNDTRUTH_CORS_ORIGINS exige des origines explicites")
+    return origins
 
 
 def require_post_token(authorization: str = Header(default="")):
@@ -132,8 +139,18 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     app = FastAPI(title="Groundtruth", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware, allow_origins=cors_origins(),
-        allow_methods=["GET", "POST"], allow_headers=["*"],
+        allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"],
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, error: RequestValidationError):
+        return JSONResponse(status_code=422, content={"detail": [
+            {key: issue[key] for key in ("loc", "msg", "type")} for issue in error.errors()
+        ]})
+
+    @app.exception_handler(Exception)
+    async def internal_error(_request: Request, _error: Exception):
+        return JSONResponse(status_code=500, content={"detail": "Erreur interne du serveur"})
 
     def get_pack(pack_id):
         path = catalog_path(packs, pack_id)
@@ -179,15 +196,24 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                 repeats=job.repeats, db=db, no_cache=job.no_cache, analyze=True,
             )
             finish_run(db, run_id, verdict)
-        except Exception:
-            logging.getLogger(__name__).exception("Échec de la campagne %s", run_id)
+        except Exception as exc:
+            reason = (
+                "Délai du fournisseur de modèle dépassé" if isinstance(exc, TimeoutException)
+                else "Échec pendant l'exécution de la campagne"
+            )
+            logging.getLogger(__name__).error(json.dumps({
+                "event": "run_failed", "run_id": run_id, "error_type": type(exc).__name__,
+            }))
             with connect() as connection:
                 connection.execute(
                     """UPDATE runs SET status = 'error', finished_at = ?, failure_reason = ?,
                            job = NULL WHERE id = ?""",
-                    (timestamp(), "Échec pendant l'exécution de la campagne", run_id),
+                    (timestamp(), reason, run_id),
                 )
             return
+        logging.getLogger("uvicorn.error").info(json.dumps({
+            "event": "run_completed", "run_id": run_id, "decision": verdict["decision"],
+        }))
         alert(verdict)
 
     @app.get("/health")
@@ -226,9 +252,9 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         return k2.inventory()
 
     @app.get("/search")
-    def search_collection(q: str = Query(min_length=1),
+    def search_collection(q: str = Query(min_length=1, max_length=4096),
                           collection: Literal["gt_cases", "gt_failures"] = FAILURES,
-                          k: int = Query(default=10, ge=1)):
+                          k: int = Query(default=10, ge=1, le=100)):
         try:
             return search(q, collection, k=k, db=db, root=root)
         except ValueError as exc:
