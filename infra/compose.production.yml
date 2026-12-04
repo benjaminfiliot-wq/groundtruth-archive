@@ -1,0 +1,77 @@
+# Surcharge d'exploitation Docker Desktop. Le proxy seul publie un port.
+services:
+  api:
+    image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-api:local
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      GROUNDTRUTH_DATABASE_URL: ${GROUNDTRUTH_DATABASE_URL:?Renseigner GROUNDTRUTH_DATABASE_URL}
+      GROUNDTRUTH_QDRANT_URL: ${GROUNDTRUTH_QDRANT_URL:-http://qdrant:6333}
+      GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:?Renseigner GROUNDTRUTH_API_TOKEN}
+    command: ["/app/.venv/bin/uvicorn", "groundtruth.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/orchestration/status', timeout=5).close()"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+  frontend:
+    image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-frontend:local
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  backup:
+    image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-backup:local
+  webhook:
+    profiles: [webhook-test]
+    ports: !reset []
+  postgres:
+    profiles: !reset []
+    ports: !reset []
+  qdrant:
+    profiles: !reset []
+    ports: !reset []
+  otel-collector:
+    profiles: !reset []
+    ports: !reset []
+  prometheus:
+    profiles: !reset []
+    ports: !reset []
+  grafana:
+    profiles: !reset []
+    ports: !reset []
+  uptime-kuma:
+    profiles: [kuma-standalone] # Le profil de production réutilise le Kuma existant.
+    ports: !reset []
+  langfuse-web:
+    ports: !reset []
+  langfuse-minio:
+    ports: !reset []
+  otel-langfuse:
+    ports: !reset []
+  caddy:
+    profiles: !reset []
+    ports: !override
+      - "127.0.0.1:${CADDY_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./caddy/production.Caddyfile:/etc/caddy/production.Caddyfile:ro
+    command: ["caddy", "run", "--config", "/etc/caddy/production.Caddyfile", "--adapter", "caddyfile"]
+    networks:
+      groundtruth: {}
+      kuma:
+        aliases:
+          - gt-production-proxy
+
+networks:
+  groundtruth:
+    name: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}_groundtruth
+  kuma:
+    external: true
+    name: ${KUMA_DOCKER_NETWORK:-groundtruth}
