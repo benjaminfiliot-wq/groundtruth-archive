@@ -382,3 +382,75 @@ API isolée sur 127.0.0.1:18100 au code de la PR #25, `GROUNDTRUTH_AGENTS=off`, 
 | Alerte n8n | Exécution webhook 647 (succès, 13:17:21.444 UTC), puis sous-workflow 648 (succès). |
 
 Conclusion : la chaîne complète réelle (API → K2 0.9B → verdict → rapport → alerte n8n) fonctionne. Le délai par appel est corrigé d'après ce débit mesuré : `60 + plafond / 4` secondes, soit 188 s pour 512 jetons (au lieu de 71 s).
+
+## Embeddings Qwen3 et cache Warmstart en production (04/12)
+
+Chantier `hermes-embeddings-cache`, créneau Ollama exclusif de 15:00 à 15:14 (Paris), machine décrite plus haut, Ollama 0.40.19, `qwen3-embedding:0.6b` (empreinte `ac6da0df…15621d`) et `ifm/k2-horizon:0.9b` (`097d79b7…120ddf`), données fictives. Les scripts, les JSON bruts et les verdicts sont dans `docs/benchmarks/embeddings-cache/` ; commandes en fin de section. Les essais d'embeddings n'appellent jamais K2. L'API d'essai est isolée (port 8199, base SQLite temporaire, stockage vectoriel en mémoire, webhooks et agents coupés, reranker `none`) et arrêtée par PID.
+
+### Mémoire chargée (`/api/ps`)
+
+| `num_ctx` envoyé | Mémoire chargée | ≤ 1 Go |
+|---|---:|---|
+| aucun (appel du garde-fou avant correction, défaut du serveur : 32 768) | 2,88 Go (2 875 321 220 o) | non |
+| 8 192 (défaut de Groundtruth) | 1,28 Go (1 277 291 396 o) | **non** |
+| 4 096 | 1,01 Go (1 010 953 092 o) | non, de peu |
+| 2 048 | 0,88 Go (877 783 940 o) | oui |
+
+Le critère « ≤ 1 Go » n'est atteint qu'à 2 048 tokens. Le défaut du produit reste 8 192 (documents longs, contexte documenté au § 11) : ce n'est pas modifié pour faire passer le critère.
+
+Défaut trouvé et corrigé : le garde-fou par embedding (`embed_guard.embed`) n'envoyait pas `num_ctx`. Avec le garde-fou actif, la recherche (8 192) et le garde-fou (32 768) se rechargeaient mutuellement dans Ollama et le modèle occupait 2,88 Go. Il envoie maintenant le même contexte que la recherche et lit le modèle normalisé comme le reste du moteur (casse, espaces, `:latest`). Après correction, `/api/ps` indique 8 192 et 1,28 Go après un appel du garde-fou puis un appel de recherche. Tests : `test_guard_embeds_with_the_same_qwen_context_as_retrieval` et `test_guard_profile_is_tied_to_the_embedding_model` (ils échouent sur l'ancien code).
+
+### Recherche, déduplication, similarité, garde-fou sur Qwen3 réel
+
+| Contrôle | Résultat réel |
+|---|---|
+| `GET /search?collection=gt_cases` sur l'API réelle (4 paraphrases, 131 cas, reranker coupé) | rang du cas attendu : 2, 2, 3 et absent des 5 premiers. Chaque requête dure 29 à 31 s : le stockage `memory` est reconstruit à chaque requête, donc les 131 cas sont réencodés à chaque fois. |
+| Rappel@3 sur 28 requêtes du jeu versionné (14 paraphrases et 14 pièges) | BM25 seul **0,536** ; vecteurs seuls **0,893** ; hybride BM25 + vecteurs (RRF) **0,643**. L'hybride est inférieur aux vecteurs seuls sur ce jeu, comme dans la comparaison du 03/12. |
+| Déduplication (`select_proposals`, seuil cosinus 0,90) | variante en majuscules d'un cas existant : cosinus **0,897**, **non rejetée** ; paraphrase : 0,661 conservée ; question sans rapport : 0,328 conservée. Les doublons textuels sont rejetés avant les embeddings (tests hors ligne). |
+| Contrôle `semantic_similarity` (`min: 0.8`) | paraphrase : cosinus 0,661, échec ; phrase hors sujet : 0,248, échec. Le contrôle sépare les deux cas, mais 0,8 est trop strict pour une paraphrase avec Qwen3. |
+| Garde-fou par embedding (`groundtruth.embed_guard_eval.run`, sans K2) | profil construit en 168,5 s ; entrée qualifiée (16 cas de validation, précision 1,0, rappel 1,0) ; sortie qualifiée (32 cas, 1,0 et 1,0) ; juge **non** qualifié (32 cas, précision 1,0, rappel 0,708). Classification réelle avec le profil : consigne d'injection → `injection`, demande ordinaire → `ok`. Contexte chargé ensuite : 8 192. |
+
+### Réindexation
+
+Un seul modèle d'embedding est installé et aucun téléchargement n'est permis : le changement réel de modèle (par exemple vers bge-m3) n'a pas pu être exécuté. Il est couvert hors ligne par `backend/tests/test_embeddings_cache.py` (un espace de vecteurs distinct par modèle : l'ancienne collection reste intacte, la nouvelle est remplie à la demande avec les seuls vecteurs du nouveau modèle ; collections Qdrant isolées ; déduplication par espace). Essai réel du mécanisme avec le même modèle et un autre contexte (8 192 puis 4 096) : deux collections distinctes de 131 vecteurs chacune, ancienne collection intacte. Le cosinus moyen d'un même document entre les deux espaces vaut 1,0 (arrondi à cinq décimales) : le contexte ne change pas les vecteurs de ces textes courts, la séparation par contexte est donc prudente et non nécessaire ici.
+
+### Cache Warmstart sur K2 réel
+
+Pack court `support-rag` (10 cas), `k2-v1-09b` contre `k2-v2-09b`, 1 répétition, 1 worker, base de cache neuve, agents coupés, K2 déjà chargé en mémoire (le temps de chargement du modèle n'est pas compté).
+
+| Passe | Durée | Cache | Verdict |
+|---|---:|---|---|
+| froide | **80,6 s** | 0 réutilisation, 20 absences | BLOCK, 80 % → 70 %, 2 cas critiques régressés (`archive`, `hors-ligne`), 1 corrigé |
+| chaude | **3,5 s** | 20 réutilisations, 0 absence | identique |
+
+Résultats identiques : les 10 cas (sorties, taux, contrôles en échec, latences de génération conservées) sont égaux octet pour octet dans les deux verdicts JSON. Seul `cache` diffère. Aucun appel K2 pendant la passe chaude : 23 fois plus rapide.
+
+Invalidation réelle, une répétition et un cas (base de la campagne ci-dessus) :
+
+| Changement | Cache | Durée |
+|---|---|---:|
+| même cas, autre dossier de pack, même cible | 2 réutilisations, 0 absence (l'identifiant et le dossier du pack n'entrent pas dans la clé) | 4 s |
+| prompt système de la candidate modifié | 1 réutilisation (baseline), 1 absence | 8 s |
+| entrée du cas modifiée | 1 absence, 1 réutilisation | 7 s |
+
+Les autres variations de clé (fournisseur, modèle, gabarit, options, `context_top_k`, réflexion, répétition, passage visible, serveur ou profil K2, modèle d'embedding avec ses graphies équivalentes, forme historique conservée pour bge-m3) sont vérifiées hors ligne par 31 tests (`backend/tests/test_embeddings_cache.py`), dont des campagnes froides/chaudes avec un modèle simulé. Changer seulement le `seed` ne casse pas le cache ; changer le modèle d'embedding le casse (contrat du § 10).
+
+### Limites
+
+- La mémoire de Qwen3 dépasse 1 Go au contexte par défaut (1,28 Go à 8 192) ; seule la valeur 2 048 respecte le critère.
+- Pas de changement réel de modèle d'embedding (un seul modèle installé), pas d'essai réel sur Qdrant ni sur pgvector (le test Postgres est sauté sans base jetable). Les noms de collections sont indépendants du moteur.
+- Avec le stockage `memory`, chaque requête `/search` réencode tout le corpus (≈ 30 s pour 131 cas) : l'index ne persiste pas.
+- La recherche hybride est inférieure aux vecteurs seuls sur ce jeu, la déduplication à 0,90 laisse passer une variante à 0,897 et `semantic_similarity` à 0,8 rejette une paraphrase. Les seuils ne sont pas modifiés ici.
+- Les contrôles Ragas avec embeddings réels et le juge K2 ne sont pas mesurés dans ce chantier.
+- La clé de cache n'inclut pas `base_url` pour les cibles non K2 (forme historique conservée) : deux serveurs servant un même tag partageraient leurs entrées.
+- La passe froide est froide pour le cache, pas pour le modèle K2 (déjà chargé). Une seule mesure de chaque passe, pas de répétition.
+
+Commandes (depuis la racine du dépôt, bash Windows, créneau Ollama pris) :
+
+```
+uv run --project backend --python 3.12 --locked python scripts/preuve_embeddings_cache.py --out docs/benchmarks/embeddings-cache/embeddings-reels.json
+uv run --project backend --python 3.12 --locked python scripts/mesure_memoire_embedding.py
+bash scripts/preuve_cache_froid_chaud.sh docs/benchmarks/embeddings-cache
+GROUNDTRUTH_DB=<base de la passe froide> bash scripts/preuve_cache_invalidation.sh <dossier de travail> docs/benchmarks/embeddings-cache
+uv run --project backend --python 3.12 --locked pytest backend/tests/test_embeddings_cache.py -q
+```
