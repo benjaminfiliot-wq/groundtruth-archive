@@ -4,10 +4,11 @@ import { Card, DecisionBadge, PageHeader, Stat } from "@/components/ui";
 import { CaseDetail } from "@/components/run/CaseDetail";
 import { demoModeEnabled } from "@/lib/api";
 import { demoPack, demoRun, featuredRunId } from "@/lib/demo";
+import { juryModeEnabled } from "@/lib/jury";
 import { formatRate } from "@/lib/verdict";
 
 export default function DemoPage() {
-  if (!demoModeEnabled()) notFound();
+  if (!demoModeEnabled() && !juryModeEnabled()) notFound();
 
   const run = demoRun(featuredRunId);
   if (!run?.verdict) notFound();

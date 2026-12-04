@@ -453,6 +453,16 @@ hébergée avec `GROUNDTRUTH_DEMO_URL`.
 Le build Vercel de production et le parcours Chromium sur le domaine
 public ont été vérifiés. [Démo guidée](https://groundtruth-demo-asus.vercel.app/demo).
 
+L’atelier jury local est un build distinct, activé par
+`NEXT_PUBLIC_GROUNDTRUTH_JURY=true`. Le lanceur crée une base SQLite jetable,
+copie le pack `support-rag` et la seule cible `stub-v1`, puis lie les deux
+processus à la boucle locale. Il écarte la configuration de production et
+coupe les appels Ollama. Le relais limite les écritures à un lancement
+idempotent de cette comparaison, avec une répétition et sans cache. La fiche
+relit le statut en file ou en cours, affiche les sorties et télécharge le
+rapport calculé par FastAPI. Le replay K2 demeure consultable séparément.
+[Exécution et vérification](demo-vercel/atelier-local.md).
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.

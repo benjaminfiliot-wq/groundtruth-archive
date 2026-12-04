@@ -9,6 +9,9 @@ const workspace = mkdtempSync(join(tmpdir(), "groundtruth-e2e-"));
 
 try {
   cpSync(join(root, "packs", "artisans-btp"), join(workspace, "packs", "artisans-btp"), { recursive: true });
+  if (process.env.NEXT_PUBLIC_GROUNDTRUTH_JURY === "true") {
+    cpSync(join(root, "packs", "support-rag"), join(workspace, "packs", "support-rag"), { recursive: true });
+  }
   mkdirSync(join(workspace, "targets"));
   copyFileSync(join(root, "targets", "stub-v1.yaml"), join(workspace, "targets", "stub-v1.yaml"));
 

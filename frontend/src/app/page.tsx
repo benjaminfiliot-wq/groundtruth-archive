@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { JuryLaunch } from "@/components/JuryLaunch";
 import { api, demoModeEnabled } from "@/lib/api";
 import { demoRuns, featuredRunId } from "@/lib/demo";
 import { useApiData } from "@/lib/use-api-data";
+import { juryModeEnabled } from "@/lib/jury";
 import { Card, DecisionBadge, Delta, EmptyState, formatDate, Gate, PageHeader, Stat, StatusPill } from "@/components/ui";
 import type { RunSummary } from "@/lib/types";
 
@@ -12,6 +14,7 @@ export default function HomePage() {
 
   return (
     <>
+      {juryModeEnabled() && <JuryLaunch />}
       {demoModeEnabled() && (
         <Card className="mb-8 space-y-4 p-6">
           <h1 className="text-2xl font-semibold">Détecter les régressions d’une IA locale</h1>

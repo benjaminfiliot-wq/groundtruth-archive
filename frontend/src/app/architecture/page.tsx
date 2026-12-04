@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import { demoModeEnabled } from "@/lib/api";
+import { juryModeEnabled } from "@/lib/jury";
 import { featuredRunId } from "@/lib/demo";
 
 const campaign = `/runs/${featuredRunId}`;
@@ -94,7 +95,7 @@ function ProofLink({ href, label }: { href: string; label: string }) {
 }
 
 export default function ArchitecturePage() {
-  if (!demoModeEnabled()) notFound();
+  if (!demoModeEnabled() && !juryModeEnabled()) notFound();
 
   return (
     <div className="space-y-8">
