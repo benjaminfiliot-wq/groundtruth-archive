@@ -220,7 +220,11 @@ def compare(pack: DomainPack, baseline: Campaign, candidate: Campaign) -> dict:
         reasons.append(f"{len(regressions)} cas en régression")
     if error_cases:
         reasons.append(f"Campagne incomplète : {error_cases}/{len(cases)} cas en erreur")
-        if decision == "PASS":
+        if not compared:
+            # Rien n'a pu être comparé : on ne peut rien garantir, on bloque.
+            decision = "BLOCK"
+            reasons.append("Aucun cas comparable : campagne entièrement en erreur")
+        elif decision == "PASS":
             decision = "WARN"
     return {
         "decision": decision, "reasons": reasons,
