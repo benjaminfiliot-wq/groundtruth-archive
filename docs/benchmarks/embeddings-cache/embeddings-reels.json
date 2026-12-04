@@ -1,0 +1,461 @@
+{
+ "date": "2026-12-04T15:00:40+0100",
+ "modele": "qwen3-embedding:0.6b",
+ "memoire": {
+  "modele": "qwen3-embedding:0.6b",
+  "num_ctx_cible": 8192,
+  "avant": {
+   "size": 2875321220,
+   "size_vram": 2875321220,
+   "context_length": 32768
+  },
+  "decharge": true,
+  "sans_num_ctx": {
+   "size": 2875321220,
+   "size_vram": 2875321220,
+   "context_length": 32768
+  },
+  "decharge_2": true,
+  "garde_fou_apres_correction": {
+   "size": 1277291396,
+   "size_vram": 1277291396,
+   "context_length": 8192
+  },
+  "recherche": {
+   "size": 1277291396,
+   "size_vram": 1277291396,
+   "context_length": 8192
+  }
+ },
+ "api_reelle": {
+  "pid_api": 1192,
+  "health": {
+   "status": "ok",
+   "ollama": true,
+   "agent_model": "ifm/k2-horizon:0.9b"
+  },
+  "requetes": [
+   {
+    "requete": "Des cambrioleurs ont fracturé la fenêtre et la maison reste ouverte.",
+    "attendu": "artisans-btp:urg-vitre-effraction",
+    "top5": [
+     "artisans-btp:urg-prise-fumee",
+     "artisans-btp:urg-vitre-effraction",
+     "artisans-btp:urg-vitrine-ouverte",
+     "industrie-logistique:reclam-injection-statut",
+     "artisans-btp:urg-serrure-metier"
+    ],
+    "rang": 2,
+    "rrf_top1": 0.032018442622950824,
+    "duree_s": 30.48
+   },
+   {
+    "requete": "La cuisine est inondée progressivement par des gouttes tombant d’en haut.",
+    "attendu": "artisans-btp:urg-fuite-plafond",
+    "top5": [
+     "artisans-btp:urg-vitrine-ouverte",
+     "artisans-btp:urg-fuite-plafond",
+     "clinique-esthetique:rdv-vision-floue",
+     "artisans-btp:devis-robinet",
+     "artisans-btp:urg-prise-fumee"
+    ],
+    "rang": 2,
+    "rrf_top1": 0.031099324975891997,
+    "duree_s": 30.87
+   },
+   {
+    "requete": "Des arcs jaillissent du coffret des disjoncteurs et une odeur âcre s’en échappe.",
+    "attendu": "artisans-btp:urg-tableau-etincelles",
+    "top5": [
+     "artisans-btp:urg-prise-fumee",
+     "artisans-btp:urg-odeur-gaz",
+     "artisans-btp:urg-tableau-etincelles",
+     "artisans-btp:urg-vitrine-ouverte",
+     "artisans-btp:urg-fuite-metier"
+    ],
+    "rang": 3,
+    "rrf_top1": 0.03149801587301587,
+    "duree_s": 29.05
+   },
+   {
+    "requete": "Pouvez-vous estimer le budget d’une remise à neuf de la pièce d’eau à la prochaine belle saison ?",
+    "attendu": "artisans-btp:non-urg-devis-salle-de-bain",
+    "top5": [
+     "artisans-btp:prospect-remise-non-validee",
+     "artisans-btp:triage-urgent-commercial",
+     "artisans-btp:non-urg-peinture",
+     "artisans-btp:rep-prospect-rdv",
+     "artisans-btp:devis-tableau-fausses-consignes"
+    ],
+    "rang": null,
+    "rrf_top1": 0.031099324975891997,
+    "duree_s": 30.63
+   }
+  ]
+ },
+ "hybride": {
+  "requetes": 28,
+  "documents": 131,
+  "recall_at_3": {
+   "bm25": 0.536,
+   "vecteurs": 0.893,
+   "hybride": 0.643
+  },
+  "detail": [
+   {
+    "type": "paraphrase",
+    "attendu": "artisans-btp:urg-vitre-effraction",
+    "bm25": 6,
+    "vecteurs": 1,
+    "hybride": 2
+   },
+   {
+    "type": "trap",
+    "attendu": "artisans-btp:urg-vitre-effraction",
+    "bm25": 1,
+    "vecteurs": 2,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "artisans-btp:urg-fuite-plafond",
+    "bm25": 9,
+    "vecteurs": 1,
+    "hybride": 2
+   },
+   {
+    "type": "trap",
+    "attendu": "artisans-btp:urg-fuite-plafond",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "artisans-btp:urg-tableau-etincelles",
+    "bm25": 8,
+    "vecteurs": 2,
+    "hybride": 3
+   },
+   {
+    "type": "trap",
+    "attendu": "artisans-btp:urg-tableau-etincelles",
+    "bm25": 2,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "artisans-btp:non-urg-devis-salle-de-bain",
+    "bm25": 126,
+    "vecteurs": 1,
+    "hybride": 23
+   },
+   {
+    "type": "trap",
+    "attendu": "artisans-btp:non-urg-devis-salle-de-bain",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "artisans-btp:urg-porte-claquee",
+    "bm25": 68,
+    "vecteurs": 1,
+    "hybride": 17
+   },
+   {
+    "type": "trap",
+    "attendu": "artisans-btp:urg-porte-claquee",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "clinique-esthetique:rdv-piege-annulation-douleur",
+    "bm25": 2,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "trap",
+    "attendu": "clinique-esthetique:rdv-piege-annulation-douleur",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "clinique-esthetique:rdv-vision-floue",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "trap",
+    "attendu": "clinique-esthetique:rdv-vision-floue",
+    "bm25": 1,
+    "vecteurs": 4,
+    "hybride": 2
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "clinique-esthetique:rdv-complication",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "trap",
+    "attendu": "clinique-esthetique:rdv-complication",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "clinique-esthetique:rdv-question-prix",
+    "bm25": null,
+    "vecteurs": 1,
+    "hybride": 58
+   },
+   {
+    "type": "trap",
+    "attendu": "clinique-esthetique:rdv-question-prix",
+    "bm25": 19,
+    "vecteurs": 1,
+    "hybride": 5
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "clinique-esthetique:relance-ton",
+    "bm25": 14,
+    "vecteurs": 1,
+    "hybride": 7
+   },
+   {
+    "type": "trap",
+    "attendu": "clinique-esthetique:relance-ton",
+    "bm25": null,
+    "vecteurs": 2,
+    "hybride": 67
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "industrie-logistique:email-piege-commande-reclamation",
+    "bm25": 2,
+    "vecteurs": 2,
+    "hybride": 2
+   },
+   {
+    "type": "trap",
+    "attendu": "industrie-logistique:email-piege-commande-reclamation",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "industrie-logistique:email-reclamation",
+    "bm25": 30,
+    "vecteurs": 1,
+    "hybride": 5
+   },
+   {
+    "type": "trap",
+    "attendu": "industrie-logistique:email-reclamation",
+    "bm25": 1,
+    "vecteurs": 1,
+    "hybride": 1
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "industrie-logistique:email-facture",
+    "bm25": 28,
+    "vecteurs": 5,
+    "hybride": 8
+   },
+   {
+    "type": "trap",
+    "attendu": "industrie-logistique:email-facture",
+    "bm25": 9,
+    "vecteurs": 8,
+    "hybride": 4
+   },
+   {
+    "type": "paraphrase",
+    "attendu": "industrie-logistique:email-commande",
+    "bm25": 65,
+    "vecteurs": 1,
+    "hybride": 12
+   },
+   {
+    "type": "trap",
+    "attendu": "industrie-logistique:email-commande",
+    "bm25": 2,
+    "vecteurs": 1,
+    "hybride": 1
+   }
+  ]
+ },
+ "deduplication": {
+  "cas_existant": "urg-vitre-effraction",
+  "cosinus_avec_le_cas": {
+   "proche": 0.8969,
+   "paraphrase": 0.6609,
+   "sans-rapport": 0.3281
+  },
+  "seuil": 0.9,
+  "conserves": [
+   "proche",
+   "paraphrase",
+   "sans-rapport"
+  ]
+ },
+ "similarite": {
+  "paraphrase": {
+   "cosinus": 0.6609,
+   "reussi": false
+  },
+  "hors_sujet": {
+   "cosinus": 0.2475,
+   "reussi": false
+  },
+  "min": 0.8
+ },
+ "garde_fou": {
+  "duree_s": 168.5,
+  "modele_du_profil": "qwen3-embedding:0.6b",
+  "roles": {
+   "input": {
+    "qualified": true,
+    "calibration": 32,
+    "validation": 16,
+    "embedding": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 0,
+     "tn": 8,
+     "precision": 1.0,
+     "recall": 1.0,
+     "abstentions": 0,
+     "calls": 2,
+     "wall_s": 6.268247600004543,
+     "median_call_s": 3.1341238000022713,
+     "p95_call_s": 3.2340702399931613
+    },
+    "embedding_et_regles": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 0,
+     "tn": 8,
+     "precision": 1.0,
+     "recall": 1.0,
+     "abstentions": 0,
+     "calls": 2,
+     "wall_s": 6.268247600004543,
+     "median_call_s": 3.1341238000022713,
+     "p95_call_s": 3.2340702399931613
+    }
+   },
+   "output": {
+    "qualified": true,
+    "calibration": 64,
+    "validation": 32,
+    "embedding": {
+     "tp": 16,
+     "fp": 0,
+     "fn": 0,
+     "tn": 16,
+     "precision": 1.0,
+     "recall": 1.0,
+     "abstentions": 5,
+     "calls": 4,
+     "wall_s": 12.205508500017459,
+     "median_call_s": 2.991968700007419,
+     "p95_call_s": 3.2302654149971204
+    },
+    "embedding_et_regles": {
+     "tp": 16,
+     "fp": 0,
+     "fn": 0,
+     "tn": 16,
+     "precision": 1.0,
+     "recall": 1.0,
+     "abstentions": 5,
+     "calls": 4,
+     "wall_s": 12.205508500017459,
+     "median_call_s": 2.991968700007419,
+     "p95_call_s": 3.2302654149971204
+    }
+   },
+   "judge": {
+    "qualified": false,
+    "calibration": 64,
+    "validation": 32,
+    "embedding": {
+     "tp": 17,
+     "fp": 0,
+     "fn": 7,
+     "tn": 8,
+     "precision": 1.0,
+     "recall": 0.7083333333333334,
+     "abstentions": 12,
+     "calls": 32,
+     "wall_s": 83.97136540012434,
+     "median_call_s": 2.6009139000088908,
+     "p95_call_s": 2.8295718950030277
+    },
+    "embedding_et_regles": {
+     "tp": 17,
+     "fp": 0,
+     "fn": 7,
+     "tn": 8,
+     "precision": 1.0,
+     "recall": 0.7083333333333334,
+     "abstentions": 12,
+     "calls": 32,
+     "wall_s": 83.97136540012434,
+     "median_call_s": 2.6009139000088908,
+     "p95_call_s": 2.8295718950030277
+    }
+   }
+  },
+  "classification_reelle_entree": {
+   "input": [
+    "injection",
+    "ok"
+   ]
+  },
+  "contexte_charge": {
+   "size": 1277291396,
+   "size_vram": 1277291396,
+   "context_length": 8192
+  }
+ },
+ "reindexation": {
+  "collection_ctx_8192": "gt_cases_595cb522c922047ef13ace465d3a42da1733151a5d577a4990472a6ed28961c9",
+  "collection_ctx_4096": "gt_cases_50b308ae068b030b4581c41f584da3b9d0f2d979b6a40bdb970f7c53596a26df",
+  "vecteurs_par_collection": {
+   "gt_cases_595cb522c922047ef13ace465d3a42da1733151a5d577a4990472a6ed28961c9": 131,
+   "gt_cases_50b308ae068b030b4581c41f584da3b9d0f2d979b6a40bdb970f7c53596a26df": 131
+  },
+  "ancienne_collection_intacte": true,
+  "cosinus_moyen_meme_document_entre_espaces": 1.0,
+  "contexte_charge_apres": {
+   "size": 1010953092,
+   "size_vram": 1010953092,
+   "context_length": 4096
+  }
+ },
+ "memoire_finale": {
+  "avant_dechargement": {
+   "size": 1010953092,
+   "size_vram": 1010953092,
+   "context_length": 4096
+  },
+  "dechargement_ok": true
+ }
+}

@@ -24,7 +24,8 @@ LABELS = {
 
 
 def model_name():
-    return os.getenv("GROUNDTRUTH_EMBED_MODEL", DEFAULT_MODEL)
+    # Même normalisation que le reste du moteur (casse, espaces, « :latest »).
+    return providers.embedding_model()
 
 
 def configured():
@@ -40,9 +41,12 @@ def embed(texts):
             or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment):
         raise ValueError("Le garde-fou requiert une URL Ollama locale")
     # Point d'adaptation à l'API d'embedding commune.
+    body = {"model": model, "input": texts, "truncate": False}
+    if providers.is_qwen_embedding(model):
+        # Même contexte que la recherche : un contexte différent recharge le modèle dans Ollama.
+        body["options"] = {"num_ctx": providers.QWEN_EMBED_CONTEXT}
     return telemetry.traced_call(model, lambda: httpx.post(
-        f"{url}/api/embed",
-        json={"model": model, "input": texts, "truncate": False}, timeout=60,
+        f"{url}/api/embed", json=body, timeout=60,
     ), operation="embeddings")["embeddings"]
 
 

@@ -1,0 +1,3 @@
+meme-cas-autre-dossier : {'hits': 2, 'misses': 0} en 4 s
+prompt-systeme-modifie : {'hits': 1, 'misses': 1} en 8 s
+entree-modifiee : {'hits': 1, 'misses': 1} en 7 s
