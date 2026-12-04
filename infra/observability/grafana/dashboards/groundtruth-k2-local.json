@@ -1,7 +1,7 @@
 {
   "uid": "groundtruth-k2-local",
   "title": "Groundtruth - K2 local",
-  "description": "Débit de K2 Horizon en local (par phase et par modèle), latence des appels, durée des campagnes, décisions et cache. Métriques de GET /metrics (docs/ARCHITECTURE.md § 12).",
+  "description": "Verdicts, durées, cache Warmstart, latences K2, embeddings et file d’orchestration.",
   "tags": [
     "groundtruth",
     "k2",
@@ -10,10 +10,10 @@
   "timezone": "browser",
   "editable": false,
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "time": {
-    "from": "now-6h",
+    "from": "now-15m",
     "to": "now"
   },
   "annotations": {
@@ -836,6 +836,204 @@
           "mode": "multi",
           "sort": "desc"
         }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Latence moyenne K2 par rôle",
+      "description": "Temps côté client, tentatives échouées incluses.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-groundtruth"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (role, model) (rate(groundtruth_k2_call_seconds_sum[$__rate_interval])) / sum by (role, model) (rate(groundtruth_k2_call_seconds_count[$__rate_interval]) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-groundtruth"
+          },
+          "legendFormat": "{{role}} · {{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "title": "Appels d’embedding depuis le démarrage",
+      "description": "Tentatives cumulées par modèle.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-groundtruth"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model) (groundtruth_embedding_calls_total)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-groundtruth"
+          },
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "title": "Taux de cache Warmstart",
+      "description": "Part des recherches en cache qui réussissent. Vide sans recherche.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-groundtruth"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(groundtruth_cache_hits_total[$__rate_interval])) / ((sum(rate(groundtruth_cache_hits_total[$__rate_interval])) + sum(rate(groundtruth_cache_misses_total[$__rate_interval]))) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-groundtruth"
+          },
+          "legendFormat": "Warmstart"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 19,
+      "title": "File d’orchestration",
+      "description": "Campagnes en attente (queued) et en cours (running).",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-groundtruth"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 46,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (groundtruth_queue_runs)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-groundtruth"
+          },
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "title": "Attente la plus longue",
+      "description": "Âge de la plus ancienne campagne en file.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-groundtruth"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(groundtruth_queue_oldest_wait_seconds)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-groundtruth"
+          },
+          "legendFormat": "Attente"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 21,
+      "title": "Campagne en erreur récente",
+      "description": "1 pendant les dix minutes qui suivent le dernier échec, 0 sinon.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-groundtruth"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(groundtruth_last_run_error_timestamp_seconds) < bool 600",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-groundtruth"
+          },
+          "legendFormat": "Erreur récente"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
       }
     }
   ]

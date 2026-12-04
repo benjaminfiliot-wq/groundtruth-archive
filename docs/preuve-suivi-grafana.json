@@ -1,0 +1,287 @@
+{
+  "observe_a": "2026-12-03T15:43:07.811811+00:00",
+  "dashboard": "groundtruth-k2-local",
+  "cible_prometheus": "up",
+  "metriques_lues_dans_metrics": [
+    "groundtruth_cache_hits_total",
+    "groundtruth_cache_misses_total",
+    "groundtruth_campaign_seconds_count",
+    "groundtruth_campaign_seconds_sum",
+    "groundtruth_decisions_total",
+    "groundtruth_embedding_calls_total",
+    "groundtruth_k2_call_seconds_count",
+    "groundtruth_k2_call_seconds_sum",
+    "groundtruth_last_run_error_timestamp_seconds",
+    "groundtruth_model_call_seconds_bucket",
+    "groundtruth_model_call_seconds_count",
+    "groundtruth_model_tokens_per_second_bucket",
+    "groundtruth_model_tokens_per_second_count",
+    "groundtruth_model_tokens_per_second_sum",
+    "groundtruth_queue_oldest_wait_seconds",
+    "groundtruth_queue_runs"
+  ],
+  "metriques_absentes": [],
+  "panneaux": [
+    {
+      "id": 1,
+      "titre": "Écriture : tokens/s moyens",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 20.000000000000004,
+          "max": 20.000000000000004
+        }
+      }
+    },
+    {
+      "id": 2,
+      "titre": "Lecture : tokens/s moyens",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 40.00000000000001,
+          "max": 40.00000000000001
+        }
+      }
+    },
+    {
+      "id": 3,
+      "titre": "Appels de modèle",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 12.400988636363635,
+          "max": 12.400988636363635
+        }
+      }
+    },
+    {
+      "id": 4,
+      "titre": "Campagnes",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 1.2118333333333333,
+          "max": 1.2118333333333333
+        }
+      }
+    },
+    {
+      "id": 5,
+      "titre": "Part de résultats en cache",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 0.5,
+          "max": 0.5
+        }
+      }
+    },
+    {
+      "id": 6,
+      "titre": "Durée moyenne d'une campagne",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 5.464458200003719,
+          "max": 5.464458200003719
+        }
+      }
+    },
+    {
+      "id": 7,
+      "titre": "Tokens par seconde par phase et par modèle",
+      "requetes": {
+        "A": {
+          "points": 14,
+          "min": 20,
+          "max": 40
+        }
+      }
+    },
+    {
+      "id": 8,
+      "titre": "Débit d'écriture : médiane et p95",
+      "requetes": {
+        "A": {
+          "points": 7,
+          "min": 15,
+          "max": 15
+        },
+        "B": {
+          "points": 7,
+          "min": 19.5,
+          "max": 19.5
+        }
+      }
+    },
+    {
+      "id": 9,
+      "titre": "Latence des appels de modèle",
+      "requetes": {
+        "A": {
+          "points": 18,
+          "min": 1.270845840837836,
+          "max": 1.5
+        },
+        "B": {
+          "points": 18,
+          "min": 1.9270845840837838,
+          "max": 1.95
+        }
+      }
+    },
+    {
+      "id": 10,
+      "titre": "Appels de modèle par minute",
+      "requetes": {
+        "A": {
+          "points": 26,
+          "min": 0,
+          "max": 8.992799999999999
+        }
+      }
+    },
+    {
+      "id": 11,
+      "titre": "Durée moyenne d'une campagne par pack et cible",
+      "requetes": {
+        "A": {
+          "points": 1,
+          "min": 5.464458200003719,
+          "max": 5.464458200003719
+        }
+      }
+    },
+    {
+      "id": 12,
+      "titre": "Campagnes terminées",
+      "requetes": {
+        "A": {
+          "points": 25,
+          "min": 0,
+          "max": 1.7446000000000002
+        }
+      }
+    },
+    {
+      "id": 13,
+      "titre": "Décisions sur la période",
+      "requetes": {
+        "A": {
+          "points": 3,
+          "min": 0,
+          "max": 3.1445625
+        }
+      }
+    },
+    {
+      "id": 14,
+      "titre": "Cache : résultats réutilisés et calculés",
+      "requetes": {
+        "A": {
+          "points": 16,
+          "min": 0,
+          "max": 2.044472727272727
+        },
+        "B": {
+          "points": 16,
+          "min": 0,
+          "max": 2.04892
+        }
+      }
+    },
+    {
+      "id": 15,
+      "titre": "Décisions dans le temps",
+      "requetes": {
+        "A": {
+          "points": 48,
+          "min": 0,
+          "max": 3.066709090909091
+        }
+      }
+    },
+    {
+      "id": 16,
+      "titre": "Latence moyenne K2 par rôle",
+      "requetes": {
+        "A": {
+          "points": 7,
+          "min": 0.9767847333375054,
+          "max": 1.0344154500053264
+        }
+      }
+    },
+    {
+      "id": 17,
+      "titre": "Appels d’embedding depuis le démarrage",
+      "requetes": {
+        "A": {
+          "points": 12,
+          "min": 1,
+          "max": 9
+        }
+      }
+    },
+    {
+      "id": 18,
+      "titre": "Taux de cache Warmstart",
+      "requetes": {
+        "A": {
+          "points": 7,
+          "min": 0,
+          "max": 0.5
+        }
+      }
+    },
+    {
+      "id": 19,
+      "titre": "File d’orchestration",
+      "requetes": {
+        "A": {
+          "points": 34,
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    {
+      "id": 20,
+      "titre": "Attente la plus longue",
+      "requetes": {
+        "A": {
+          "points": 17,
+          "min": 0,
+          "max": 0.04494810104370117
+        }
+      }
+    },
+    {
+      "id": 21,
+      "titre": "Campagne en erreur récente",
+      "requetes": {
+        "A": {
+          "points": 17,
+          "min": 0,
+          "max": 0
+        }
+      }
+    }
+  ],
+  "scenario": {
+    "verdicts_stub": [
+      "PASS",
+      "BLOCK"
+    ],
+    "ollama": "HTTP simulé, aucun appel au service réel",
+    "cache_froid": {
+      "hits": 0,
+      "misses": 2
+    },
+    "cache_chaud": {
+      "hits": 2,
+      "misses": 0
+    }
+  }
+}

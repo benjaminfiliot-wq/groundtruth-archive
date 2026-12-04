@@ -197,7 +197,29 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
 
     @app.get("/metrics")
     def metrics():
-        return telemetry.metrics_response()
+        with connect() as connection:
+            rows = connection.execute(
+                """SELECT status, COUNT(*) AS count, MIN(created_at) AS oldest,
+                          MAX(finished_at) AS latest
+                   FROM runs WHERE status IN ('queued', 'running', 'error') GROUP BY status"""
+            ).fetchall()
+        queue = {"queued": 0, "running": 0}
+        oldest_wait = last_error = 0.0
+        for row in rows:
+            status = row["status"]
+            if status in queue:
+                queue[status] = row["count"]
+            if status == "queued":
+                oldest = datetime.fromisoformat(row["oldest"])
+                if oldest.tzinfo is None:
+                    oldest = oldest.replace(tzinfo=timezone.utc)
+                oldest_wait = max(0.0, datetime.now(timezone.utc).timestamp() - oldest.timestamp())
+            if status == "error" and row["latest"]:
+                latest = datetime.fromisoformat(row["latest"])
+                if latest.tzinfo is None:
+                    latest = latest.replace(tzinfo=timezone.utc)
+                last_error = latest.timestamp()
+        return telemetry.metrics_response(queue, oldest_wait, last_error)
 
     @app.get("/k2")
     def k2_status():

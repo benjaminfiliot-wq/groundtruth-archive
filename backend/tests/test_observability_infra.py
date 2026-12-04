@@ -26,7 +26,7 @@ def contract_metrics() -> set[str]:
     """Noms de métriques cités dans la section 12 du contrat."""
     text = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     section = text.split("## 12.", 1)[1].split("## 13.", 1)[0]
-    return set(re.findall(r"groundtruth_[a-z_]+", section))
+    return set(re.findall(r"groundtruth_[a-z0-9_]+", section))
 
 
 def family(name: str) -> str:
@@ -44,11 +44,14 @@ def expressions(board: dict) -> list[str]:
 
 def test_metriques_exposees_identiques_au_contrat():
     families = {metric.name for metric in telemetry.REGISTRY.collect()}
-    assert {family(name) for name in contract_metrics()} == families
+    assert {family(name) for name in contract_metrics()} == families | {
+        "groundtruth_queue_runs", "groundtruth_queue_oldest_wait_seconds",
+        "groundtruth_last_run_error_timestamp_seconds",
+    }
 
 
 def test_dashboard_utilise_uniquement_des_metriques_exposees():
-    names = {name for expr in expressions(dashboard()) for name in re.findall(r"groundtruth_[a-z_]+", expr)}
+    names = {name for expr in expressions(dashboard()) for name in re.findall(r"groundtruth_[a-z0-9_]+", expr)}
     # chaque famille du contrat sert à au moins un panneau, et aucune autre n'est utilisée
     assert {family(name) for name in names} == {family(name) for name in contract_metrics()}
 

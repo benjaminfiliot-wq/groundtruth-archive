@@ -1,0 +1,25 @@
+groups:
+  - name: groundtruth
+    rules:
+      - alert: GroundtruthApiMuette
+        expr: up{job="groundtruth-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Collecte de l'API Groundtruth indisponible
+      - alert: GroundtruthCampagneEnErreur
+        expr: |
+          (time() - groundtruth_last_run_error_timestamp_seconds{job="groundtruth-api"}) < 600
+          and groundtruth_last_run_error_timestamp_seconds{job="groundtruth-api"} > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: Une campagne a échoué dans les dix dernières minutes
+      - alert: GroundtruthFileBloquee
+        expr: groundtruth_queue_oldest_wait_seconds{job="groundtruth-api"} > 900
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Une campagne attend plus de quinze minutes depuis au moins cinq minutes
