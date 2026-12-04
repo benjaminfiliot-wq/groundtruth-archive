@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from groundtruth import providers
 from groundtruth.api import create_app
 from groundtruth.cache import CampaignCache
-from groundtruth.retrieval import VECTOR_SCOPE
+from groundtruth.retrieval import DEFAULT_HYBRID, VECTOR_SCOPE
 from groundtruth.storage import database_path
 from groundtruth.vectors import CASES, DIMENSIONS, FAILURES, PgvectorStore, model_collection, vector_store
 
@@ -77,7 +77,9 @@ def test_postgres_api_cache_and_failure_index(postgres, tmp_path, monkeypatch):
         assert key.startswith(f"{run}:voyant:")
         result, = client.get("/search", params={"q": "voyant"}).json()
         assert result["payload"]["run_id"] == run
-        assert result["rrf_score"] == 2 / 61
+        # Premier rang des deux classements (BM25 et vecteurs) : poids / (k + 1) pour chacun, avec le réglage livré.
+        expected = (DEFAULT_HYBRID.lexical_weight + DEFAULT_HYBRID.vector_weight) / (DEFAULT_HYBRID.rrf_k + 1)
+        assert result["rrf_score"] == pytest.approx(expected)
         assert not (tmp_path / "data").exists()
 
 

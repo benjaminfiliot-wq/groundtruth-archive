@@ -1,5 +1,12 @@
 # Mesures de vitesse de K2 Horizon sur la machine de développement
 
+> **Valeurs à jour au 04/12/2026 (audit final).** Ce fichier est chronologique : une section plus ancienne peut décrire un état dépassé. Valeurs qui font foi :
+> - **Juge K2 0.9B** : provisoire. Température 0 et graine 7 par défaut ; validation 83,3 % de précision et 83,3 % de rappel au seuil 3 (section « requalification officielle »), cascade Qwen3 puis K2 82,1 % et 95,8 %. Le seuil effectif d'une campagne est 3,5 (valeur des packs) ; recalculée sur `docs/benchmarks/k2-09b-juge-temperature0/validation.json`, la validation donne à 3,5 une précision de 54,5 % pour un rappel de 100 % (18 VP, 15 FP, 0 FN, 3 VN).
+> - **Garde-fou de production** : règles et embedding Qwen3, 100 % de précision et de rappel en entrée (16 cas) et en sortie (32 cas). K2 seul n'est pas qualifié.
+> - **Embeddings** : Qwen3-Embedding 0.6B avec `num_ctx` 2 048 (0,88 Go chargé). L'hybride réglé égale les vecteurs seuls (nDCG@10 de validation 0,9262 des deux côtés) ; les mesures à 8 192 et l'ancien réglage (0,643 de rappel@3, 0,939 de validation) sont historiques.
+> - **Assistant n8n** : 7 questions sur 7 justes après la PR #45 (exécutions 797 à 805, compte rendu du chantier) ; le rejeu de 17 h 38 (4 sur 5) précède ce correctif.
+> - **Ragas** : signal hors ligne non bloquant, absent de l'image de production.
+
 Machine : mini-PC Windows 11 Pro, AMD Ryzen 5 7430U (6 cœurs / 12 fils), graphique intégré AMD Radeon (Vega, mémoire partagée), **aucun GPU dédié**, 2 × 16 Go DDR4 à 2 667 MT/s en double canal (≈ 42,7 Go/s théoriques). Ollama 0.40.19. Mesures du 03/12/2026.
 
 Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 160 à 200 tokens générés, contexte 8 192, un seul client à la fois sauf mention contraire. « Lecture » = traitement du prompt, « écriture » = génération.

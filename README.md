@@ -4,6 +4,14 @@ Groundtruth détecte les régressions d’un système IA local quand son modèle
 
 **Candidature à l’ASUS Agent Computer Challenge.** Lors de la campagne locale sur trois métiers fictifs, le passage de K2 Horizon 3.7B q4 à 0.9B a déclenché deux BLOCK et un WARN. Les deux blocages correspondent à des régressions critiques. Une mesure distincte sur le mini-PC sans GPU dédié a relevé 25,5 tokens/s pour le 0.9B. [Voir les conditions, les verdicts et les chiffres détaillés](docs/BENCHMARKS.md).
 
+## État vérifié (audit final du 4 décembre 2026)
+
+- **Prouvé** : 304 tests backend hors Ollama et 111 tests frontend réussis, typecheck, lint et build verts. Production locale derrière Caddy en HTTPS avec huit services, relais d'écriture à jeton, données fictives sans doublon ni fuite, neuf workflows n8n, sauvegarde et restauration réelles. Le scan par motifs des références Git locales n'a identifié aucun secret réel.
+- **Garde-fou** : règles et embedding Qwen3, précision et rappel de 100 % sur de petits jeux d'essai.
+- **Limites assumées** : le juge K2 0.9B reste provisoire (83,3 % de précision et de rappel en validation, sous le minimum de 85 %) et passe par une revue humaine ; l'hybride BM25 et vecteurs n'apporte aucun gain face aux vecteurs seuls ; Ragas est un signal hors ligne non bloquant ; l'instance Uptime Kuma locale n'est pas encore initialisée.
+
+Le détail, avec les commandes et les chiffres : [synthèse de l'architecture](docs/ARCHITECTURE.md#14-état), [mesures](docs/BENCHMARKS.md), [exploitation](docs/EXPLOITATION.md).
+
 ## Essayer sur une machine sans GPU
 
 Prérequis sous Windows PowerShell : une copie locale du dépôt, Python 3.12, uv et Node.js avec npm (Node 26 utilisé pour la vérification). Exécutez les cinq lignes depuis la racine du dépôt. Le premier lancement télécharge les dépendances. Les scénarios utilisent des réponses déterministes et des données fictives. Ce parcours fonctionne sans Ollama ni compte de service.
