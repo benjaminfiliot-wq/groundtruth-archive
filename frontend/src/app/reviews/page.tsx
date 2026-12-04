@@ -130,6 +130,7 @@ function ReviewCard({
   const noteId = `note-${keyOf(item)}`;
 
   async function submit(label: ReviewLabel) {
+    if (offline) return;
     setError(null);
     const record: ReviewRecord = {
       run_id: item.run_id,
@@ -138,11 +139,6 @@ function ReviewCard({
       note: note.trim(),
       created_at: new Date().toISOString(),
     };
-    if (offline) {
-      // Mode démo : rien n'est envoyé, la revue n'est conservée que dans cette page.
-      onSaved(record);
-      return;
-    }
     setSending(label);
     try {
       await api.postReview({ run_id: record.run_id, case_id: record.case_id, label, note: record.note });
@@ -176,6 +172,7 @@ function ReviewCard({
         <label htmlFor={noteId} className="text-xs font-medium text-slate-600">Note (facultative)</label>
         <textarea
           id={noteId}
+          disabled={offline}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           rows={2}
@@ -185,7 +182,7 @@ function ReviewCard({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={sending !== null}
+          disabled={offline || sending !== null}
           onClick={() => submit("ok")}
           className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
         >
@@ -193,13 +190,13 @@ function ReviewCard({
         </button>
         <button
           type="button"
-          disabled={sending !== null}
+          disabled={offline || sending !== null}
           onClick={() => submit("ko")}
           className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
         >
           {sending === "ko" ? "Envoi…" : "KO — sortie inacceptable"}
         </button>
-        {offline ? <span className="text-xs text-slate-500">Mode démo : non envoyé à l&apos;API.</span> : null}
+        {offline ? <span className="text-xs text-slate-500">Les revues se valident sur la machine locale.</span> : null}
         {error ? <span role="alert" className="text-xs text-red-700">{error}</span> : null}
       </div>
     </Card>

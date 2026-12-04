@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, apiBaseUrl, ApiError, DEFAULT_API_URL, loadOrDemo } from "./api";
-import { demoBenchmark, demoBenchmarks, demoReviewQueue, demoReviews, demoRun, demoRuns } from "./demo";
+import { demoBenchmark, demoBenchmarks, demoReviewQueue, demoReviews, demoRun, demoRuns } from "./demo.fixtures";
+import { demoReport, demoRun as capturedRun, demoRuns as capturedRuns, featuredRunId } from "./demo";
 import type { RunSummary, Verdict } from "./types";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -122,18 +123,20 @@ describe("client typé", () => {
   });
 });
 
-describe("repli sur les données de démonstration", () => {
+describe("chargement des données de démonstration", () => {
   it("renvoie les données de l'API quand elle répond", async () => {
     const result = await loadOrDemo(async () => [1], () => [2]);
     expect(result).toEqual({ data: [1], demo: false });
   });
 
-  it("bascule en mode démo quand l'appel échoue", async () => {
+  it("charge les campagnes enregistrées sans appel réseau", async () => {
     vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", "true");
-    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    const result = await loadOrDemo(api.runs, demoRuns);
+    const result = await loadOrDemo(api.runs, capturedRuns);
     expect(result.demo).toBe(true);
-    expect(result.data).toEqual(demoRuns());
+    expect(result.data.map((run) => run.decision)).toEqual(expect.arrayContaining(["BLOCK", "PASS"]));
+    expect(capturedRun(featuredRunId)).toMatchObject({ pack: "support-rag", verdict: { decision: "BLOCK" } });
+    expect(demoReport(featuredRunId)).toContain("Verdict Groundtruth");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each([undefined, "false"])("propage les erreurs avec le mode démo à %s", async (mode) => {

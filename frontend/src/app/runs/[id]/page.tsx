@@ -6,7 +6,7 @@ import { AnalysisBlock } from "@/components/run/AnalysisBlock";
 import { CacheBadge } from "@/components/run/CacheBadge";
 import { CaseDetail } from "@/components/run/CaseDetail";
 import { api, ApiError } from "@/lib/api";
-import { demoRun } from "@/lib/demo";
+import { demoReport, demoRun } from "@/lib/demo";
 import { ragasScores } from "@/lib/ragas";
 import { useApiData } from "@/lib/use-api-data";
 import { Card, DecisionBadge, Delta, EmptyState, formatDate, Gate, PageHeader, Stat, StatusPill } from "@/components/ui";
@@ -52,7 +52,7 @@ function RunView({ run, demo }: { run: RunDetail; demo: boolean }) {
             {formatDate(run.created_at)}
           </>
         }
-        actions={
+        actions={(!demo || demoReport(run.id)) &&
           <a href={api.reportUrl(run.id)} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50">
             Rapport Markdown
           </a>

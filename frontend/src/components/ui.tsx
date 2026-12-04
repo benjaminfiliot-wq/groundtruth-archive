@@ -139,7 +139,6 @@ export function Gate<T>({
     );
   }
   return <>
-    {state.demo && <p role="status" className="mb-3 text-sm text-amber-900">Données de démonstration.</p>}
     {children(state.data, state.demo)}
   </>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, demoModeEnabled } from "@/lib/api";
 import { LOCAL_MODEL } from "@/lib/demo";
 import type { Health } from "@/lib/types";
 
@@ -13,6 +13,7 @@ export function ModelBadge() {
   const [health, setHealth] = useState<Health | null>(null);
 
   useEffect(() => {
+    if (demoModeEnabled()) return;
     let active = true;
     api.health().then(
       (h) => active && setHealth(h),
