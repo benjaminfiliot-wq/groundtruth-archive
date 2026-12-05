@@ -262,7 +262,7 @@ Les POST du navigateur passent par `/api/write/{runs|reviews|benchmarks}` sur l'
 - `docker-compose.yml` : api, frontend, ollama (optionnel, profil `gpu`/`cpu`/`rocm`), webhook de test, le profil `observability` (§ 12) et les profils de la phase 3 `postgres`, `qdrant`, `langfuse`, `ops`, `backup` (§ 13.4). Guide : `infra/README.md`.
 - `infra/terraform/local` : fournisseur Docker (kreuzwerker/docker) qui reproduit la même pile sur la machine (démo `terraform apply`) ; une variable booléenne par profil, toutes fausses par défaut : `observability_enabled` (§ 12), `postgres_enabled`, `qdrant_enabled`, `langfuse_enabled`, `ops_enabled`, `backup_enabled` (§ 13.4).
 - `infra/terraform/oci` (optionnel) : VM Oracle + règles 22/80/443, jamais appliqué sans accord.
-- CI GitHub Actions : tests backend (stub), build frontend, `terraform fmt -check` + `validate`, job `phase3` (§ 13.4 : `docker compose config` par profil, `caddy validate`, collecteur Langfuse, shellcheck, test de restauration Restic), et **porte de régression** sur les PR qui touchent `targets/` ou `packs/` (compare la cible de la branche de base à celle de la PR avec le fournisseur stub, commente le verdict).
+- CI GitHub Actions : tests backend sans Ollama (Postgres/pgvector jetable et jalon sans saut Postgres), Vitest, ESLint, TypeScript, build frontend, `terraform fmt -check` + `validate`, job `phase3` (§ 13.4 : `docker compose config` par profil, `caddy validate`, collecteur Langfuse, shellcheck, test de restauration Restic). La **porte de régression** compare la cible du SHA de base à celle du résultat fusionné avec les packs de la PR et le fournisseur stub. Le résumé du job distingue BLOCK d'une erreur ou d'une comparaison incomplète ; tous trois font échouer le contrôle. Aucun commentaire automatique ni permission d'écriture. Ce contrôle ne qualifie ni l'effet d'un changement du pack lui-même ni un modèle K2 réel.
 
 ## 9. Agents (LangGraph + K2 Horizon en local)
 
@@ -445,6 +445,17 @@ Cette synthèse fait foi. Le reste de la section est un journal de comptes rendu
 | Tests | 🟡 | Backend hors Ollama : 304 réussis, 9 sautés, 2 désélectionnés (312 réussis et 1 sauté lors du passage Hermes avec Postgres jetable) ; frontend : 111 réussis, typecheck, lint et build verts ; CI verte sur les PR #42 à #45 | GitHub ne retourne aucun contrôle pour la PR #46 ; les 2 tests Ollama ne sont pas relancés ; la PR #47 ajoute les tests Postgres en CI |
 
 Le détail par chantier, daté, suit.
+
+**Contre-revue CI (branche candidate locale).** Les gardes rejouent le corps Bash du workflow et vérifient que les codes pytest 1 et 5 deviennent des échecs. Les suites obligatoires doivent avoir exécuté des tests ; tout saut inattendu échoue, y compris Postgres indisponible. Restic peut être absent du processus pytest parce que le job `phase3` vérifie la restauration dans son image ; les tests Ollama sont explicitement exclus. Validation locale : 313 tests backend et 8 Postgres réussis, Vitest/ESLint/TypeScript et build vérifiés, 4 packs et 3 cibles validés, 131 cas comparés par la porte stub. Le job n8n vérifie les sources SDK et exécute la recette Docker isolée dès qu'elle est présente dans la révision testée ; sans elle il ne prétend pas avoir exécuté les workflows. Ce bilan n'atteste pas que GitHub impose les contrôles à la fusion.
+
+Commandes de vérification depuis la racine (sous Windows, renseigner `GT_CI_BASH` avec le chemin vers `bash.exe` de Git for Windows pour les gardes) :
+
+```bash
+uv run --project backend --locked python .github/ci/test_ci.py
+uv run --project backend --locked python .github/ci/check_definitions.py
+uv run --project backend --locked python .github/ci/regression_gate.py "$(git rev-parse origin/main)"
+bash .github/ci/check_n8n.sh
+```
 
 Le chantier Juge 85 a comparé 39 couples configuration-seuil sur 48 cas fictifs réservés à la sélection. La consigne courte au seuil de 3 a obtenu 100 % de précision et 79,2 % de rappel en sélection, puis 83,3 % de précision et de rappel sur 36 jugements en validation. À égalité avec la PR #38 et sous le seuil de 85 %, le juge reste provisoire sous revue humaine. La suite backend hors Ollama donne 313 tests réussis, 9 sautés et 2 désélectionnés. [Commandes et mesures](BENCHMARKS.md#juge-k2-09b-à-85--0412-hermes-puis-codex).
 

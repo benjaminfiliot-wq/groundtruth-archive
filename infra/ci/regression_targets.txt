@@ -7,3 +7,4 @@
 packs/artisans-btp targets/stub-v1.yaml
 packs/clinique-esthetique targets/stub-v1.yaml
 packs/industrie-logistique targets/stub-v1.yaml
+packs/support-rag targets/stub-v1.yaml
