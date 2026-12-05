@@ -2,6 +2,8 @@
 
 ## Point de reprise Groundtruth + n8n
 
+**Avant un créneau, sans interruption :** `bash infra/backup/point-logique-local.sh` ajoute au dépôt existant un instantané tagué `groundtruth-n8n-point-logique` des deux bases (dump PostgreSQL cohérent **par base**, pas de point atomique inter-bases). Il n'arrête rien, ne purge rien et n'initialise aucun dépôt. Le point `8058a1d1` du 05/12 15:52 UTC a été restauré dans deux bases temporaires : BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5`, 11 workflows, deux identifiants chiffrés. Le volume, les fichiers API et la clé n8n n'y figurent pas ; ne pas le présenter comme sauvegarde complète. Utiliser un ID ou le tag voulu, jamais `latest` sans filtre dans le dépôt partagé.
+
 Le dépôt Groundtruth historique ne couvre **pas** n8n. Pour une sauvegarde cohérente des deux services, le responsable prépare un créneau approuvé, arrête les producteurs externes, met les écritures UI et les planifications en pause, vide la file Groundtruth et termine les exécutions n8n en cours. Puis il arrête **n8n** (indisponibilité des webhooks et de l'éditeur) et **l'API** si elle peut écrire dans le volume de données pendant la copie. Ne pas arrêter les deux serveurs Postgres. Sans créneau, faire au plus le dump logique des bases et le déclarer partiel : ne pas assembler ce dump et une copie de volume à chaud comme point de reprise cohérent.
 
 Dans Bash Git depuis la racine du dépôt, après arrêt autorisé, avec le dépôt Restic local existant et sa configuration privée. Identifier les noms avec `docker compose ls` et `docker inspect` en ne demandant que les champs non secrets. Ne pas utiliser `set -x`.
@@ -62,7 +64,7 @@ Le dépôt par défaut est le volume `backup-repo` ; monter un dossier hôte pou
 ```bash
 mkdir -p restauration
 docker compose --profile backup run --rm --no-deps -v "$PWD/restauration:/restore" \
-  --entrypoint restic backup restore latest --target /restore          # ou un identifiant d'instantané
+  --entrypoint restic backup restore latest --tag groundtruth --target /restore  # ou un ID vérifié
 # résultat : restauration/tmp/groundtruth-sauvegarde/{postgres,data}
 ```
 
