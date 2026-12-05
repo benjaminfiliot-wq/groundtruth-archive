@@ -16,6 +16,8 @@ ENV NEXT_PUBLIC_GROUNDTRUTH_API=$NEXT_PUBLIC_GROUNDTRUTH_API
 RUN npm run build
 
 FROM node:22-slim AS run
+ARG GT_SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision=$GT_SOURCE_REVISION
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/public ./public

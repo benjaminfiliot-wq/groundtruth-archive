@@ -1,6 +1,6 @@
 # Orchestration n8n de Groundtruth
 
-Les neuf workflows de la phase 4 sont des fichiers autonomes au format SDK n8n. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
+Les neuf workflows de la phase 4 utilisent le SDK n8n. Les trois workflows qui contiennent l’URL de l’API partagent `gt-config.ts`. Le moteur Python conserve les évaluations, les statistiques et les verdicts.
 
 Les [preuves de production](PRODUCTION.md) donnent les identifiants des exécutions, les conditions d’essai et les limites.
 
@@ -28,7 +28,7 @@ Les [preuves de production](PRODUCTION.md) donnent les identifiants des exécuti
    | Groundtruth — historique des campagnes | `run_id, trigger, pack, baseline, candidate, decision, statut, debut, fin` |
    | Groundtruth — état des services | `service, etat, depuis, detail` |
 
-3. Les trois nœuds HTTP de `GT — API` utilisent `authentication: "none"` tant que le jeton est vide. Pour activer `GROUNDTRUTH_API_TOKEN`, Benjamin crée l’identifiant Header Auth « Groundtruth API » dans n8n, avec l’en-tête `Authorization` et la valeur `Bearer <jeton>`. Sur les deux nœuds **POST**, choisir `genericCredentialType`, le type `httpHeaderAuth` et cet identifiant. Le nœud GET conserve `authentication: "none"`.
+3. En production, configurer les deux nœuds **POST** de `GT — API` selon [la procédure Header Auth](PRODUCTION.md). Le nœud GET conserve `authentication: "none"`.
 4. Pour une nouvelle instance, valider chaque fichier avec `validate_workflow`, puis l’importer et publier les dépendances en premier. Suivre l’ordre du tableau et remplacer dans les fichiers les identifiants de sous-workflows par ceux de l’instance cible. Régler `errorWorkflow` sur l’identifiant de **GT — erreurs** via `update_workflow`, sauf pour ce workflow lui-même. Pour l’Assistant, le nœud Chat Ollama requiert un identifiant Ollama configuré avec `http://host.docker.internal:11434`.
 5. Au moment de publier le routage, désactiver l’ancien workflow d’alerte pour libérer le chemin `groundtruth-alerte`. Conserver l’URL du webhook dans `GROUNDTRUTH_WEBHOOKS`. Pour WARN et BLOCK, le webhook du moteur déclenche la notification. Le routeur reçoit également le verdict du suivi nocturne avec `livre_par_webhook: true`, ce qui supprime le deuxième envoi. Brancher, le cas échéant, la notification Uptime Kuma sur `POST /webhook/groundtruth-surveillance`.
 
@@ -56,6 +56,8 @@ $env:GROUNDTRUTH_WEBHOOKS = "http://localhost:5678/webhook/groundtruth-alerte"
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:1"
 uv run --project backend --python 3.12 --locked uvicorn groundtruth.api:app --host 0.0.0.0 --port 8100
 ```
+
+Sur l’instance n8n de test, utiliser `GROUNDTRUTH_N8N_API_URL=http://host.docker.internal:8100` lors du rendu des sources SDK. La [procédure de production](PRODUCTION.md) donne la commande de rendu.
 
 1. Créer une ligne active avec `artisans-btp`, `targets/stub-v1.yaml` pour les deux cibles et `repeats=1`. Déclencher manuellement la campagne nocturne. Vérifier une ligne `done / PASS` dans l’historique. Déclencher à nouveau le même jour et vérifier que l’identifiant du run est stable.
 2. Sur un environnement de test, préparer une candidate stub fictive dans `targets/` en retirant de la copie de `stub-v1.yaml` la règle `triage_urgence` qui couvre `gaz`. Utiliser une **nouvelle ligne planifiée** pour cette candidate. Vérifier un seul signalement BLOCK de priorité haute et la ligne d’historique correspondante.

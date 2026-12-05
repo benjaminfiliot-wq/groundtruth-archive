@@ -423,6 +423,14 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+**Bascule locale du 05/12** — API déployée sur `c14420d`, digest vérifié, frontend et n8n non recréés. Sauvegarde cohérente `481430f3` restaurée en isolation. Le run K2 `eb78d90154a141c6a78cf4a7651ba7a6` lancé depuis le navigateur donne BLOCK (10 paires, 2 régressions critiques), rapport, revue, alerte n8n unique et rejeu idempotent. Les POST déclenchés par n8n restent non validés tant que l'opérateur n'a pas lié Header Auth. [Preuves et limites](../infra/n8n/PRODUCTION.md#bascule-locale-autorisée-et-recette-réelle-0512).
+
+**Préparation de bascule (05/12)** — Sur `desktop-linux`, le rendu Compose candidat et celui du retour arrière ont passé le précontrôle, avec les montages d'exploitation inchangés. Le point Restic logique `8058a1d1` des deux bases restaure le BLOCK tardif et le catalogue n8n, mais ne couvre ni les volumes ni la clé. Pas de recréation, de publication ou de rejeu sur la pile active sans validation du créneau et du retour arrière. Voir [le précontrôle](../infra/n8n/PRODUCTION.md#bascule-proposée--ne-pas-exécuter-sans-accord).
+
+**Qualification du 05/12 (hors production)** — La PR #51 et le réglage de webhook sont réunis sur une branche locale. Images API/frontend avec révision OCI et digest vérifiés, protections et observabilité contrôlées en lecture seule sur la pile active. La recette fictive PostgreSQL a reçu un BLOCK, conservé une alerte au rejeu et restauré la base et le volume n8n avec un Header Auth fonctionnel. Procédures et résultats dans [PRODUCTION.md](../infra/n8n/PRODUCTION.md) et [Restauration](../infra/backup/restauration.md). Pas de changement en production sans go du responsable.
+
+**Contre-vérification de la chaîne locale (04/12)** — Le BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5` est persisté mais n'a pas atteint n8n : l'API vise un puits Caddy. Les GET n8n → API répondent ; les POST n'ont pas encore d'identifiant dans le graphe actif. Le correctif Compose et la recette isolée sont détaillés dans [les preuves n8n](../infra/n8n/PRODUCTION.md#contre-vérification-finale). La bascule de production n'a pas été exécutée. Le dernier instantané Restic a été restauré dans une base jetable : PASS historique et pgvector présents, BLOCK tardif absent.
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.
@@ -709,7 +717,7 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 - **Python (backend)** garde toute la logique d'évaluation et de raisonnement : campagnes, statistiques, agents LangGraph sur K2, garde-fou, analyse. Elle reste testable par pytest.
 - **n8n** orchestre autour : planifier, enchaîner, attendre, router, notifier, journaliser, surveiller, relancer. Aucun calcul d'évaluation dans n8n.
 - **Règles de conception** : un workflow = une responsabilité et tient sur un écran (6 à 15 nœuds) ; la logique répétée va dans des sous-workflows (`Execute Workflow`) ; chaque workflow a des nœuds nommés en français, une note qui dit ce qu'il fait et le workflow d'erreur `GT — erreurs` ; aucune clé dans le code des workflows.
-- n8n joint l'API par `http://host.docker.internal:8100` (API lancée sur l'hôte, port 8100) et Ollama par `http://host.docker.internal:11434`. Ces deux URL sont posées une seule fois, dans `GT — API` et `GT — surveillance`.
+- En production, n8n joint `http://api:8000` sur le réseau Docker `gt-prod-infra_groundtruth`. Les sources de `GT — API`, `GT — dernière campagne` et `GT — assistant` partagent la constante `infra/n8n/gt-config.ts`. Régler `GROUNDTRUTH_N8N_API_URL` au rendu SDK pour un autre environnement. Le rendu fige l’URL publiée dans les nœuds. Ollama reste joignable par `http://host.docker.internal:11434`.
 
 ### 16.2 Ajouts côté API (Codex, branche `orchestration-api`)
 
@@ -718,7 +726,7 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 - `GET /runs?status=queued,running&since=<ISO>&limit=<n>` combine les filtres facultatifs. `since` est une borne inclusive sur `created_at`, en UTC si le fuseau est omis. Les résultats restent triés du plus récent au plus ancien et exposent `trigger` et `finished_at`.
 - `GET /reviews/queue?limit=<n>` : borne optionnelle ; chaque élément garde sa forme actuelle.
 - `GET /orchestration/status` renvoie `{api: "ok", ollama: bool, queue: {queued, running}, last_run: {id, decision, finished_at} | null, reviews_pending: n}`. `last_run` est la campagne dont la fin est la plus récente, y compris en cas d'échec. La sonde Ollama lit `/api/tags` sans génération.
-- Jeton optionnel `GROUNDTRUTH_API_TOKEN` : s'il est défini, les routes `POST` exigent `Authorization: Bearer <jeton>` (401 sinon) ; les `GET` restent ouvertes en local. Vide = comportement actuel. Le jeton vit dans `backend/.env` (non versionné) et dans un identifiant n8n « Header Auth », jamais dans un workflow.
+- Quand `GROUNDTRUTH_API_TOKEN` est défini, les routes `POST` exigent l’en-tête `Authorization: Bearer <jeton>` et répondent 401 en son absence. Les `GET` restent accessibles en local. En production, le jeton provient de `%USERPROFILE%\.groundtruth-secrets\gt-prod.env`. Dans n8n, seul l’identifiant « Header Auth » doit le contenir. Les deux nœuds POST de `GT — API` utiliseront cet identifiant une fois configuré.
 - Tests pytest pour chaque point (file séquentielle, idempotence, filtres, statut, jeton).
 
 ### 16.3 Workflows (Hermes écrit le code SDK, Claude Code valide, déploie et teste)
