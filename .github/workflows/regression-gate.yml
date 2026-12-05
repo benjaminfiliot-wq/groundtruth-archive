@@ -28,7 +28,7 @@ jobs:
       - name: Installer uv
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
-          python-version-file: backend/.python-version
+          python-version: "3.12"
           enable-cache: true
       - name: Comparer et bloquer sur BLOCK ou erreur
         env:
