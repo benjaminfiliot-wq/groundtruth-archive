@@ -131,6 +131,7 @@ export function sortCases(cases: CaseResult[]): CaseResult[] {
 export const REVIEW_REASON_LABELS: Record<ReviewReason, string> = {
   flaky: "Cas instable : résultat variable d'une répétition à l'autre",
   judge_failed: "Le juge LLM a noté la sortie sous le seuil : à confirmer",
+  judge_review_required: "Le juge ne peut pas approuver ce cas : revue humaine requise, même en cas de PASS",
   similarity_failed: "Similarité sémantique sous le seuil : à confirmer",
   regressed: "Cas régressé : la candidate échoue là où la baseline réussissait",
 };

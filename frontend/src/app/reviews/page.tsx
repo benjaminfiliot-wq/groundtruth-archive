@@ -128,8 +128,10 @@ function ReviewCard({
   const [sending, setSending] = useState<ReviewLabel | null>(null);
   const [error, setError] = useState<string | null>(null);
   const noteId = `note-${keyOf(item)}`;
+  const noteRequired = item.reason === "judge_review_required";
 
   async function submit(label: ReviewLabel) {
+    if (noteRequired && !note.trim()) return;
     setError(null);
     const record: ReviewRecord = {
       run_id: item.run_id,
@@ -173,9 +175,12 @@ function ReviewCard({
         </figure>
       </div>
       <div className="mt-4">
-        <label htmlFor={noteId} className="text-xs font-medium text-slate-600">Note (facultative)</label>
+        <label htmlFor={noteId} className="text-xs font-medium text-slate-600">
+          {noteRequired ? "Note de revue (obligatoire)" : "Note (facultative)"}
+        </label>
         <textarea
           id={noteId}
+          required={noteRequired}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           rows={2}
@@ -185,7 +190,7 @@ function ReviewCard({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          disabled={sending !== null}
+          disabled={sending !== null || (noteRequired && !note.trim())}
           onClick={() => submit("ok")}
           className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
         >
@@ -193,7 +198,7 @@ function ReviewCard({
         </button>
         <button
           type="button"
-          disabled={sending !== null}
+          disabled={sending !== null || (noteRequired && !note.trim())}
           onClick={() => submit("ko")}
           className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
         >

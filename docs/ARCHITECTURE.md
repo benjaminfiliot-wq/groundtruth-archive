@@ -234,7 +234,7 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/metrics` | métriques Prometheus (§ 12) |
 | GET | `/search?q=&collection=&k=` | `[{id, text, payload, rrf_score, rerank_score}]` (§ 13.2), `collection` vaut `gt_failures` (défaut) ou `gt_cases`, `k` vaut 10 par défaut |
 | POST | `/reviews` | `{run_id, case_id, label: ok|ko, note}` (notes humaines, calibrage du juge) |
-| GET | `/reviews/queue?limit=` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
+| GET | `/reviews/queue?limit=` | `[{run_id, case_id, task, reason: judge_review_required|flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
 | GET | `/reviews` | `[{run_id, case_id, label, note, created_at}]` |
 | GET | `/orchestration/status` | `{api, ollama, queue: {queued, running}, last_run, reviews_pending}` (§ 16.2) |
 | POST | `/benchmarks` | corps `{pack, target, repeats}` → `{id, status:"queued"}` |
@@ -251,7 +251,9 @@ fournis, sont déjà anonymisés. La lecture renvoie `[{id, cases}]`, un éléme
 fichier de propositions.
 Les champs `repeats`, `n` et `k` de l'API vont de 1 à 100. La requête de recherche est limitée à 4 096 caractères. Un `request_id` fourni contient de 1 à 256 caractères, et une note de revue jusqu'à 8 192 caractères. Ces deux champs refusent le caractère nul.
 
-Dans la file de revue, la première raison applicable est retenue dans l'ordre `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Les anciennes campagnes peuvent renvoyer `baseline_output: null` et les anciens avis `created_at: null`. Les champs `block` et `result` du benchmark valent `null` tant qu'aucun résultat n'est disponible.
+Dans la file de revue, la première raison applicable est retenue dans l'ordre `judge_review_required`, `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Pour toute nouvelle comparaison avec au moins une cible réelle, un cas doté d'un contrôle `judge` (direct ou hérité) porte `judge_review_required: true`, quelle que soit la note ou l'absence de juge. Il est mis en revue même si le verdict est PASS. Un humain soumet `ok` ou `ko` avec une note non vide via le `POST /reviews` autorisé ; aucun modèle ne lit cet avis comme une autorisation, ne l'écrit automatiquement, ni ne réécrit le verdict historique. La file, et non le seul PASS, sert de vérification avant toute utilisation des cas concernés. Le jeton de service reste un contrôle local, pas une preuve d'identité du relecteur ; pas de déploiement automatique branché sur ce signal. Les anciennes campagnes ne sont pas migrées et peuvent renvoyer `baseline_output: null`, les anciens avis `created_at: null`.
+
+Dans l'instance API unique, un verrou commun sérialise les campagnes avec une cible non stub, les bancs non stub et les propositions (lecture des lots précédents jusqu'à la publication atomique). Les bancs attendent en `queued` avant acquisition, puis `running` ; les propositions restent synchrones. Les champs `block` et `result` valent `null` avant résultat. Après redémarrage, les bancs `queued` ou `running` sont signalés `error` et doivent être soumis à nouveau, contrairement aux campagnes persistantes `queued`. Pas de FIFO entre familles, pas de garantie multi-instance, ni de protection contre une CLI externe, un client Ollama direct ou une requête de recherche indépendante.
 
 ## 7. Frontend (`frontend/`, Next.js + TypeScript + Tailwind)
 Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Le navigateur lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API`. Les erreurs remontent par défaut. Le réglage explicite `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` ouvre le repli sur données fictives et active un bandeau. Ces deux variables sont figées au build de production. La phase 3 ajoute les cas proposés (`/packs/[id]/proposals`), la recherche hybride (`/search`) et les liens Grafana (`NEXT_PUBLIC_GRAFANA_URL`, défaut `http://localhost:3001`) et `/metrics` (§ 13.5).
@@ -285,10 +287,9 @@ commentaires de PR qui republient ce Markdown.
 
 ## 10. Cache de campagne (Warmstart)
 
-Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition, et `think` s'il est défini). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
+Clé v2 = SHA-256 du fournisseur, modèle, prompt système, prompt rendu, options (y compris `seed`), entrée, index de répétition, paramètres du profil effectif K2, URL effective et digest du modèle Ollama. Le digest est lu au début de chaque campagne cible ; en l'absence d'un digest (inventaire indisponible, modèle absent, OpenAI générique), le cache est contourné en lecture et en écriture. Ne pas remplacer un tag pendant une campagne : la provenance est un instantané au démarrage, pas un verrou du serveur. Les clés antérieures ne sont pas réutilisées. Un résultat chaud est réutilisé tel quel et les contrôles sont rejoués. Stockage SQLite ou Postgres (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses` (0/0 si contourné). Pas de cache pour le fournisseur `stub`.
 
-La clé inclut aussi le tag d'embedding. Celui de bge-m3 est implicite dans le
-format historique afin de préserver les entrées existantes de ce modèle.
+La clé inclut aussi le tag d'embedding normalisé, explicite pour tous les modèles.
 Le cache conserve la sortie brute et la latence de génération. Le jury réévalue
 chaque sortie avec les contrôles de la campagne courante. Sans consultation du
 cache (mode forcé ou fournisseur stub), les deux compteurs valent zéro.
@@ -447,6 +448,8 @@ Cette synthèse fait foi. Le reste de la section est un journal de comptes rendu
 Le détail par chantier, daté, suit.
 
 Contre-audit des évaluations sur `3d229a5` : [commandes, résultats bruts et limites](benchmarks/evaluations-finales/README.md). Corrections vérifiées : le banc écarte les comparaisons incomplètes ; les empreintes des jeux K2 sont indépendantes des fins de ligne Git LF/CRLF. Les quatre packs passent sous stub, la recherche hybride ne bat pas les vecteurs seuls, et Ragas demeure un diagnostic local. Aucun seuil ni profil de production n'a changé.
+
+Suivi de la revue indépendante : le cache v2 sépare graines, serveurs et digests ; dans l'API unique, le banc et les propositions partagent le verrou des campagnes modèle. Les nouvelles campagnes réelles ayant des contrôles `judge` passent par une revue humaine avec note, même sur PASS. Cette politique n'est ni une qualification du juge, ni une autorisation de déploiement. [Recette de clôture et limites](benchmarks/evaluations-finales/CLOTURE.md).
 
 Le chantier Juge 85 a comparé 39 couples configuration-seuil sur 48 cas fictifs réservés à la sélection. La consigne courte au seuil de 3 a obtenu 100 % de précision et 79,2 % de rappel en sélection, puis 83,3 % de précision et de rappel sur 36 jugements en validation. À égalité avec la PR #38 et sous le seuil de 85 %, le juge reste provisoire sous revue humaine. La suite backend hors Ollama donne 313 tests réussis, 9 sautés et 2 désélectionnés. [Commandes et mesures](BENCHMARKS.md#juge-k2-09b-à-85--0412-hermes-puis-codex).
 

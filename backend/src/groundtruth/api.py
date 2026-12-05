@@ -2,13 +2,13 @@ import os
 import json
 import logging
 import subprocess
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timezone
 from functools import partial
 from hmac import compare_digest
 from itertools import islice
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 from typing import Literal
 from uuid import uuid4
 
@@ -108,6 +108,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
 
     connect = partial(connect_db, db)
     queue_changed = Event()
+    model_jobs = Lock()
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -134,6 +135,9 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                 if not any(column["name"] == "created_at" for column in columns):
                     connection.execute("ALTER TABLE reviews ADD COLUMN created_at TEXT")
         with run_scheduler(db, execute_run, queue_changed):
+            with connect() as connection:
+                connection.execute("""UPDATE benchmarks SET status = 'error', finished_at = ?
+                                       WHERE status IN ('queued', 'running')""", (timestamp(),))
             yield
 
     app = FastAPI(title="Groundtruth", lifespan=lifespan)
@@ -199,11 +203,13 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
     def execute_run(run_id, payload):
         try:
             job = RunJob.model_validate_json(payload)
-            verdict = telemetry.observe_campaign(
-                job.pack.id, job.candidate.name, compare_targets, job.pack, job.baseline, job.candidate,
-                repeats=job.repeats, db=db, no_cache=job.no_cache, analyze=True,
-            )
-            finish_run(db, run_id, verdict)
+            external = any(target.provider != "stub" for target in (job.baseline, job.candidate))
+            with model_jobs if external else nullcontext():
+                verdict = telemetry.observe_campaign(
+                    job.pack.id, job.candidate.name, compare_targets, job.pack, job.baseline, job.candidate,
+                    repeats=job.repeats, db=db, no_cache=job.no_cache, analyze=True,
+                )
+                finish_run(db, run_id, verdict)
         except Exception as exc:
             reason = (
                 "Délai du fournisseur de modèle dépassé" if isinstance(exc, TimeoutException)
@@ -299,9 +305,10 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         request = request or ProposalRequest()
         pack = get_pack(pack_id)
         try:
-            batch = design_proposals(
-                catalog_path(packs, pack_id), pack, request.n, logs=request.logs, db=db,
-            )
+            with model_jobs:
+                batch = design_proposals(
+                    catalog_path(packs, pack_id), pack, request.n, logs=request.logs, db=db,
+                )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         return {"id": batch["id"], "status": "done"}
@@ -398,8 +405,11 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
         verdict = get_run(review.run_id)["verdict"]
         if verdict is None:
             raise HTTPException(409, "Campagne sans verdict")
-        if not any(case["case_id"] == review.case_id for case in verdict["cases"]):
+        case = next((case for case in verdict["cases"] if case["case_id"] == review.case_id), None)
+        if case is None:
             raise HTTPException(404, "Cas introuvable")
+        if case.get("judge_review_required") and not review.note.strip():
+            raise HTTPException(422, "La revue humaine du juge exige une note")
         with connect() as connection:
             cursor = connection.execute(
                 """INSERT INTO reviews (run_id, case_id, label, note, created_at)
@@ -443,6 +453,7 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
                     continue
                 failed = case["failed_checks"]
                 reasons = {
+                    "judge_review_required": case.get("judge_review_required", False),
                     "flaky": case["flaky"],
                     "judge_failed": "judge" in failed,
                     "similarity_failed": "semantic_similarity" in failed,
@@ -477,11 +488,12 @@ def create_app(root: Path | None = None, db: Database | None = None) -> FastAPI:
 
     def execute_benchmark(benchmark_id, pack, target, request):
         try:
-            with connect() as connection:
-                connection.execute(
-                    "UPDATE benchmarks SET status = 'running' WHERE id = ?", (benchmark_id,),
-                )
-            result = benchmark(pack, target, repeats=request.repeats, no_cache=request.no_cache, db=db)
+            with model_jobs if target.provider != "stub" else nullcontext():
+                with connect() as connection:
+                    connection.execute(
+                        "UPDATE benchmarks SET status = 'running' WHERE id = ?", (benchmark_id,),
+                    )
+                result = benchmark(pack, target, repeats=request.repeats, no_cache=request.no_cache, db=db)
             with connect() as connection:
                 connection.execute(
                     """UPDATE benchmarks SET status = 'done', finished_at = ?, result = ?

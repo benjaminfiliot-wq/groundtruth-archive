@@ -119,7 +119,7 @@ describe("filtres des cas", () => {
 
 describe("revue humaine", () => {
   it("chaque motif du contrat a un libellé", () => {
-    for (const reason of ["flaky", "judge_failed", "similarity_failed", "regressed"] as const) {
+    for (const reason of ["flaky", "judge_failed", "similarity_failed", "regressed", "judge_review_required"] as const) {
       expect(REVIEW_REASON_LABELS[reason]).toBeTruthy();
     }
   });

@@ -13,7 +13,7 @@ import httpx
 import pytest
 from qdrant_client import QdrantClient
 
-from groundtruth import agents, embed_guard, providers, retrieval
+from groundtruth import agents, embed_guard, k2, providers, retrieval
 from groundtruth.cache import CampaignCache, cache_key
 from groundtruth.engine import compare_targets
 from groundtruth.models import Case, Check, Target, load_pack
@@ -46,12 +46,12 @@ def default_embedding(monkeypatch):
     monkeypatch.delenv("GROUNDTRUTH_EMBED_MODEL", raising=False)
 
 
-def test_key_is_stable_and_ignores_seed_and_name():
+def test_key_is_stable_and_ignores_name_but_not_seed():
     reference = key()
     assert reference == key()
     assert len(reference) == 64
     assert key(make_target(name="autre nom")) == reference
-    assert key(make_target(options={"temperature": 0.6, "seed": 99, "context_top_k": 1})) == reference
+    assert key(make_target(options={"temperature": 0.6, "seed": 99, "context_top_k": 1})) != reference
 
 
 @pytest.mark.parametrize("name, target, other", [
@@ -72,16 +72,16 @@ def test_key_changes_when_anything_that_shapes_the_output_changes(name, target, 
     assert key(make_target(**target), **other) != key(), name
 
 
-def test_think_unset_differs_from_false_and_keeps_historic_shape(monkeypatch):
+def test_think_unset_differs_from_false_and_abandons_historic_key(monkeypatch):
     unset = make_target(think=None)
     assert key(unset) != key(make_target(think=False))
-    # Forme historique : aucun élément ajouté pour think absent, ni pour bge-m3.
+    # L'ancienne clé sans provenance ne peut jamais être réutilisée.
     parts = ["ollama", "fixture", "Système fictif", "Entrée : texte\nPassages :\na",
              {"context_top_k": 1, "temperature": 0.6}, "texte", 0]
     legacy = hashlib.sha256(json.dumps(
         parts, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
     monkeypatch.setenv("GROUNDTRUTH_EMBED_MODEL", "bge-m3")
-    assert key(unset) == legacy
+    assert key(unset) != legacy
 
 
 def test_hidden_context_does_not_change_the_key():
@@ -130,6 +130,9 @@ def campaign_env(monkeypatch, tmp_path):
 
     monkeypatch.setattr(providers, "generate", generate)
     monkeypatch.setattr(providers, "ollama_available", lambda: False)
+    monkeypatch.setattr(k2, "installed_models", lambda url: {
+        model: {"digest": model + "-digest"} for model in ("fixture", "fixture-v2")
+    })
     pack = load_pack(FIXTURE_PACK)
     baseline = Target(name="base", provider="ollama", model="fixture", system_prompt="S",
                       options={"temperature": 0.6, "seed": 7})
@@ -167,10 +170,10 @@ def test_each_target_change_invalidates_only_what_changed(campaign_env):
         result = run(campaign_env, baseline, baseline.model_copy(update=change))
         assert result["cache"] == {"hits": count, "misses": count}, change
         assert len(calls) - before == count, change
-    # Le seed seul ne casse jamais le cache.
+    # Une autre graine exige une nouvelle génération.
     before = len(calls)
     result = run(campaign_env, baseline, baseline.model_copy(update={"options": {"temperature": 0.6, "seed": 1}}))
-    assert result["cache"] == {"hits": count * 2, "misses": 0} and len(calls) == before
+    assert result["cache"] == {"hits": count, "misses": count} and len(calls) - before == count
 
 
 def test_changed_pack_case_misses_only_that_case(campaign_env):

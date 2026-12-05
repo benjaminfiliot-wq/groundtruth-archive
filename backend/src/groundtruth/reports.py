@@ -28,6 +28,8 @@ def markdown_report(verdict: dict) -> str:
     lines.extend(f"- {reason}" for reason in verdict["reasons"])
     if verdict.get("error_cases"):
         lines.append(f"- Cas comparés : {verdict['compared_cases']}")
+    if reviews := sum(bool(case.get("judge_review_required")) for case in verdict["cases"]):
+        lines.append(f"- Revue humaine requise par la politique du juge : {reviews} cas ; le verdict n'est pas une approbation.")
     if cache := verdict.get("cache"):
         lines.append(f"- Cache Warmstart : {cache['hits']} réutilisations, {cache['misses']} absences")
     if flags := verdict.get("guardrail"):
