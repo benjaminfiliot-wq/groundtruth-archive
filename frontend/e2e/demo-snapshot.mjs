@@ -126,7 +126,7 @@ try {
     await capture(`propositions-${pack.id}`, /Aucune proposition/);
   }
   const report = await page.request.get(`${origin}/demo/runs/${snapshot.featured_run_id}/report.md`);
-  assert.equal(await report.text(), snapshot.reports[snapshot.featured_run_id]);
+  assert((await report.text()) === snapshot.reports[snapshot.featured_run_id], "Le rapport BLOCK diffère du texte attendu");
   for (const proof of ["BENCHMARKS.txt", "AUDIT.txt", "N8N.txt"]) {
     const evidence = await page.request.get(`${origin}/demo/${proof}`);
     assert(evidence.ok(), proof);

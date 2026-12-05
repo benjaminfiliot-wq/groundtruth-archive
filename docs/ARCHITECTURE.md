@@ -426,13 +426,18 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 Avec `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build, le frontend charge
 `frontend/src/lib/demo-snapshot.json` directement. L’export HTTPS lit
-uniquement des GET et masque les données sensibles. Le fichier interne
-versionné `schema_version: 1` regroupe le détail des campagnes, leurs rapports
-Markdown, les packs, les cibles, les revues, les bancs, les propositions et
-l’état observé de K2 et des services. Le verdict et les types métier gardent
-la forme de l’API. Le frontend sert le Markdown sur
-`GET /demo/runs/{id}/report.md` en texte brut et renvoie 405 sur les routes
-d’écriture en démo.
+uniquement des GET sans jeton et écrit un candidat hors dépôt. Le fichier
+versionné `schema_version: 1` est une projection du contrat de l’API, jamais
+une copie d’un objet brut : deux campagnes et leurs rapports, quatre packs,
+trois cibles, une file de revue déduite des deux cas du replay, et l’état
+observé de K2 et des services. Les notes humaines, propositions et bancs ne
+sont pas collectés ; les listes correspondantes sont vides en démo. Le
+frontend sert les rapports sur `GET /demo/runs/{id}/report.md` en texte brut,
+donne l’empreinte SHA-256 de l’instantané dans l’en-tête du rapport et renvoie
+405 sur les routes d’écriture en démo. Les trois preuves texte sont revues
+séparément ; la CI vérifie aussi la projection, les chaînes sensibles et
+l’inventaire des fichiers publics. [Inventaire et recette de
+livraison](demo-vercel/livraison-lecture-seule.md).
 
 Vérifié avec le BLOCK `9fc2e78c9399463ba7fc8d578b7e8ffb` et le PASS
 `feccb44e641146fe879c3f7fcd4aa8a7`. Les 111 tests Vitest, le typecheck, le lint,

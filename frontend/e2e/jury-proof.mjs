@@ -13,6 +13,7 @@ await mkdir(output, { recursive: true });
 const findings = { origin, pages: {}, proofs: {}, writes: {}, external: [], errors: [] };
 const browser = await chromium.launch();
 const comparable = (text) => text.replace(/\r\n/g, "\n");
+const snapshotSha256 = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
   await context.route("**/*", (route) => {
@@ -53,6 +54,7 @@ try {
     ...await Promise.all(["AUDIT.txt", "BENCHMARKS.txt", "N8N.txt"].map(async (name) =>
       [`/demo/${name}`, await readFile(new URL(`public/demo/${name}`, root), "utf8"), /^text\/plain/])),
     ...Object.entries(snapshot.reports).map(([id, text]) => [`/demo/runs/${id}/report.md`, text, /^text\/plain/]),
+    ["/robots.txt", await readFile(new URL("public/robots.txt", root), "utf8"), /^text\/plain/],
   ]) {
     const response = await context.request.get(origin + path, { maxRedirects: 0 });
     assert.equal(response.status(), 200, path);
@@ -61,6 +63,7 @@ try {
     findings.proofs[path] = {
       matches: text === comparable(expected),
       sha256: createHash("sha256").update(text).digest("hex"),
+      ...(path.endsWith("/report.md") && { snapshotSha256: response.headers()["x-groundtruth-snapshot-sha256"] ?? null }),
       telephoneLike: [...text.matchAll(/(?<!\w)(?:0[1-9]|\+33[ .-]?[1-9])(?:[ .-]?\d{2}){4}\b/g)].length,
     };
   }
@@ -79,4 +82,6 @@ assert.deepEqual(findings.errors, []);
 assert.deepEqual(Object.values(findings.writes), [405, 405, 405]);
 assert(Object.values(findings.proofs).every(({ telephoneLike }) => telephoneLike === 0), "Une preuve contient une chaîne au format de numéro de téléphone");
 assert(Object.values(findings.proofs).every(({ matches }) => matches), "Une preuve diffère de la version locale");
+assert(Object.entries(findings.proofs).filter(([path]) => path.endsWith("/report.md"))
+  .every(([, proof]) => proof.snapshotSha256 === snapshotSha256), "L’empreinte de l’instantané servi diffère de la version attendue");
 assert(Object.values(findings.pages).every(({ headings, overflow, violations }) => headings.length === 1 && !overflow && violations.length === 0), "Écarts d’accessibilité ou de largeur");

@@ -9,6 +9,8 @@ on:
       - "packs/artisans-btp/**"
       - "packs/support-rag/**"
       - "targets/stub-v1.yaml"
+      - "scripts/exporter-demo.py"
+      - "scripts/test_exporter_demo.py"
       - ".github/workflows/e2e-demo.yml"
   pull_request:
     paths: *demo_paths
@@ -53,6 +55,8 @@ jobs:
           NEXT_PUBLIC_GROUNDTRUTH_JURY: "true"
           NEXT_PUBLIC_GROUNDTRUTH_DEMO: "false"
         run: npm run e2e -- jury.spec.ts
+      - name: Contrôler la projection et les artefacts publics
+        run: uv run --project backend --locked python -m unittest discover -s scripts -p test_exporter_demo.py
       - name: Vérifier l’instantané sans API
         working-directory: frontend
         env:

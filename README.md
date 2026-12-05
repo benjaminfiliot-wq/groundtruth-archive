@@ -53,23 +53,24 @@ Les scénarios métier sont fictifs. L’état de K2 et des services correspond 
 relevé d’export. La recherche hybride, les lancements et les validations de
 revue restent disponibles sur la machine locale.
 
-Pour régénérer les données depuis la racine du dépôt, avec Python 3.12 et
-l’accès en lecture au Caddy de production, copier son certificat racine public
-puis lancer l’export HTTPS.
+Pour préparer un nouvel instantané **à relire**, depuis la racine avec Python
+3.12 et l’accès en lecture au Caddy local, copier son certificat racine public
+puis exporter vers un nouveau dossier hors dépôt.
 
 ```powershell
 docker cp gt-prod-infra-caddy-1:/data/caddy/pki/authorities/local/root.crt "$env:TEMP/groundtruth-ca.crt"
-python scripts/exporter-demo.py --ca-file "$env:TEMP/groundtruth-ca.crt"
+$reviewDir = Join-Path $env:TEMP ('groundtruth-revue-' + [guid]::NewGuid())
+python scripts/exporter-demo.py --ca-file "$env:TEMP/groundtruth-ca.crt" --output-dir $reviewDir
+python scripts/exporter-demo.py --check
 ```
 
-Le script lit uniquement des routes GET et remplace
-`frontend/src/lib/demo-snapshot.json` après validation de la présence du BLOCK
-et d’un PASS. Le jeton, s’il est accessible, vient du fichier de secrets local.
-Vérifier le diff de l’instantané avant de l’ajouter au dépôt. La version texte
-des mesures reprend `docs/BENCHMARKS.md`. L’export prépare aussi la synthèse
-d’audit et les preuves n8n en texte. Les adresses et chemins sensibles sont
-masqués. L’API de l’instantané renvoyait des listes vides pour les bancs et
-les propositions.
+Le script lit uniquement des routes GET, sans jeton, et ne modifie aucun
+fichier du dépôt. Une liste de campagnes, packs et champs limite le contenu.
+Les notes de revue, propositions et bancs réels ne sont pas collectés. Les
+trois preuves texte sont des synthèses maintenues séparément. Relire chaque
+artefact avant de copier la version approuvée ; `--check` contrôle l’inventaire
+et les chaînes reconnaissables, mais ne remplace pas cette revue.
+[Inventaire et procédure de mise en ligne](docs/demo-vercel/livraison-lecture-seule.md).
 
 Pour vérifier le build destiné à Vercel, utiliser `frontend/` comme répertoire
 racine du projet Next.js et définir `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build.
@@ -83,6 +84,7 @@ npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 $env:NEXT_PUBLIC_GROUNDTRUTH_DEMO = 'true'
+$env:NEXT_PUBLIC_GROUNDTRUTH_JURY = 'false'
 $env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:1'
 npm.cmd --prefix frontend run build
 node frontend/e2e/demo-snapshot.mjs --jury-proof
