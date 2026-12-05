@@ -1,0 +1,11 @@
+Groundtruth — synthèse publique de l’audit du 4 décembre 2026
+
+Périmètre : version locale auditée à c939d44. Ce relevé daté ne constitue ni une qualification de la pile actuellement déployée ni une autorisation d’ouverture réseau.
+
+Interface : build, lint, TypeScript et 111 tests Vitest réussis lors de l’audit. Accessibilité locale : zéro violation sur les écrans testés ; pas d’audit exhaustif.
+Évaluation : verdicts PASS, WARN et BLOCK, contrôles déterministes et seuils documentés. Banc stub : 10 mutations de régression sur 10 détectées (9 BLOCK, 1 WARN) et aucun faux positif sur ce jeu.
+Données : quatre packs et 131 cas fictifs ; scanner sans correspondance bloquante lors de l’audit ; relecture d’étiquettes sur 46 cas. Le scan ne qualifie pas les sorties futures.
+Modèles : garde-fou règles + Qwen3 à 100 % de précision et de rappel sur de petits jeux. Juge K2 0.9B à 83,3 % de précision et de rappel sur sa validation diagnostique ; sous les 85 %, revue humaine requise. L’analyste peut se tromper ; Ragas reste un signal hors ligne non bloquant.
+Exploitation locale : sauvegarde et restauration testées ; métriques et traces observées. Ces preuves historiques n’attestent pas le routage, la reprise ou les droits de la pile actuellement active.
+
+Cette démonstration rejoue des résultats enregistrés. Elle n’exécute pas K2, ne relie pas les visiteurs à la pile locale et ne permet aucune écriture.

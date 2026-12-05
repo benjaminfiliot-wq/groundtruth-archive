@@ -33,6 +33,70 @@ $env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:18100'; npm.cmd --prefix fr
 
 Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminaux tournent. La comparaison CLI écrit son rapport dans le terminal. Le tableau de bord affiche les campagnes lancées via l’API. Après la démo, arrêtez les deux serveurs, supprimez le dossier temporaire indiqué par `$demoDir` et fermez les terminaux.
 
+## Démo en ligne
+
+[Ouvrir la démo Vercel](https://groundtruth-demo-asus.vercel.app/demo)
+
+**Pour le jury :** utiliser l’[atelier local](docs/demo-vercel/atelier-local.md)
+tant que les correctifs de confidentialité et d’accessibilité ne sont pas
+sur Vercel. [Décision et résultats de recette](docs/demo-vercel/recette-finale.md).
+
+L’interface Next.js peut présenter en lecture seule les campagnes enregistrées
+sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK
+`support-rag` mesuré avec K2 Horizon 0.9B et donne accès aux mesures en texte.
+La campagne PASS a été exécutée avec le fournisseur déterministe `stub`.
+La page « Architecture et preuves » retrace le parcours d’une campagne et
+documente les treize briques de la pile locale, avec leurs preuves et limites.
+Le bouton « Tester la démo guidée » permet d’ouvrir les cas critiques et
+d’examiner leurs réponses avant de consulter le verdict complet.
+Les scénarios métier sont fictifs. L’état de K2 et des services correspond au
+relevé d’export. La recherche hybride, les lancements et les validations de
+revue restent disponibles sur la machine locale.
+
+Pour préparer un nouvel instantané **à relire**, depuis la racine avec Python
+3.12 et l’accès en lecture au Caddy local, copier son certificat racine public
+puis exporter vers un nouveau dossier hors dépôt.
+
+```powershell
+docker cp gt-prod-infra-caddy-1:/data/caddy/pki/authorities/local/root.crt "$env:TEMP/groundtruth-ca.crt"
+$reviewDir = Join-Path $env:TEMP ('groundtruth-revue-' + [guid]::NewGuid())
+python scripts/exporter-demo.py --ca-file "$env:TEMP/groundtruth-ca.crt" --output-dir $reviewDir
+python scripts/exporter-demo.py --check
+```
+
+Le script lit uniquement des routes GET, sans jeton, et ne modifie aucun
+fichier du dépôt. Une liste de campagnes, packs et champs limite le contenu.
+Les notes de revue, propositions et bancs réels ne sont pas collectés. Les
+trois preuves texte sont des synthèses maintenues séparément. Relire chaque
+artefact avant de copier la version approuvée ; `--check` contrôle l’inventaire
+et les chaînes reconnaissables, mais ne remplace pas cette revue.
+[Inventaire et procédure de mise en ligne](docs/demo-vercel/livraison-lecture-seule.md).
+
+Pour vérifier le build destiné à Vercel, utiliser `frontend/` comme répertoire
+racine du projet Next.js et définir `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build.
+Les commandes suivantes se lancent depuis la racine du dépôt avec Chromium
+Playwright installé.
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend exec -- playwright install chromium
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run lint
+$env:NEXT_PUBLIC_GROUNDTRUTH_DEMO = 'true'
+$env:NEXT_PUBLIC_GROUNDTRUTH_JURY = 'false'
+$env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:1'
+npm.cmd --prefix frontend run build
+node frontend/e2e/demo-snapshot.mjs --jury-proof
+```
+
+Le test ouvre les pages avec Chromium headless, sert les rapports depuis
+l’instantané et refuse toute requête du navigateur hors du frontend. Les
+captures sont écrites dans `frontend/test-results/demo/`.
+Pour vérifier une instance hébergée, définir `GROUNDTRUTH_DEMO_URL` à son
+URL HTTPS et suivre la recette (le test strict signale les écarts de l’instance).
+[Voir le relevé de vérification](docs/demo-vercel/README.md).
+
 ## Parcours de la démonstration locale
 
 K2 Horizon 0.9B (IFM, Apache-2.0) est le modèle par défaut des rôles K2, dont le système testé et le juge. Ollama sert Qwen3-Embedding 0.6B par défaut pour les embeddings.

@@ -1,13 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { apiBaseUrl } from "@/lib/api";
+import { apiBaseUrl, demoModeEnabled } from "@/lib/api";
 
 export function proxy(request: NextRequest) {
   if (process.env.NODE_ENV !== "production") return NextResponse.next();
 
   const nonce = randomBytes(16).toString("base64");
   const apiUrl = apiBaseUrl();
-  const apiOrigin = apiUrl.startsWith("/") ? "" : ` ${new URL(apiUrl).origin}`;
+  const apiOrigin = demoModeEnabled() || apiUrl.startsWith("/") ? "" : ` ${new URL(apiUrl).origin}`;
   const policy = [
     "default-src 'self'",
     `script-src 'nonce-${nonce}' 'strict-dynamic'`,

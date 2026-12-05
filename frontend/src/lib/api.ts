@@ -27,7 +27,7 @@ export const REQUEST_TIMEOUT_MS = 4000;
 /** La recherche hybride reclasse ses résultats avec K2 en local : plusieurs minutes sans GPU. */
 export const SEARCH_TIMEOUT_MS = 600_000;
 
-export function demoFallbackEnabled(): boolean {
+export function demoModeEnabled(): boolean {
   return process.env.NEXT_PUBLIC_GROUNDTRUTH_DEMO === "true";
 }
 
@@ -93,7 +93,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  reportUrl: (id: string) => `${apiBaseUrl()}/runs/${seg(id)}/report.md`,
+  reportUrl: (id: string) => `${demoModeEnabled() ? "/demo" : apiBaseUrl()}/runs/${seg(id)}/report.md`,
   /** null tant que l'analyse n'existe pas (l'API répond 404). */
   runAnalysis: async (id: string): Promise<Analysis | null> => {
     try {
@@ -129,16 +129,12 @@ export const api = {
 
 export interface Loaded<T> {
   data: T;
-  /** true si l'API n'a pas répondu et que `data` vient des données fictives. */
+  /** true si les données proviennent de l’instantané. */
   demo: boolean;
 }
 
-/** Appelle l'API et laisse le repli décider comment traiter un échec. */
-export async function loadOrDemo<T>(call: () => Promise<T>, fallback: (error: unknown) => T): Promise<Loaded<T>> {
-  try {
-    return { data: await call(), demo: false };
-  } catch (error) {
-    if (!demoFallbackEnabled()) throw error;
-    return { data: fallback(error), demo: true };
-  }
+/** Charge l’instantané en mode démo ou appelle l’API en mode local. */
+export async function loadOrDemo<T>(call: () => Promise<T>, snapshot: () => T): Promise<Loaded<T>> {
+  if (demoModeEnabled()) return { data: snapshot(), demo: true };
+  return { data: await call(), demo: false };
 }

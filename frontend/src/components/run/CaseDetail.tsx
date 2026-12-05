@@ -43,7 +43,7 @@ function Output({ title, rate, text }: { title: string; rate: number; text: stri
       ) : text === "" ? (
         <p className="rounded border border-slate-200 bg-white p-3 text-xs italic text-slate-500">Sortie vide.</p>
       ) : (
-        <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded border border-slate-200 bg-white p-3 font-mono text-xs">
+        <pre tabIndex={0} aria-label={title} className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded border border-slate-200 bg-white p-3 font-mono text-xs focus-visible:outline-2 focus-visible:outline-blue-800">
           {prettyOutput(text)}
         </pre>
       )}

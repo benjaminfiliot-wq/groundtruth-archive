@@ -423,6 +423,7 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+### Recettes de production locale
 **Bascule locale du 05/12** — API déployée sur `c14420d`, digest vérifié, frontend et n8n non recréés. Sauvegarde cohérente `481430f3` restaurée en isolation. Le run K2 `eb78d90154a141c6a78cf4a7651ba7a6` lancé depuis le navigateur donne BLOCK (10 paires, 2 régressions critiques), rapport, revue, alerte n8n unique et rejeu idempotent. Les POST déclenchés par n8n restent non validés tant que l'opérateur n'a pas lié Header Auth. [Preuves et limites](../infra/n8n/PRODUCTION.md#bascule-locale-autorisée-et-recette-réelle-0512).
 
 **Préparation de bascule (05/12)** — Sur `desktop-linux`, le rendu Compose candidat et celui du retour arrière ont passé le précontrôle, avec les montages d'exploitation inchangés. Le point Restic logique `8058a1d1` des deux bases restaure le BLOCK tardif et le catalogue n8n, mais ne couvre ni les volumes ni la clé. Pas de recréation, de publication ou de rejeu sur la pile active sans validation du créneau et du retour arrière. Voir [le précontrôle](../infra/n8n/PRODUCTION.md#bascule-proposée--ne-pas-exécuter-sans-accord).
@@ -430,6 +431,60 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 **Qualification du 05/12 (hors production)** — La PR #51 et le réglage de webhook sont réunis sur une branche locale. Images API/frontend avec révision OCI et digest vérifiés, protections et observabilité contrôlées en lecture seule sur la pile active. La recette fictive PostgreSQL a reçu un BLOCK, conservé une alerte au rejeu et restauré la base et le volume n8n avec un Header Auth fonctionnel. Procédures et résultats dans [PRODUCTION.md](../infra/n8n/PRODUCTION.md) et [Restauration](../infra/backup/restauration.md). Pas de changement en production sans go du responsable.
 
 **Contre-vérification de la chaîne locale (04/12)** — Le BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5` est persisté mais n'a pas atteint n8n : l'API vise un puits Caddy. Les GET n8n → API répondent ; les POST n'ont pas encore d'identifiant dans le graphe actif. Le correctif Compose et la recette isolée sont détaillés dans [les preuves n8n](../infra/n8n/PRODUCTION.md#contre-vérification-finale). La bascule de production n'a pas été exécutée. Le dernier instantané Restic a été restauré dans une base jetable : PASS historique et pgvector présents, BLOCK tardif absent.
+
+### Démo en lecture seule du 4 décembre 2026
+
+Avec `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build, le frontend charge
+`frontend/src/lib/demo-snapshot.json` directement. L’export HTTPS lit
+uniquement des GET sans jeton et écrit un candidat hors dépôt. Le fichier
+versionné `schema_version: 1` est une projection du contrat de l’API, jamais
+une copie d’un objet brut : deux campagnes et leurs rapports, quatre packs,
+trois cibles, une file de revue déduite des deux cas du replay, et l’état
+observé de K2 et des services. Les notes humaines, propositions et bancs ne
+sont pas collectés ; les listes correspondantes sont vides en démo. Le
+frontend sert les rapports sur `GET /demo/runs/{id}/report.md` en texte brut,
+donne l’empreinte SHA-256 de l’instantané dans l’en-tête du rapport et renvoie
+405 sur les routes d’écriture en démo. Les trois preuves texte sont revues
+séparément ; la CI vérifie aussi la projection, les chaînes sensibles et
+l’inventaire des fichiers publics. [Inventaire et recette de
+livraison](demo-vercel/livraison-lecture-seule.md).
+
+Vérifié avec le BLOCK `9fc2e78c9399463ba7fc8d578b7e8ffb` et le PASS
+`feccb44e641146fe879c3f7fcd4aa8a7`. Les 111 tests Vitest, le typecheck, le lint,
+le build en mode démo et le parcours Chromium headless passent. Le parcours
+couvre les pages des quatre packs, les sorties comparées, le rapport et les
+actions désactivées. [Commandes et captures](demo-vercel/README.md).
+
+La page `/architecture` décrit le flux complet de la campagne et relie
+treize briques aux écrans de la démo ou aux preuves d’audit. Les relevés
+en texte sont générés par l’exporteur depuis le banc, la synthèse de
+l’audit et le rapport d’exécution n8n. Le parcours headless vérifie les
+treize entrées et l’accès aux trois documents en texte brut.
+
+La page `/demo` guide le jury dans les cas critiques enregistrés. Elle relie
+la question et les sorties des deux versions au contrôle en échec, au verdict
+et au rapport. Le même test Chromium peut viser le build local ou une URL
+hébergée avec `GROUNDTRUTH_DEMO_URL`.
+Le build Vercel de production et le parcours Chromium sur le domaine
+public ont été vérifiés. [Démo guidée](https://groundtruth-demo-asus.vercel.app/demo).
+
+L’atelier jury local est un build distinct, activé par
+`NEXT_PUBLIC_GROUNDTRUTH_JURY=true`. Le lanceur crée une base SQLite jetable,
+copie le pack `support-rag` et la seule cible `stub-v1`, puis lie les deux
+processus à la boucle locale. Il écarte la configuration de production et
+coupe les appels Ollama. Le relais limite les écritures à un lancement
+idempotent de cette comparaison, avec une répétition et sans cache. La fiche
+relit le statut en file ou en cours, affiche les sorties et télécharge le
+rapport calculé par FastAPI. Le replay K2 demeure consultable séparément.
+[Exécution et vérification](demo-vercel/atelier-local.md).
+
+Recette indépendante du 4–5 décembre : atelier isolé PASS sur dix paires,
+rapport téléchargé et BLOCK K2 rejoué sans nouvelle génération. Le build
+lecture seule corrigé passe Chromium et les cinq audits axe ; Vercel reste
+à corriger (deux écarts d’accessibilité et un numéro de téléphone non vérifié
+dans une preuve). Aucun redéploiement ni fusion. La CI ajoute les recettes
+isolées de l’atelier et du build lecture seule. [Décision, commandes et
+relevés](demo-vercel/recette-finale.md).
 
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 

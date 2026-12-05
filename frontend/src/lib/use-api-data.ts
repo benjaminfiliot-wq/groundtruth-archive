@@ -15,17 +15,17 @@ export interface PollOptions<T> {
 }
 
 /**
- * Charge des données depuis l'API, avec repli si le mode démo est activé.
- * `call`, `fallback` et `poll` doivent être stables (fonctions de module, useCallback, useMemo).
+ * Charge l’instantané en mode démo ou l’API en mode local.
+ * `call`, `snapshot` et `poll` doivent être stables (fonctions de module, useCallback, useMemo).
  * `reload()` relit sans repasser par l'état de chargement.
  */
-export function useApiData<T>(call: () => Promise<T>, fallback: (error: unknown) => T, poll?: PollOptions<T>) {
+export function useApiData<T>(call: () => Promise<T>, snapshot: () => T, poll?: PollOptions<T>) {
   const [state, setState] = useState<DataState<T>>({ phase: "loading" });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let active = true;
-    loadOrDemo(call, fallback).then(
+    loadOrDemo(call, snapshot).then(
       (result) => {
         if (!active) return;
         setState({ phase: "ready", data: result.data, demo: result.demo });
@@ -38,7 +38,7 @@ export function useApiData<T>(call: () => Promise<T>, fallback: (error: unknown)
     return () => {
       active = false;
     };
-  }, [call, fallback, tick]);
+  }, [call, snapshot, tick]);
 
   const shouldPoll = poll && state.phase === "ready" && !state.demo && poll.while(state.data);
   const everyMs = poll?.everyMs;

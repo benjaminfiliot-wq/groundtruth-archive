@@ -86,6 +86,8 @@ export interface RunRequest {
   baseline: string;
   candidate: string;
   repeats: number;
+  no_cache?: boolean;
+  request_id?: string;
 }
 
 /** POST /runs (réponse) */

@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { K2View } from "@/components/k2/K2View";
 import { api } from "./api";
-import { demoK2Status } from "./demo";
+import { demoK2Status } from "./demo.fixtures";
+import { demoK2Status as capturedK2Status } from "./demo";
 import { parseK2Status, thinkLabel, throughputLabel } from "./k2";
 import { loadK2 } from "./k2-load";
 import type { K2Status } from "./types";
@@ -114,10 +115,10 @@ describe("chargement de la page", () => {
     await expect(loadK2()).resolves.toMatchObject({ phase: "error", message: expect.stringContaining("§ 15.3") });
   });
 
-  it("API injoignable : mode démo", async () => {
+  it("mode démo : lit le relevé sans appel à l’API", async () => {
     vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", "true");
-    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    await expect(loadK2()).resolves.toEqual({ phase: "ready", data: demoK2Status(), demo: true });
+    await expect(loadK2()).resolves.toEqual({ phase: "ready", data: capturedK2Status(), demo: true });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("API injoignable : erreur sans activation de la démo", async () => {

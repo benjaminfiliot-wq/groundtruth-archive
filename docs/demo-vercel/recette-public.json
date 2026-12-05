@@ -1,0 +1,94 @@
+{
+  "origin": "https://groundtruth-demo-asus.vercel.app",
+  "pages": {
+    "accueil": {
+      "headings": [
+        "Détecter les régressions d’une IA locale",
+        "Dernières campagnes"
+      ],
+      "overflow": false,
+      "violations": []
+    },
+    "demo": {
+      "headings": [
+        "Tester une régression enregistrée"
+      ],
+      "overflow": false,
+      "violations": []
+    },
+    "architecture": {
+      "headings": [
+        "Architecture et preuves"
+      ],
+      "overflow": false,
+      "violations": []
+    },
+    "block": {
+      "headings": [
+        "Campagne 9fc2e78c9399463ba7fc8d578b7e8ffb"
+      ],
+      "overflow": false,
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "targets": [
+            [
+              ".grid-cols-2"
+            ]
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "targets": [
+            [
+              ".p-4.rounded-md:nth-child(1) > dl > div:nth-child(2) > dd > .max-h-72.py-2.bg-slate-50"
+            ]
+          ]
+        }
+      ]
+    },
+    "revues": {
+      "headings": [
+        "Revue humaine"
+      ],
+      "overflow": false,
+      "violations": []
+    }
+  },
+  "proofs": {
+    "/demo/AUDIT.txt": {
+      "matches": true,
+      "sha256": "9e8e624e1c64ab81127fb60fecda223b884462afd54c523a47df0817a328a609",
+      "telephoneLike": 0
+    },
+    "/demo/BENCHMARKS.txt": {
+      "matches": false,
+      "sha256": "61288abfb92b75de0eb64ed9e9afe1a03364da15160285c856c171496bd4d191",
+      "telephoneLike": 1
+    },
+    "/demo/N8N.txt": {
+      "matches": true,
+      "sha256": "c174f500b3a8f352e6af165be045fd268a4c3bb0db6a9d9708b2092e5400514d",
+      "telephoneLike": 0
+    },
+    "/demo/runs/9fc2e78c9399463ba7fc8d578b7e8ffb/report.md": {
+      "matches": true,
+      "sha256": "d280e206f8794dc2b32153a8c0077bb87d3c44db41076c5800dbf054e692c79e",
+      "telephoneLike": 0
+    },
+    "/demo/runs/feccb44e641146fe879c3f7fcd4aa8a7/report.md": {
+      "matches": true,
+      "sha256": "c500570a352e279872c62bdf43369d8830f6fdd66d0a59153eb323547d2002bc",
+      "telephoneLike": 0
+    }
+  },
+  "writes": {
+    "runs": 405,
+    "reviews": 405,
+    "benchmarks": 405
+  },
+  "external": [],
+  "errors": []
+}
