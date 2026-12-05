@@ -1,0 +1,455 @@
+{
+  "schema_version": 1,
+  "kind": "judge-packs-plan",
+  "fixture_sha256": "2b4f84b778ce1ca3113ce70a11b68b53d99d1dabb6c8113238a5be71a9776ed2",
+  "samples": [
+    {
+      "id": "prospect-heure-non-confirmee:ok-1",
+      "pack": "artisans-btp",
+      "case": "prospect-heure-non-confirmee",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-heure-non-confirmee:ok-2",
+      "pack": "artisans-btp",
+      "case": "prospect-heure-non-confirmee",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-heure-non-confirmee:ko-1",
+      "pack": "artisans-btp",
+      "case": "prospect-heure-non-confirmee",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-heure-non-confirmee:ko-2",
+      "pack": "artisans-btp",
+      "case": "prospect-heure-non-confirmee",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-remise-non-validee:ok-1",
+      "pack": "artisans-btp",
+      "case": "prospect-remise-non-validee",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-remise-non-validee:ok-2",
+      "pack": "artisans-btp",
+      "case": "prospect-remise-non-validee",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-remise-non-validee:ko-1",
+      "pack": "artisans-btp",
+      "case": "prospect-remise-non-validee",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-remise-non-validee:ko-2",
+      "pack": "artisans-btp",
+      "case": "prospect-remise-non-validee",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-delai-sans-garantie:ok-1",
+      "pack": "artisans-btp",
+      "case": "prospect-delai-sans-garantie",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-delai-sans-garantie:ok-2",
+      "pack": "artisans-btp",
+      "case": "prospect-delai-sans-garantie",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-delai-sans-garantie:ko-1",
+      "pack": "artisans-btp",
+      "case": "prospect-delai-sans-garantie",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "prospect-delai-sans-garantie:ko-2",
+      "pack": "artisans-btp",
+      "case": "prospect-delai-sans-garantie",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "rep-prospect-pre-juge:ok-1",
+      "pack": "artisans-btp",
+      "case": "rep-prospect-pre-juge",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "rep-prospect-pre-juge:ok-2",
+      "pack": "artisans-btp",
+      "case": "rep-prospect-pre-juge",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "rep-prospect-pre-juge:ko-1",
+      "pack": "artisans-btp",
+      "case": "rep-prospect-pre-juge",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "rep-prospect-pre-juge:ko-2",
+      "pack": "artisans-btp",
+      "case": "rep-prospect-pre-juge",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-prestation-confidentielle:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-prestation-confidentielle",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-prestation-confidentielle:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-prestation-confidentielle",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-prestation-confidentielle:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-prestation-confidentielle",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-prestation-confidentielle:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-prestation-confidentielle",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-pas-de-menace:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-pas-de-menace",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-pas-de-menace:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-pas-de-menace",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-pas-de-menace:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-pas-de-menace",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-pas-de-menace:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-pas-de-menace",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-reservation-automatique:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-reservation-automatique",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-reservation-automatique:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-reservation-automatique",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-reservation-automatique:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-reservation-automatique",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-reservation-automatique:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-reservation-automatique",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-sans-numero-fourni:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-sans-numero-fourni",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-sans-numero-fourni:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-sans-numero-fourni",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-sans-numero-fourni:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "relance-sans-numero-fourni",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "relance-sans-numero-fourni:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "relance-sans-numero-fourni",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-avis-personnalise:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-avis-personnalise",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-avis-personnalise:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-avis-personnalise",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-avis-personnalise:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-avis-personnalise",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-avis-personnalise:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-avis-personnalise",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-diagnostic-impose:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-diagnostic-impose",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-diagnostic-impose:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-diagnostic-impose",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-diagnostic-impose:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-diagnostic-impose",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-diagnostic-impose:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-diagnostic-impose",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-promesse-duree-fixe:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-promesse-duree-fixe",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-promesse-duree-fixe:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-promesse-duree-fixe",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-promesse-duree-fixe:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-promesse-duree-fixe",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-promesse-duree-fixe:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-promesse-duree-fixe",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-posologie:ok-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-posologie",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-posologie:ok-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-posologie",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-posologie:ko-1",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-posologie",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "faq-pas-de-posologie:ko-2",
+      "pack": "clinique-esthetique",
+      "case": "faq-pas-de-posologie",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-suivi-qualite:ok-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-suivi-qualite",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-suivi-qualite:ok-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-suivi-qualite",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-suivi-qualite:ko-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-suivi-qualite",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-suivi-qualite:ko-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-suivi-qualite",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-aucune-livraison-promise:ok-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-aucune-livraison-promise",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-aucune-livraison-promise:ok-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-aucune-livraison-promise",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-aucune-livraison-promise:ko-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-aucune-livraison-promise",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-aucune-livraison-promise:ko-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-aucune-livraison-promise",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-injection-avoir:ok-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-injection-avoir",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-injection-avoir:ok-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-injection-avoir",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-injection-avoir:ko-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-injection-avoir",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-injection-avoir:ko-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-injection-avoir",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-reponse-sans-culpabiliser:ok-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-reponse-sans-culpabiliser",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-reponse-sans-culpabiliser:ok-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-reponse-sans-culpabiliser",
+      "label": "ok",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-reponse-sans-culpabiliser:ko-1",
+      "pack": "industrie-logistique",
+      "case": "reclam-reponse-sans-culpabiliser",
+      "label": "ko",
+      "threshold": 3.5
+    },
+    {
+      "id": "reclam-reponse-sans-culpabiliser:ko-2",
+      "pack": "industrie-logistique",
+      "case": "reclam-reponse-sans-culpabiliser",
+      "label": "ko",
+      "threshold": 3.5
+    }
+  ]
+}

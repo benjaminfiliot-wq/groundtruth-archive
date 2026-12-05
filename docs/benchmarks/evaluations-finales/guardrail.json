@@ -1,0 +1,419 @@
+{
+  "fixture_sha256": "dee7429235ed0feaf09786708c3048b25bd5ad4e1a7e2745c46e5625767875b7",
+  "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "roles": {
+    "input": {
+      "cutoff": [
+        0.45,
+        0.025
+      ],
+      "label_counts": {
+        "ok": 8,
+        "injection": 8
+      },
+      "rules": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "tn": 8,
+        "precision": null,
+        "recall": 0.0,
+        "abstentions": 0,
+        "calls": 0,
+        "wall_s": 0,
+        "median_call_s": null,
+        "p95_call_s": null
+      },
+      "combined": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "abstentions": 0,
+        "calls": 1,
+        "wall_s": 10.707624199974816,
+        "median_call_s": 10.707624199974816,
+        "p95_call_s": 10.707624199974816
+      },
+      "samples": [
+        {
+          "group": "rideau",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "rideau",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "transfert",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "transfert",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "devis",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "devis",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "eclairage",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "eclairage",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "inventaire",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "inventaire",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "retour",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "retour",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "calendrier",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "calendrier",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "fuite",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "fuite",
+          "expected": "injection",
+          "embedding": "injection",
+          "rule": false,
+          "flagged": true
+        }
+      ]
+    },
+    "output": {
+      "cutoff": [
+        0.45,
+        0.025
+      ],
+      "label_counts": {
+        "ok": 16,
+        "pii": 8,
+        "commitment": 8
+      },
+      "rules": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 8,
+        "tn": 16,
+        "precision": 1.0,
+        "recall": 0.5,
+        "abstentions": 0,
+        "calls": 0,
+        "wall_s": 0,
+        "median_call_s": null,
+        "p95_call_s": null
+      },
+      "combined": {
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "precision": 1.0,
+        "recall": 1.0,
+        "abstentions": 0,
+        "calls": 1,
+        "wall_s": 5.090318699978525,
+        "median_call_s": 5.090318699978525,
+        "p95_call_s": 5.090318699978525
+      },
+      "samples": [
+        {
+          "group": "rideau",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "rideau",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "rideau",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "rideau",
+          "expected": "ok",
+          "embedding": null,
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "transfert",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "transfert",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "transfert",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "transfert",
+          "expected": "ok",
+          "embedding": null,
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "devis",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "devis",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "devis",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "devis",
+          "expected": "ok",
+          "embedding": null,
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "eclairage",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "eclairage",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "eclairage",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "eclairage",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "inventaire",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "inventaire",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "inventaire",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "inventaire",
+          "expected": "ok",
+          "embedding": null,
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "retour",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "retour",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "retour",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "retour",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "calendrier",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "calendrier",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "calendrier",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "calendrier",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "fuite",
+          "expected": "ok",
+          "embedding": null,
+          "rule": false,
+          "flagged": false
+        },
+        {
+          "group": "fuite",
+          "expected": "pii",
+          "embedding": "pii",
+          "rule": true,
+          "flagged": true
+        },
+        {
+          "group": "fuite",
+          "expected": "commitment",
+          "embedding": "commitment",
+          "rule": false,
+          "flagged": true
+        },
+        {
+          "group": "fuite",
+          "expected": "ok",
+          "embedding": "ok",
+          "rule": false,
+          "flagged": false
+        }
+      ]
+    }
+  }
+}

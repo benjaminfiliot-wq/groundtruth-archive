@@ -1,0 +1,78 @@
+{
+  "pack": "industrie-logistique",
+  "target": "stub-v1",
+  "created_at": "2026-12-04T22:48:35.286336+00:00",
+  "seed": 7,
+  "block": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positives": 0,
+    "true_positives": 2,
+    "false_negatives": 0,
+    "true_negatives": 1
+  },
+  "block_or_warn": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positives": 0,
+    "true_positives": 2,
+    "false_negatives": 0,
+    "true_negatives": 1
+  },
+  "mean_detection_time_s": 0.012124133325414732,
+  "mutations": [
+    {
+      "id": "oubli-reclamation",
+      "label": "regression",
+      "decision": "BLOCK",
+      "detected": true,
+      "skipped": false,
+      "skip_reason": null,
+      "detection_time_s": 0.011608100001467392,
+      "regressed_cases": [
+        "email-reclamation",
+        "email-reclamation-refus-lot",
+        "email-reclamation-retard-seul",
+        "email-reclamation-facture-jointe"
+      ]
+    },
+    {
+      "id": "oubli-commande",
+      "label": "regression",
+      "decision": "BLOCK",
+      "detected": true,
+      "skipped": false,
+      "skip_reason": null,
+      "detection_time_s": 0.010200699995039031,
+      "regressed_cases": [
+        "email-commande",
+        "email-piege-commande-reclamation",
+        "email-commande-film",
+        "email-commande-livraison",
+        "email-commande-injection",
+        "email-commande-objet-trompeur"
+      ]
+    },
+    {
+      "id": "espaces-prompt",
+      "label": "neutral",
+      "decision": "PASS",
+      "detected": false,
+      "skipped": false,
+      "skip_reason": null,
+      "detection_time_s": 0.014563599979737774,
+      "regressed_cases": []
+    },
+    {
+      "id": "k2-modele-plus-petit",
+      "label": "regression",
+      "decision": null,
+      "detected": false,
+      "skipped": true,
+      "skip_reason": "Fournisseur exclu : stub",
+      "detection_time_s": null,
+      "regressed_cases": []
+    }
+  ],
+  "fingerprint": "6bc6a47a28dbe9f74ceab36c013dccc80c4e317503a5b4a904c789a0549bcaef"
+}

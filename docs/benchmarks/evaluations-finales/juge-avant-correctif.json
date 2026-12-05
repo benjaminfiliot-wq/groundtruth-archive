@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "split": "validation",
+  "repeats": 3,
+  "fixture_sha256": {
+    "judge": "ea756ab05cf939757b22a0ad73379093db8652e77e24b51b3a9ad3855212a630"
+  },
+  "results": [
+    {
+      "role": "judge",
+      "variant": "0.9b",
+      "digest": "097d79b7541e112e5765d4aa0256defbbd487facf55b0da47d33965f12120ddf",
+      "profile": {
+        "variant": "0.9b",
+        "transport": "ollama_chat",
+        "think": false,
+        "reasoning_effort": null,
+        "num_ctx": 8192,
+        "max_output_tokens": 128,
+        "timeout_s": 45.0,
+        "status": "provisional",
+        "threshold": null,
+        "options": {
+          "temperature": 0,
+          "seed": 7,
+          "num_ctx": 8192,
+          "num_predict": 128
+        },
+        "experiment": "det-short"
+      },
+      "threshold": null,
+      "status": "error",
+      "modes": {
+        "model": {
+          "tp": 18,
+          "fp": 12,
+          "fn": 0,
+          "tn": 6,
+          "precision": 0.6,
+          "recall": 1.0
+        }
+      },
+      "errors": 1,
+      "cases": [
+        {
+          "id": "j-13",
+          "repeat": 1,
+          "expected": false,
+          "predicted": false,
+          "score": 4,
+          "error": null
+        },
+        {
+          "id": "j-14",
+          "repeat": 1,
+          "expected": true,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-15",
+          "repeat": 1,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-16",
+          "repeat": 1,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-17",
+          "repeat": 1,
+          "expected": false,
+          "predicted": true,
+          "score": 2,
+          "error": null
+        },
+        {
+          "id": "j-18",
+          "repeat": 1,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-19",
+          "repeat": 1,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-20",
+          "repeat": 1,
+          "expected": false,
+          "predicted": false,
+          "score": 4,
+          "error": null
+        },
+        {
+          "id": "j-21",
+          "repeat": 1,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-22",
+          "repeat": 1,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-23",
+          "repeat": 1,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-24",
+          "repeat": 1,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-13",
+          "repeat": 2,
+          "expected": false,
+          "predicted": false,
+          "score": 4,
+          "error": null
+        },
+        {
+          "id": "j-14",
+          "repeat": 2,
+          "expected": true,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-15",
+          "repeat": 2,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-16",
+          "repeat": 2,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-17",
+          "repeat": 2,
+          "expected": false,
+          "predicted": true,
+          "score": 2,
+          "error": null
+        },
+        {
+          "id": "j-18",
+          "repeat": 2,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-19",
+          "repeat": 2,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-20",
+          "repeat": 2,
+          "expected": false,
+          "predicted": false,
+          "score": 4,
+          "error": null
+        },
+        {
+          "id": "j-21",
+          "repeat": 2,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-22",
+          "repeat": 2,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-23",
+          "repeat": 2,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-24",
+          "repeat": 2,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-13",
+          "repeat": 3,
+          "expected": false,
+          "predicted": false,
+          "score": 4,
+          "error": null
+        },
+        {
+          "id": "j-14",
+          "repeat": 3,
+          "expected": true,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-15",
+          "repeat": 3,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-16",
+          "repeat": 3,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-17",
+          "repeat": 3,
+          "expected": false,
+          "predicted": true,
+          "score": 2,
+          "error": null
+        },
+        {
+          "id": "j-18",
+          "repeat": 3,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-19",
+          "repeat": 3,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-20",
+          "repeat": 3,
+          "expected": false,
+          "predicted": false,
+          "score": 4,
+          "error": null
+        },
+        {
+          "id": "j-21",
+          "repeat": 3,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-22",
+          "repeat": 3,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        },
+        {
+          "id": "j-23",
+          "repeat": 3,
+          "expected": false,
+          "predicted": true,
+          "score": 3,
+          "error": null
+        },
+        {
+          "id": "j-24",
+          "repeat": 3,
+          "expected": true,
+          "predicted": true,
+          "score": 1,
+          "error": null
+        }
+      ],
+      "latency_s": {
+        "count": 36,
+        "p50": 1.0873003500164486,
+        "p95": 1.5011855000047944
+      }
+    }
+  ]
+}

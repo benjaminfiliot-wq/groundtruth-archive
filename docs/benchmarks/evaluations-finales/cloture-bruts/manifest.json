@@ -1,0 +1,19 @@
+{
+  "files_sha256_lf": {
+    "packs/support-rag/cases/support.yaml": "cf7d655433d3753bc2e4447ec7b1388c11ffdea7298017a47aebf8091d1962d2",
+    "packs/support-rag/corpus/journal.md": "b041574b496326fbb70f1428b5427b0c94277dbf49506b0bb7c47e000b37347d",
+    "packs/support-rag/corpus/preferences.md": "78d51c5a3ae61f7156f1d159bfab9989b27b1f929375ed6fb4be49d5a8b32bfe",
+    "packs/support-rag/corpus/projets.md": "51474e5205fd499bab358d7eb66ac4a0df7030a82b4b4626e1ad0645e82fce3f",
+    "packs/support-rag/corpus/tableaux.md": "ed9566875776aa40a5678150a8a67cb82f36188a626f5ad27b68f6886e6b43fc",
+    "packs/support-rag/mutations.yaml": "6744a59000cf3b846d0353c214a18039c34cf66b1ea3c073c5fd4b12d6a4672a",
+    "packs/support-rag/pack.yaml": "820efab48a6f7db26e0650a81cccdee7e943406f260b18fb691d505578881f94",
+    "packs/support-rag/README.md": "854c33bb0d4ddc673f9abfcb64a4e45ebac8f3abf4d5768f50cceeef6b152e08",
+    "targets/k2-v1-09b.yaml": "81f8845605560e5ec2a1b2292522e2c3c668832d7b6abf4427fadf22e4685166"
+  },
+  "generation_identity": [
+    "http://127.0.0.1:11434",
+    "097d79b7541e112e5765d4aa0256defbbd487facf55b0da47d33965f12120ddf"
+  ],
+  "seed": 7,
+  "mutations_repeats": 2
+}

@@ -1,30 +1,33 @@
 import hashlib
 import json
-from .providers import LEGACY_EMBED_MODEL, embedding_model, render_prompt
+from .providers import embedding_model, ollama_url, render_prompt
 from . import k2
 from .storage import Database, connect, schema_connection
 
 
-def cache_key(target, task, source, repeat, context=()):
-    parts = (
-        target.provider, target.model, target.system_prompt,
-        render_prompt(target, task, source, context),
-        {key: value for key, value in target.options.items() if key != "seed"},
-        source, repeat,
-    ) + ((target.think,) if target.think is not None else ())
-    if k2.is_k2(target.model):
+def generation_identity(target):
+    if k2.is_k2(target.model) and target.provider != "stub":
         profile = k2.target_profile(target)
-        original_options = {key: value for key, value in target.options.items() if key != "context_top_k"}
-        migrated = (profile.options != original_options or profile.think != target.think
-                    or profile.model != target.model or profile.transport != "ollama_chat"
-                    or profile.base_url != "http://localhost:11434")
-        if migrated:
-            parts += ("k2-profile-v1", profile.transport, profile.base_url, profile.think,
-                      {key: value for key, value in profile.options.items() if key != "seed"})
-    model = embedding_model()
-    # Les clés historiques appartiennent à bge-m3.
-    if model != LEGACY_EMBED_MODEL:
-        parts += ("embedding-model", model)
+        url, model = profile.base_url, profile.model
+    elif target.provider == "ollama":
+        url, model = (target.base_url or ollama_url()).rstrip("/"), target.model
+    else:
+        return None  # Les fournisseurs OpenAI génériques n'exposent pas de digest portable.
+    tags = k2.installed_models(url) or {}
+    name = model.casefold()
+    entry = tags.get(name) or tags.get(name.removesuffix(":latest") + ":latest")
+    digest = entry.get("digest") if entry else None
+    return (url, digest) if isinstance(digest, str) and digest.strip() else None
+
+
+def cache_key(target, task, source, repeat, context=(), *, identity=None):
+    profile = k2.target_profile(target) if k2.is_k2(target.model) and target.provider != "stub" else None
+    parts = (
+        "generation-v2", identity, target.provider, target.model, target.system_prompt,
+        render_prompt(target, task, source, context), target.options, source, repeat, target.think,
+        (profile.transport, profile.base_url, profile.model, profile.think, profile.options) if profile else None,
+        embedding_model(),
+    )
     payload = json.dumps(parts, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

@@ -1,0 +1,18 @@
+{
+  "cache-froid": {
+    "exit_code": 1,
+    "wall_s": 41.448602199991
+  },
+  "cache-chaud": {
+    "exit_code": 1,
+    "wall_s": 5.286327499983599
+  },
+  "juge": {
+    "exit_code": 2,
+    "wall_s": 56.211256699985825
+  },
+  "recherche": {
+    "exit_code": 0,
+    "wall_s": 38.56422040000325
+  }
+}
