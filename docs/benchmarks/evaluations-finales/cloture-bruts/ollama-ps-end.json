@@ -1,0 +1,24 @@
+{
+  "models": [
+    {
+      "name": "ifm/k2-horizon:0.9b",
+      "model": "ifm/k2-horizon:0.9b",
+      "size": 1402732542,
+      "digest": "097d79b7541e112e5765d4aa0256defbbd487facf55b0da47d33965f12120ddf",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "k2-horizon",
+        "families": [
+          "k2-horizon"
+        ],
+        "parameter_size": "1.1B",
+        "quantization_level": "Q8_0"
+      },
+      "expires_at": "2026-12-05T12:10:54.0240795+01:00",
+      "size_vram": 1402732542,
+      "context_length": 8192,
+      "runner": "llamacpp"
+    }
+  ]
+}
