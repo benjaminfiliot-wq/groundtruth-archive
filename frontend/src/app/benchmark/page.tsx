@@ -166,7 +166,7 @@ function LaunchFields({
       </form>
       <p className="mt-3 text-xs text-slate-600">
         {offline
-          ? "Mode démo : l'API est absente, le banc ne peut pas être lancé."
+          ? "Le banc se lance sur la machine locale."
           : chosen?.provider === "stub"
             ? "Fournisseur stub : réservé à la CI et aux tests. Les mutations propres aux vrais modèles sont ignorées."
             : `Démonstration officielle : modèle local ${LOCAL_MODEL} via Ollama. Chaque mutation rejoue une campagne complète : prévoir du temps sur CPU.`}

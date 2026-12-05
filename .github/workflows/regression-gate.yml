@@ -1,135 +1,36 @@
 name: Regression Gate
 
-# Porte de régression (docs/ARCHITECTURE.md §8) : sur toute PR qui touche
-# targets/ ou packs/, compare la cible de la branche de base à celle de la
-# PR avec le fournisseur stub (aucun GPU/Ollama requis), et commente le
-# verdict Markdown sur la PR. Fait échouer le job si une des comparaisons
-# aboutit à une décision bloquante (BLOCK).
-
+# Compare les cibles stub de la base et de la PR avec les packs du résultat fusionné.
 on:
   pull_request:
     paths:
+      - "backend/**"
       - "targets/**"
       - "packs/**"
+      - "infra/ci/**"
+      - ".github/ci/**"
+      - ".github/workflows/regression-gate.yml"
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 jobs:
   compare:
     name: groundtruth compare (fournisseur stub)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Récupérer la PR avec historique complet
+      - name: Récupérer le résultat de fusion et la base exacte
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Récupérer la branche de base
-        run: git fetch origin "${{ github.event.pull_request.base.ref }}" --depth=1
-
+          fetch-depth: 2
+          persist-credentials: false
       - name: Installer uv
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
-          python-version-file: backend/.python-version
+          python-version: "3.12"
           enable-cache: true
-
-      - name: Installer le backend
-        working-directory: backend
-        run: uv sync --locked
-
-      - name: Lancer la comparaison pour chaque paire pack/cible
-        id: compare
+      - name: Comparer et bloquer sur BLOCK ou erreur
         env:
-          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
-          PAIRS_FILE: infra/ci/regression_targets.txt
-        run: |
-          set +e
-          mkdir -p reports
-          rapport="reports/verdict.md"
-          : > "$rapport"
-          paires=0
-          bloque=0
-
-          paires_explicites=""
-          if [ -f "$PAIRS_FILE" ]; then
-            paires_explicites=$(grep -vE '^\s*(#|$)' "$PAIRS_FILE")
-          fi
-
-          tester_paire() {
-            pack_dir="$1"
-            cible="$2"
-            [ -f "$pack_dir/pack.yaml" ] || return 0
-            [ -f "$cible" ] || return 0
-            paires=$((paires + 1))
-            pack_id=$(basename "$pack_dir")
-            nom_cible=$(basename "$cible")
-            sortie_md="reports/${pack_id}__${nom_cible%.yaml}.md"
-            sortie_json="reports/${pack_id}__${nom_cible%.yaml}.json"
-
-            echo "### Pack \`$pack_id\` - cible \`$nom_cible\`" >> "$rapport"
-            echo "" >> "$rapport"
-
-            uv run --project backend groundtruth compare \
-              --pack "$pack_dir" \
-              --baseline "git:${BASE_REF}:${cible}" \
-              --candidate "$cible" \
-              --out "$sortie_md" \
-              --json "$sortie_json" \
-              --fail-on block
-            code=$?
-
-            if [ "$code" -eq 0 ]; then
-              echo "_Statut CLI : succès (PASS/WARN)._" >> "$rapport"
-            elif [ "$code" -eq 1 ]; then
-              echo "_Statut CLI : décision bloquante (BLOCK)._" >> "$rapport"
-              bloque=1
-            else
-              echo "_Statut CLI : erreur (code $code) - voir logs du job._" >> "$rapport"
-            fi
-            echo "" >> "$rapport"
-
-            if [ -f "$sortie_md" ]; then
-              cat "$sortie_md" >> "$rapport"
-            else
-              echo "_Aucun rapport généré._" >> "$rapport"
-            fi
-            echo "" >> "$rapport"
-          }
-
-          if [ -n "$paires_explicites" ]; then
-            while IFS=' ' read -r pack_dir cible; do
-              [ -n "$pack_dir" ] || continue
-              tester_paire "$pack_dir" "$cible"
-            done <<< "$paires_explicites"
-          elif [ -d packs ] && [ -d targets ]; then
-            for pack_dir in packs/*/; do
-              for cible in targets/*.yaml; do
-                tester_paire "${pack_dir%/}" "$cible"
-              done
-            done
-          fi
-
-          if [ "$paires" -eq 0 ]; then
-            echo "Aucune paire pack/cible exploitable pour l'instant (packs/targets en construction) - controle sauté proprement." >> "$rapport"
-          fi
-
-          echo "rapport=$rapport" >> "$GITHUB_OUTPUT"
-          echo "bloque=$bloque" >> "$GITHUB_OUTPUT"
-          exit 0
-
-      - name: Publier le verdict en commentaire de PR
-        if: always()
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        with:
-          header: groundtruth-regression-gate
-          path: ${{ steps.compare.outputs.rapport }}
-
-      - name: Faire échouer la porte si une cible régresse en bloquant
-        if: steps.compare.outputs.bloque == '1'
-        run: |
-          echo "Au moins une comparaison pack/cible a renvoyé la décision BLOCK."
-          exit 1
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: uv run --project backend --locked python .github/ci/regression_gate.py "$BASE_SHA"

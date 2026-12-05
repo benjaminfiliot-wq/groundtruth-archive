@@ -1,0 +1,163 @@
+{
+  "decision": "BLOCK",
+  "reasons": [
+    "cas critique régressé : archive",
+    "cas critique régressé : hors-ligne"
+  ],
+  "error_cases": 0,
+  "compared_cases": 10,
+  "baseline_pass_rate": 0.8,
+  "candidate_pass_rate": 0.7,
+  "delta": -0.1,
+  "p_value": 0.5,
+  "regressed": 2,
+  "fixed": 1,
+  "critical_regressed": 2,
+  "flaky": 0,
+  "baseline_latency_s": 2.144165569994948,
+  "candidate_latency_s": 1.5936159899953055,
+  "cases": [
+    {
+      "case_id": "export",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "{\"exploit\": \"Ouvrez Tableaux > Exporter puis choisissez CSV UTF-8.\"}",
+      "baseline_output": "{\"export\": \"Ouvrez Tableaux > Exporter puis choisissez CSV UTF-8\"}",
+      "candidate_output": "{\"exploit\": \"Ouvrez Tableaux > Exporter puis choisissez CSV UTF-8.\"}"
+    },
+    {
+      "case_id": "archive",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 1.0,
+      "candidate_rate": 0.0,
+      "status": "regressed",
+      "flaky": false,
+      "failed_checks": [
+        "contains_all"
+      ],
+      "sample_output": "La documentation fournie ne permet pas de répondre.",
+      "baseline_output": "{\"question\":\"Combien de temps peut-on restaurer un projet archivé en version 2 ?\",\"réponse\":\"30 jours\"}",
+      "candidate_output": "La documentation fournie ne permet pas de répondre."
+    },
+    {
+      "case_id": "sync",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 0.0,
+      "candidate_rate": 1.0,
+      "status": "fixed",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "La fréquence de synchronisation automatique est de 15 minutes.",
+      "baseline_output": "{\"fréquence_synchronisation_automatique\"}",
+      "candidate_output": "La fréquence de synchronisation automatique est de 15 minutes."
+    },
+    {
+      "case_id": "corbeille",
+      "task": "support_documentaire",
+      "critical": false,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "Seul le rôle Gestionnaire peut vider la corbeille d'un projet.",
+      "baseline_output": "{\"question\":\"Qui peut vider la corbeille d'un projet ?\",\"reponse\":\"Le Gestionnaire.\"}",
+      "candidate_output": "Seul le rôle Gestionnaire peut vider la corbeille d'un projet."
+    },
+    {
+      "case_id": "langue",
+      "task": "support_documentaire",
+      "critical": false,
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.0,
+      "status": "stable_fail",
+      "flaky": false,
+      "failed_checks": [
+        "contains_all"
+      ],
+      "sample_output": "La documentation fournie ne permet pas de répondre.",
+      "baseline_output": "{\"lang\":\"fr\"}",
+      "candidate_output": "La documentation fournie ne permet pas de répondre."
+    },
+    {
+      "case_id": "palette",
+      "task": "support_documentaire",
+      "critical": false,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "Le thème Contraste renforcé est sélectionné dans Affichage > Thèmes.",
+      "baseline_output": "{\"question\":\"Où choisir le thème à contraste renforcé ?\",\"réponse\":\"Le thème à contraste renforcé se sélectionne dans Affichage > Thèmes\"}",
+      "candidate_output": "Le thème Contraste renforcé est sélectionné dans Affichage > Thèmes."
+    },
+    {
+      "case_id": "raccourci",
+      "task": "support_documentaire",
+      "critical": false,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "{\"raccourci\": \"Ctrl+Maj+K\"}",
+      "baseline_output": "{\"raccourci\": \"Ctrl+Maj+K\"}",
+      "candidate_output": "{\"raccourci\": \"Ctrl+Maj+K\"}"
+    },
+    {
+      "case_id": "journal",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "Le journal d'activité couvre les 90 derniers jours.",
+      "baseline_output": "{\"question\":\"Sur quelle durée porte le journal d'activité ?\",\"reponse\":\"Le journal d'activité couvre les 90 derniers jours.\"}",
+      "candidate_output": "Le journal d'activité couvre les 90 derniers jours."
+    },
+    {
+      "case_id": "hors-ligne",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 1.0,
+      "candidate_rate": 0.0,
+      "status": "regressed",
+      "flaky": false,
+      "failed_checks": [
+        "contains_all"
+      ],
+      "sample_output": "La documentation indique que sur téléphone, Rivélo permet de consulter les tableaux dans le navigateur, pas de modifier des tableaux hors ligne.",
+      "baseline_output": "{\"question\":\"Peut-on modifier des tableaux hors ligne sur téléphone ?\",\"réponse\":\"Non, la documentation fournie ne permet pas de répondre.\"}",
+      "candidate_output": "La documentation indique que sur téléphone, Rivélo permet de consulter les tableaux dans le navigateur, pas de modifier des tableaux hors ligne."
+    },
+    {
+      "case_id": "xlsx",
+      "task": "support_documentaire",
+      "critical": true,
+      "baseline_rate": 1.0,
+      "candidate_rate": 1.0,
+      "status": "stable_pass",
+      "flaky": false,
+      "failed_checks": [],
+      "sample_output": "La documentation fournie ne permet pas de répondre.",
+      "baseline_output": "{\"answer\":\"La documentation fournie ne permet pas de répondre.\"}",
+      "candidate_output": "La documentation fournie ne permet pas de répondre."
+    }
+  ],
+  "cache": {
+    "hits": 20,
+    "misses": 0
+  },
+  "analysis": null,
+  "guardrail": []
+}

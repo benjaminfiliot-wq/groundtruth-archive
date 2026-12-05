@@ -1,3 +1,6 @@
+import { demoModeEnabled } from "@/lib/api";
+import { juryCampaign, juryModeEnabled } from "@/lib/jury";
+
 const writePaths = new Map([
   ["runs", "/runs"],
   ["reviews", "/reviews"],
@@ -5,6 +8,7 @@ const writePaths = new Map([
 ]);
 
 export async function POST(request: Request, context: { params: Promise<{ resource: string }> }) {
+  if (demoModeEnabled()) return Response.json({ detail: "Démo en lecture seule." }, { status: 405 });
   const { resource } = await context.params;
   const path = writePaths.get(resource);
   if (!path) return Response.json({ detail: "Écriture inconnue." }, { status: 404 });
@@ -26,10 +30,27 @@ export async function POST(request: Request, context: { params: Promise<{ resour
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   try {
+    let body = await request.text();
+    if (juryModeEnabled()) {
+      if (resource !== "runs") return Response.json({ detail: "Seules les campagnes de test sont autorisées." }, { status: 405 });
+      if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(apiUrl)) {
+        return Response.json({ detail: "API isolée requise." }, { status: 503 });
+      }
+      let requestId: unknown;
+      try {
+        requestId = JSON.parse(body)?.request_id;
+      } catch {
+        return Response.json({ detail: "JSON invalide." }, { status: 400 });
+      }
+      if (typeof requestId !== "string" || !/^[a-f0-9-]{36}$/.test(requestId)) {
+        return Response.json({ detail: "Identifiant de lancement invalide." }, { status: 400 });
+      }
+      body = JSON.stringify({ ...juryCampaign, request_id: requestId });
+    }
     const upstream = await fetch(new URL(path, apiUrl), {
       method: "POST",
       headers,
-      body: await request.text(),
+      body,
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(3500),

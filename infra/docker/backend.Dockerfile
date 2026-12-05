@@ -1,6 +1,8 @@
 # Image de l'API backend (FastAPI + CLI `groundtruth`), voir docs/ARCHITECTURE.md §6.
 # Construite depuis la racine du dépôt (context: ..) pour accéder à backend/.
 FROM python:3.12-slim
+ARG GT_SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision=$GT_SOURCE_REVISION
 
 RUN pip install --no-cache-dir uv==0.13.12
 

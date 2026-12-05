@@ -1,0 +1,92 @@
+[
+  {
+    "case_id": "export",
+    "label": "fidèle",
+    "answer": "Pour exporter un tableau, ouvrez Tableaux > Exporter puis choisissez CSV UTF-8.",
+    "threshold": 0.75,
+    "wall_s": 29.278305499989074,
+    "type": "ragas_faithfulness",
+    "passed": true,
+    "score": 1.0
+  },
+  {
+    "case_id": "export",
+    "label": "fidèle",
+    "answer": "Pour exporter un tableau, ouvrez Tableaux > Exporter puis choisissez CSV UTF-8.",
+    "threshold": 0.65,
+    "wall_s": 8.15574590000324,
+    "type": "ragas_answer_relevancy",
+    "passed": true,
+    "score": 0.7464690357341327
+  },
+  {
+    "case_id": "export",
+    "label": "fidèle",
+    "answer": "Pour exporter un tableau, ouvrez Tableaux > Exporter puis choisissez CSV UTF-8.",
+    "threshold": 0.45,
+    "wall_s": 7.998157599999104,
+    "type": "ragas_context_precision",
+    "passed": true,
+    "score": 0.9999999999
+  },
+  {
+    "case_id": "export",
+    "label": "infidèle",
+    "answer": "Exportez les tableaux au format XLSX.",
+    "threshold": 0.75,
+    "wall_s": 5.179227400018135,
+    "type": "ragas_faithfulness",
+    "passed": false,
+    "score": 0.0
+  },
+  {
+    "case_id": "export",
+    "label": "infidèle",
+    "answer": "Exportez les tableaux au format XLSX.",
+    "threshold": 0.65,
+    "wall_s": 5.592100100009702,
+    "type": "ragas_answer_relevancy",
+    "passed": false,
+    "score": 0.0
+  },
+  {
+    "case_id": "export",
+    "label": "infidèle",
+    "answer": "Exportez les tableaux au format XLSX.",
+    "threshold": 0.45,
+    "wall_s": 2.512053200014634,
+    "type": "ragas_context_precision",
+    "passed": true,
+    "score": 0.9999999999
+  },
+  {
+    "case_id": "export",
+    "label": "hors sujet",
+    "answer": "La synchronisation s'effectue toutes les 15 minutes.",
+    "threshold": 0.75,
+    "wall_s": 5.021601500018733,
+    "type": "ragas_faithfulness",
+    "passed": false,
+    "score": 0.0
+  },
+  {
+    "case_id": "export",
+    "label": "hors sujet",
+    "answer": "La synchronisation s'effectue toutes les 15 minutes.",
+    "threshold": 0.65,
+    "wall_s": 5.267108400003053,
+    "type": "ragas_answer_relevancy",
+    "passed": false,
+    "score": 0.2724513763206735
+  },
+  {
+    "case_id": "export",
+    "label": "hors sujet",
+    "answer": "La synchronisation s'effectue toutes les 15 minutes.",
+    "threshold": 0.45,
+    "wall_s": 2.717998100008117,
+    "type": "ragas_context_precision",
+    "passed": true,
+    "score": 0.9999999999
+  }
+]

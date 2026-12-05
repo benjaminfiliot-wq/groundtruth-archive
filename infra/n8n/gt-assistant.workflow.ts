@@ -1,6 +1,6 @@
 import { expr, ifElse, languageModel, memory, node, sticky, switchCase, tool, trigger, workflow } from "@n8n/workflow-sdk";
 
-const apiUrl = "http://host.docker.internal:8100";
+import { apiUrl } from "./gt-config.ts";
 
 const chat = trigger({
   type: "@n8n/n8n-nodes-langchain.chatTrigger",
@@ -58,7 +58,7 @@ const lire_verdict = tool({
       toolDescription: "Lit un verdict et ses cas régressés.",
       method: "GET",
       authentication: "none",
-      url: expr('{{ "http://host.docker.internal:8100/runs/" + encodeURIComponent($fromAI("run_id", "Identifiant de campagne", "string")) }}'),
+      url: expr(`{{ ${JSON.stringify(apiUrl + "/runs/")} + encodeURIComponent($fromAI("run_id", "Identifiant de campagne", "string")) }}`),
       sendQuery: false,
       options: { redirect: { redirect: { followRedirects: false } }, timeout: 15000 },
     },
@@ -75,7 +75,7 @@ const lire_analyse = tool({
       toolDescription: "Lit l’analyse des causes d’une campagne.",
       method: "GET",
       authentication: "none",
-      url: expr('{{ "http://host.docker.internal:8100/runs/" + encodeURIComponent($fromAI("run_id", "Identifiant de campagne", "string")) + "/analysis" }}'),
+      url: expr(`{{ ${JSON.stringify(apiUrl + "/runs/")} + encodeURIComponent($fromAI("run_id", "Identifiant de campagne", "string")) + "/analysis" }}`),
       sendQuery: false,
       options: { redirect: { redirect: { followRedirects: false } }, timeout: 15000 },
     },

@@ -201,7 +201,7 @@ Sortie JSON du banc :
  "mutations": [{"id": "oubli-effraction", "label": "regression", "decision": "BLOCK", "detected": true,
                 "skipped": false, "skip_reason": null, "detection_time_s": 0.003, "regressed_cases": ["urg-vitre-effraction"]}]}
 ```
-Une mutation ignorée a `skipped: true`, une `skip_reason` et n'entre dans aucune métrique. Trois causes : `providers` ne contient pas le fournisseur de la cible ; `drop_stub_rule` sur une cible qui n'est pas `stub` (aucune règle à retirer) ; mutation sans effet sur la cible (le texte à remplacer est absent, ou le modèle échangé est déjà celui de la cible). Un « remplacement » qui ne change rien ne doit jamais compter comme régression non détectée.
+Une mutation ignorée a `skipped: true`, une `skip_reason` et n'entre dans aucune métrique. Causes : `providers` ne contient pas le fournisseur de la cible ; `drop_stub_rule` sur une cible qui n'est pas `stub` (aucune règle à retirer) ; mutation sans effet sur la cible (le texte à remplacer est absent, ou le modèle échangé est déjà celui de la cible) ; comparaison incomplète (au moins une paire en erreur définitive, du côté référence ou candidate). Dans ce dernier cas, `skip_reason` indique le nombre de paires en erreur, `decision` et `detection_time_s` valent `null`, et `regressed_cases` conserve les éventuelles régressions observées sur les paires comparables. Ni un « remplacement » sans effet ni un WARN/BLOCK causé par une panne ne constituent une mesure de la détection.
 Reproductibilité : `benchmark(..., seed=n)` (CLI `--seed n`) impose `options.seed` à la baseline et à toutes les candidates, et le rapport contient `seed` et `fingerprint` (SHA-256 du rapport sans `created_at` ni les temps). Même graine, même cible, même pack : même empreinte, quel que soit le nombre de workers. Avec le fournisseur `stub` le banc est déterministe sans graine.
 `detected` correspond à la décision `BLOCK` par défaut. L'option CLI `--include-warn` étend ce champ à `WARN`. Les deux blocs de métriques sont toujours calculés.
 
@@ -234,7 +234,7 @@ Code de sortie : 0 = PASS (ou WARN si `--fail-on block`), 1 = échec selon `--fa
 | GET | `/metrics` | métriques Prometheus (§ 12) |
 | GET | `/search?q=&collection=&k=` | `[{id, text, payload, rrf_score, rerank_score}]` (§ 13.2), `collection` vaut `gt_failures` (défaut) ou `gt_cases`, `k` vaut 10 par défaut |
 | POST | `/reviews` | `{run_id, case_id, label: ok|ko, note}` (notes humaines, calibrage du juge) |
-| GET | `/reviews/queue?limit=` | `[{run_id, case_id, task, reason: flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
+| GET | `/reviews/queue?limit=` | `[{run_id, case_id, task, reason: judge_review_required|flaky|judge_failed|similarity_failed|regressed, baseline_output, candidate_output}]` (cas à revoir par un humain, tirés des campagnes terminées, sans ceux déjà notés) |
 | GET | `/reviews` | `[{run_id, case_id, label, note, created_at}]` |
 | GET | `/orchestration/status` | `{api, ollama, queue: {queued, running}, last_run, reviews_pending}` (§ 16.2) |
 | POST | `/benchmarks` | corps `{pack, target, repeats}` → `{id, status:"queued"}` |
@@ -251,7 +251,9 @@ fournis, sont déjà anonymisés. La lecture renvoie `[{id, cases}]`, un éléme
 fichier de propositions.
 Les champs `repeats`, `n` et `k` de l'API vont de 1 à 100. La requête de recherche est limitée à 4 096 caractères. Un `request_id` fourni contient de 1 à 256 caractères, et une note de revue jusqu'à 8 192 caractères. Ces deux champs refusent le caractère nul.
 
-Dans la file de revue, la première raison applicable est retenue dans l'ordre `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Les anciennes campagnes peuvent renvoyer `baseline_output: null` et les anciens avis `created_at: null`. Les champs `block` et `result` du benchmark valent `null` tant qu'aucun résultat n'est disponible.
+Dans la file de revue, la première raison applicable est retenue dans l'ordre `judge_review_required`, `flaky`, `judge_failed`, `similarity_failed`, `regressed`. Pour toute nouvelle comparaison avec au moins une cible réelle, un cas doté d'un contrôle `judge` (direct ou hérité) porte `judge_review_required: true`, quelle que soit la note ou l'absence de juge. Il est mis en revue même si le verdict est PASS. Un humain soumet `ok` ou `ko` avec une note non vide via le `POST /reviews` autorisé ; aucun modèle ne lit cet avis comme une autorisation, ne l'écrit automatiquement, ni ne réécrit le verdict historique. La file, et non le seul PASS, sert de vérification avant toute utilisation des cas concernés. Le jeton de service reste un contrôle local, pas une preuve d'identité du relecteur ; pas de déploiement automatique branché sur ce signal. Les anciennes campagnes ne sont pas migrées et peuvent renvoyer `baseline_output: null`, les anciens avis `created_at: null`.
+
+Dans l'instance API unique, un verrou commun sérialise les campagnes avec une cible non stub, les bancs non stub et les propositions (lecture des lots précédents jusqu'à la publication atomique). Les bancs attendent en `queued` avant acquisition, puis `running` ; les propositions restent synchrones. Les champs `block` et `result` valent `null` avant résultat. Après redémarrage, les bancs `queued` ou `running` sont signalés `error` et doivent être soumis à nouveau, contrairement aux campagnes persistantes `queued`. Pas de FIFO entre familles, pas de garantie multi-instance, ni de protection contre une CLI externe, un client Ollama direct ou une requête de recherche indépendante.
 
 ## 7. Frontend (`frontend/`, Next.js + TypeScript + Tailwind)
 Pages : accueil (dernières campagnes, décision colorée, delta), détail d'une campagne (tableau des cas, filtres régressé/flaky/critique, sortie avant/après), packs (liste, cas), revue humaine (file des désaccords du juge, boutons ok/ko → `POST /reviews`), banc du détecteur (précision/rappel). Le navigateur lit l'API via `NEXT_PUBLIC_GROUNDTRUTH_API`. Les erreurs remontent par défaut. Le réglage explicite `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` ouvre le repli sur données fictives et active un bandeau. Ces deux variables sont figées au build de production. La phase 3 ajoute les cas proposés (`/packs/[id]/proposals`), la recherche hybride (`/search`) et les liens Grafana (`NEXT_PUBLIC_GRAFANA_URL`, défaut `http://localhost:3001`) et `/metrics` (§ 13.5).
@@ -262,7 +264,7 @@ Les POST du navigateur passent par `/api/write/{runs|reviews|benchmarks}` sur l'
 - `docker-compose.yml` : api, frontend, ollama (optionnel, profil `gpu`/`cpu`/`rocm`), webhook de test, le profil `observability` (§ 12) et les profils de la phase 3 `postgres`, `qdrant`, `langfuse`, `ops`, `backup` (§ 13.4). Guide : `infra/README.md`.
 - `infra/terraform/local` : fournisseur Docker (kreuzwerker/docker) qui reproduit la même pile sur la machine (démo `terraform apply`) ; une variable booléenne par profil, toutes fausses par défaut : `observability_enabled` (§ 12), `postgres_enabled`, `qdrant_enabled`, `langfuse_enabled`, `ops_enabled`, `backup_enabled` (§ 13.4).
 - `infra/terraform/oci` (optionnel) : VM Oracle + règles 22/80/443, jamais appliqué sans accord.
-- CI GitHub Actions : tests backend (stub), build frontend, `terraform fmt -check` + `validate`, job `phase3` (§ 13.4 : `docker compose config` par profil, `caddy validate`, collecteur Langfuse, shellcheck, test de restauration Restic), et **porte de régression** sur les PR qui touchent `targets/` ou `packs/` (compare la cible de la branche de base à celle de la PR avec le fournisseur stub, commente le verdict).
+- CI GitHub Actions : tests backend sans Ollama (Postgres/pgvector jetable et jalon sans saut Postgres), Vitest, ESLint, TypeScript, build frontend, `terraform fmt -check` + `validate`, job `phase3` (§ 13.4 : `docker compose config` par profil, `caddy validate`, collecteur Langfuse, shellcheck, test de restauration Restic). La **porte de régression** compare la cible du SHA de base à celle du résultat fusionné avec les packs de la PR et le fournisseur stub. Le résumé du job distingue BLOCK d'une erreur ou d'une comparaison incomplète ; tous trois font échouer le contrôle. Aucun commentaire automatique ni permission d'écriture. Ce contrôle ne qualifie ni l'effet d'un changement du pack lui-même ni un modèle K2 réel.
 
 ## 9. Agents (LangGraph + K2 Horizon en local)
 
@@ -285,10 +287,9 @@ commentaires de PR qui republient ce Markdown.
 
 ## 10. Cache de campagne (Warmstart)
 
-Clé = SHA-256 de (fournisseur, modèle, prompt système, prompt rendu, options sauf `seed`, entrée du cas, index de répétition, et `think` s'il est défini). Un résultat en cache est réutilisé tel quel : la baseline inchangée n'est jamais recalculée quand seule la candidate change. Stockage SQLite (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses`. Pas de cache pour le fournisseur `stub`.
+Clé v2 = SHA-256 du fournisseur, modèle, prompt système, prompt rendu, options (y compris `seed`), entrée, index de répétition, paramètres du profil effectif K2, URL effective et digest du modèle Ollama. Le digest est lu au début de chaque campagne cible ; en l'absence d'un digest (inventaire indisponible, modèle absent, OpenAI générique), le cache est contourné en lecture et en écriture. Ne pas remplacer un tag pendant une campagne : la provenance est un instantané au démarrage, pas un verrou du serveur. Les clés antérieures ne sont pas réutilisées. Un résultat chaud est réutilisé tel quel et les contrôles sont rejoués. Stockage SQLite ou Postgres (table `cache`), option `--no-cache` pour forcer. Le verdict expose `cache.hits` et `cache.misses` (0/0 si contourné). Pas de cache pour le fournisseur `stub`.
 
-La clé inclut aussi le tag d'embedding. Celui de bge-m3 est implicite dans le
-format historique afin de préserver les entrées existantes de ce modèle.
+La clé inclut aussi le tag d'embedding normalisé, explicite pour tous les modèles.
 Le cache conserve la sortie brute et la latence de génération. Le jury réévalue
 chaque sortie avec les contrôles de la campagne courante. Sans consultation du
 cache (mode forcé ou fournisseur stub), les deux compteurs valent zéro.
@@ -422,6 +423,71 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+**Livraison du 05/12** — Le candidat Vercel issu de `0dcd97b` a été promu sur le domaine existant. Les empreintes des six réponses publiques correspondent à la recette locale, les deux rapports portent l’empreinte de l’instantané, et les écritures restent refusées. En production locale, la version publiée `196787ef` de GT — API authentifie les deux POST. La recette stub a créé une campagne et un avis, puis a obtenu le même identifiant au rejeu. Le juge K2 reste sous le seuil de qualification. Voir [la démo](demo-vercel/livraison-lecture-seule.md) et [la recette n8n](../infra/n8n/PRODUCTION.md).
+
+### Recettes de production locale
+**Bascule locale du 05/12** — API déployée sur `c14420d`, digest vérifié, frontend et n8n non recréés. Sauvegarde cohérente `481430f3` restaurée en isolation. Le run K2 `eb78d90154a141c6a78cf4a7651ba7a6` lancé depuis le navigateur donne BLOCK (10 paires, 2 régressions critiques), rapport, revue, alerte n8n unique et rejeu idempotent. Les POST déclenchés par n8n restent non validés tant que l'opérateur n'a pas lié Header Auth. [Preuves et limites](../infra/n8n/PRODUCTION.md#bascule-locale-autorisée-et-recette-réelle-0512).
+
+**Préparation de bascule (05/12)** — Sur `desktop-linux`, le rendu Compose candidat et celui du retour arrière ont passé le précontrôle, avec les montages d'exploitation inchangés. Le point Restic logique `8058a1d1` des deux bases restaure le BLOCK tardif et le catalogue n8n, mais ne couvre ni les volumes ni la clé. Pas de recréation, de publication ou de rejeu sur la pile active sans validation du créneau et du retour arrière. Voir [le précontrôle](../infra/n8n/PRODUCTION.md#bascule-proposée--ne-pas-exécuter-sans-accord).
+
+**Qualification du 05/12 (hors production)** — La PR #51 et le réglage de webhook sont réunis sur une branche locale. Images API/frontend avec révision OCI et digest vérifiés, protections et observabilité contrôlées en lecture seule sur la pile active. La recette fictive PostgreSQL a reçu un BLOCK, conservé une alerte au rejeu et restauré la base et le volume n8n avec un Header Auth fonctionnel. Procédures et résultats dans [PRODUCTION.md](../infra/n8n/PRODUCTION.md) et [Restauration](../infra/backup/restauration.md). Pas de changement en production sans go du responsable.
+
+**Contre-vérification de la chaîne locale (04/12)** — Le BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5` est persisté mais n'a pas atteint n8n : l'API vise un puits Caddy. Les GET n8n → API répondent ; les POST n'ont pas encore d'identifiant dans le graphe actif. Le correctif Compose et la recette isolée sont détaillés dans [les preuves n8n](../infra/n8n/PRODUCTION.md#contre-vérification-finale). La bascule de production n'a pas été exécutée. Le dernier instantané Restic a été restauré dans une base jetable : PASS historique et pgvector présents, BLOCK tardif absent.
+
+### Démo en lecture seule du 4 décembre 2026
+
+Avec `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build, le frontend charge
+`frontend/src/lib/demo-snapshot.json` directement. L’export HTTPS lit
+uniquement des GET sans jeton et écrit un candidat hors dépôt. Le fichier
+versionné `schema_version: 1` est une projection du contrat de l’API, jamais
+une copie d’un objet brut : deux campagnes et leurs rapports, quatre packs,
+trois cibles, une file de revue déduite des deux cas du replay, et l’état
+observé de K2 et des services. Les notes humaines, propositions et bancs ne
+sont pas collectés ; les listes correspondantes sont vides en démo. Le
+frontend sert les rapports sur `GET /demo/runs/{id}/report.md` en texte brut,
+donne l’empreinte SHA-256 de l’instantané dans l’en-tête du rapport et renvoie
+405 sur les routes d’écriture en démo. Les trois preuves texte sont revues
+séparément ; la CI vérifie aussi la projection, les chaînes sensibles et
+l’inventaire des fichiers publics. [Inventaire et recette de
+livraison](demo-vercel/livraison-lecture-seule.md).
+
+Vérifié avec le BLOCK `9fc2e78c9399463ba7fc8d578b7e8ffb` et le PASS
+`feccb44e641146fe879c3f7fcd4aa8a7`. Les 111 tests Vitest, le typecheck, le lint,
+le build en mode démo et le parcours Chromium headless passent. Le parcours
+couvre les pages des quatre packs, les sorties comparées, le rapport et les
+actions désactivées. [Commandes et captures](demo-vercel/README.md).
+
+La page `/architecture` décrit le flux complet de la campagne et relie
+treize briques aux écrans de la démo ou aux preuves d’audit. Les relevés
+en texte sont générés par l’exporteur depuis le banc, la synthèse de
+l’audit et le rapport d’exécution n8n. Le parcours headless vérifie les
+treize entrées et l’accès aux trois documents en texte brut.
+
+La page `/demo` guide le jury dans les cas critiques enregistrés. Elle relie
+la question et les sorties des deux versions au contrôle en échec, au verdict
+et au rapport. Le même test Chromium peut viser le build local ou une URL
+hébergée avec `GROUNDTRUTH_DEMO_URL`.
+Le build Vercel de production et le parcours Chromium sur le domaine
+public ont été vérifiés. [Démo guidée](https://groundtruth-demo-asus.vercel.app/demo).
+
+L’atelier jury local est un build distinct, activé par
+`NEXT_PUBLIC_GROUNDTRUTH_JURY=true`. Le lanceur crée une base SQLite jetable,
+copie le pack `support-rag` et la seule cible `stub-v1`, puis lie les deux
+processus à la boucle locale. Il écarte la configuration de production et
+coupe les appels Ollama. Le relais limite les écritures à un lancement
+idempotent de cette comparaison, avec une répétition et sans cache. La fiche
+relit le statut en file ou en cours, affiche les sorties et télécharge le
+rapport calculé par FastAPI. Le replay K2 demeure consultable séparément.
+[Exécution et vérification](demo-vercel/atelier-local.md).
+
+Recette indépendante du 4–5 décembre : atelier isolé PASS sur dix paires,
+rapport téléchargé et BLOCK K2 rejoué sans nouvelle génération. Le build
+lecture seule corrigé passe Chromium et les cinq audits axe ; Vercel reste
+à corriger (deux écarts d’accessibilité et un numéro de téléphone non vérifié
+dans une preuve). Aucun redéploiement ni fusion. La CI ajoute les recettes
+isolées de l’atelier et du build lecture seule. [Décision, commandes et
+relevés](demo-vercel/recette-finale.md).
+
 ### Synthèse vérifiée : audit final du 4 décembre 2026 (`main` = `c939d44`)
 
 Cette synthèse fait foi. Le reste de la section est un journal de comptes rendus datés, écrit chantier par chantier : en cas d'écart de chiffre, c'est ce tableau qui est à jour. Échelle : ✅ prouvé en réel · 🟡 prouvé avec une limite documentée · 🔴 manque. Les contrôles rejoués par l'audit (tests, audits de dépendances, historique Git, Compose, production en lecture seule) figurent avec leurs commandes dans le rapport d'audit ; les mesures K2 viennent des JSON bruts de `docs/benchmarks/`, sans nouveau passage sur Ollama.
@@ -445,6 +511,22 @@ Cette synthèse fait foi. Le reste de la section est un journal de comptes rendu
 | Tests | 🟡 | Backend hors Ollama : 304 réussis, 9 sautés, 2 désélectionnés (312 réussis et 1 sauté lors du passage Hermes avec Postgres jetable) ; frontend : 111 réussis, typecheck, lint et build verts ; CI verte sur les PR #42 à #45 | GitHub ne retourne aucun contrôle pour la PR #46 ; les 2 tests Ollama ne sont pas relancés ; la PR #47 ajoute les tests Postgres en CI |
 
 Le détail par chantier, daté, suit.
+
+**Contre-revue CI (branche candidate locale).** Les gardes rejouent le corps Bash du workflow et vérifient que les codes pytest 1 et 5 deviennent des échecs. Les suites obligatoires doivent avoir exécuté des tests ; tout saut inattendu échoue, y compris Postgres indisponible. Restic peut être absent du processus pytest parce que le job `phase3` vérifie la restauration dans son image ; les tests Ollama sont explicitement exclus. Validation locale : 313 tests backend et 8 Postgres réussis, Vitest/ESLint/TypeScript et build vérifiés, 4 packs et 3 cibles validés, 131 cas comparés par la porte stub. Le job n8n vérifie les sources SDK et exécute la recette Docker isolée dès qu'elle est présente dans la révision testée ; sans elle il ne prétend pas avoir exécuté les workflows. Ce bilan n'atteste pas que GitHub impose les contrôles à la fusion.
+
+Commandes de vérification depuis la racine (sous Windows, renseigner `GT_CI_BASH` avec le chemin vers `bash.exe` de Git for Windows pour les gardes) :
+
+```bash
+uv run --project backend --locked python .github/ci/test_ci.py
+uv run --project backend --locked python .github/ci/check_definitions.py
+uv run --project backend --locked python .github/ci/regression_gate.py "$(git rev-parse origin/main)"
+bash .github/ci/check_n8n.sh
+```
+
+Contre-audit des évaluations sur `3d229a5` : [commandes, résultats bruts et limites](benchmarks/evaluations-finales/README.md). Corrections vérifiées : le banc écarte les comparaisons incomplètes ; les empreintes des jeux K2 sont indépendantes des fins de ligne Git LF/CRLF. Les quatre packs passent sous stub, la recherche hybride ne bat pas les vecteurs seuls, et Ragas demeure un diagnostic local. Aucun seuil ni profil de production n'a changé.
+
+Suivi de la revue indépendante : le cache v2 sépare graines, serveurs et digests ; dans l'API unique, le banc et les propositions partagent le verrou des campagnes modèle. Les nouvelles campagnes réelles ayant des contrôles `judge` passent par une revue humaine avec note, même sur PASS. Cette politique n'est ni une qualification du juge, ni une autorisation de déploiement. [Recette de clôture et limites](benchmarks/evaluations-finales/CLOTURE.md).
+
 
 Le chantier Juge 85 a comparé 39 couples configuration-seuil sur 48 cas fictifs réservés à la sélection. La consigne courte au seuil de 3 a obtenu 100 % de précision et 79,2 % de rappel en sélection, puis 83,3 % de précision et de rappel sur 36 jugements en validation. À égalité avec la PR #38 et sous le seuil de 85 %, le juge reste provisoire sous revue humaine. La suite backend hors Ollama donne 313 tests réussis, 9 sautés et 2 désélectionnés. [Commandes et mesures](BENCHMARKS.md#juge-k2-09b-à-85--0412-hermes-puis-codex).
 
@@ -594,7 +676,7 @@ uv run --project backend groundtruth k2 calibrate --role all --variant 0.9b --sp
 
 `--experiment schema` ajoute un schéma JSON dans le champ `format` d’Ollama. Pour le garde-fou, le schéma limite le type à la phase et l’identifiant au lot. Le contrôle de la preuve citée reste obligatoire. Les autres expériences partent de ce schéma et changent chacune un réglage. `short` abrège la consigne, `examples` ajoute deux exemples, `scale` limite la note du juge à 1, 3 ou 5, `context` utilise 4 096 tokens de contexte, `tokens` plafonne la sortie à 32 tokens pour le juge et 256 pour le garde-fou, et `timeout` double le délai de lecture. `reference` reste la commande historique par défaut. Le rapport d’une expérience indique son nom dans `profile.experiment`. En calibration du juge, `threshold_metrics` donne la matrice pour chaque seuil candidat. La validation exige une calibration de la même expérience et des mêmes réglages. Les expériences s’exécutent dans le banc explicite, en série.
 
-Le juge accepte aussi `--split selection`, qui lit les 48 cas fictifs de `judge-selection.jsonl`. Ce jeu étend la calibration pour le [protocole Juge 85](benchmarks/k2-09b-juge-85/PROTOCOLE.md). Les expériences `collect`, `vote3`, `vote3-fewshot` et `selfcons5` ajoutent `cases[].plans`, les notes par consigne et graine. Les votes agrègent les notes valides par médiane. La validation accepte un rapport de seuil v1 de sélection si l'empreinte du jeu de sélection, le digest du modèle et le profil correspondent.
+Le juge accepte aussi `--split selection`, qui lit les 48 cas fictifs de `judge-selection.jsonl`. Ce jeu étend la calibration pour le [protocole Juge 85](benchmarks/k2-09b-juge-85/PROTOCOLE.md). Les expériences `collect`, `vote3`, `vote3-fewshot` et `selfcons5` ajoutent `cases[].plans`, les notes par consigne et graine. Les votes agrègent les notes valides par médiane. La validation accepte un rapport de seuil v1 de sélection si l'empreinte du jeu de sélection, le digest du modèle et le profil correspondent. Les empreintes de `k2 calibrate` utilisent le JSONL UTF-8 normalisé en fins de ligne LF : un checkout CRLF du même jeu ne change pas l'empreinte, mais une modification du contenu reste refusée.
 
 La qualification locale porte sur 0.9B, avec trois répétitions sur chacune des deux partitions. Le garde-fou doit atteindre une précision de 0,90 et un rappel de 0,90 sur l'union, sans baisse du rappel par type face aux règles seules. Le juge doit atteindre 0,85 de précision et 0,85 de rappel. Publier les effectifs et les erreurs par type. Tout rôle qui échoue conserve le statut provisoire et les seuils restent inchangés. En campagne, le garde-fou provisoire utilise uniquement les règles déterministes, y compris avec `GROUNDTRUTH_AGENTS=on`. Le modèle intervient dans le banc explicite ou après validation du profil, de ses réglages et de l'empreinte installée. Sans seuil validé, le juge conserve 3,5 par défaut.
 
@@ -692,7 +774,7 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 - **Python (backend)** garde toute la logique d'évaluation et de raisonnement : campagnes, statistiques, agents LangGraph sur K2, garde-fou, analyse. Elle reste testable par pytest.
 - **n8n** orchestre autour : planifier, enchaîner, attendre, router, notifier, journaliser, surveiller, relancer. Aucun calcul d'évaluation dans n8n.
 - **Règles de conception** : un workflow = une responsabilité et tient sur un écran (6 à 15 nœuds) ; la logique répétée va dans des sous-workflows (`Execute Workflow`) ; chaque workflow a des nœuds nommés en français, une note qui dit ce qu'il fait et le workflow d'erreur `GT — erreurs` ; aucune clé dans le code des workflows.
-- n8n joint l'API par `http://host.docker.internal:8100` (API lancée sur l'hôte, port 8100) et Ollama par `http://host.docker.internal:11434`. Ces deux URL sont posées une seule fois, dans `GT — API` et `GT — surveillance`.
+- En production, n8n joint `http://api:8000` sur le réseau Docker `gt-prod-infra_groundtruth`. Les sources de `GT — API`, `GT — dernière campagne` et `GT — assistant` partagent la constante `infra/n8n/gt-config.ts`. Régler `GROUNDTRUTH_N8N_API_URL` au rendu SDK pour un autre environnement. Le rendu fige l’URL publiée dans les nœuds. Ollama reste joignable par `http://host.docker.internal:11434`.
 
 ### 16.2 Ajouts côté API (Codex, branche `orchestration-api`)
 
@@ -701,7 +783,7 @@ Tant que la campagne partagée tourne, le backend de phase 4 n'envoie aucun appe
 - `GET /runs?status=queued,running&since=<ISO>&limit=<n>` combine les filtres facultatifs. `since` est une borne inclusive sur `created_at`, en UTC si le fuseau est omis. Les résultats restent triés du plus récent au plus ancien et exposent `trigger` et `finished_at`.
 - `GET /reviews/queue?limit=<n>` : borne optionnelle ; chaque élément garde sa forme actuelle.
 - `GET /orchestration/status` renvoie `{api: "ok", ollama: bool, queue: {queued, running}, last_run: {id, decision, finished_at} | null, reviews_pending: n}`. `last_run` est la campagne dont la fin est la plus récente, y compris en cas d'échec. La sonde Ollama lit `/api/tags` sans génération.
-- Jeton optionnel `GROUNDTRUTH_API_TOKEN` : s'il est défini, les routes `POST` exigent `Authorization: Bearer <jeton>` (401 sinon) ; les `GET` restent ouvertes en local. Vide = comportement actuel. Le jeton vit dans `backend/.env` (non versionné) et dans un identifiant n8n « Header Auth », jamais dans un workflow.
+- Quand `GROUNDTRUTH_API_TOKEN` est défini, les routes `POST` exigent l’en-tête `Authorization: Bearer <jeton>` et répondent 401 en son absence. Les `GET` restent accessibles en local. En production, le jeton provient de `%USERPROFILE%\.groundtruth-secrets\gt-prod.env`. Dans n8n, seul l’identifiant « Header Auth » doit le contenir. Les deux nœuds POST de `GT — API` utiliseront cet identifiant une fois configuré.
 - Tests pytest pour chaque point (file séquentielle, idempotence, filtres, statut, jeton).
 
 ### 16.3 Workflows (Hermes écrit le code SDK, Claude Code valide, déploie et teste)

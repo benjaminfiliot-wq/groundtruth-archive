@@ -86,6 +86,8 @@ export interface RunRequest {
   baseline: string;
   candidate: string;
   repeats: number;
+  no_cache?: boolean;
+  request_id?: string;
 }
 
 /** POST /runs (réponse) */
@@ -202,7 +204,7 @@ export interface ReviewInput {
 }
 
 /** GET /reviews/queue : cas à revoir (sans ceux déjà notés). */
-export type ReviewReason = "flaky" | "judge_failed" | "similarity_failed" | "regressed";
+export type ReviewReason = "flaky" | "judge_failed" | "similarity_failed" | "regressed" | "judge_review_required";
 
 export interface ReviewQueueItem {
   run_id: string;

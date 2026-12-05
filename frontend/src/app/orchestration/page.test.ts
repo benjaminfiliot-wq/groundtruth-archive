@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { OrchestrationView } from "@/components/OrchestrationView";
 import { api, loadOrDemo } from "@/lib/api";
-import { fetchOrchestration, orchestrationFallback, orchestrationPoll } from "@/lib/orchestration";
+import { featuredRunId } from "@/lib/demo";
+import { fetchOrchestration, orchestrationSnapshot, orchestrationPoll } from "@/lib/orchestration";
 import type { OrchestrationStatus, RunSummary } from "@/lib/types";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -29,13 +30,14 @@ const failed = { ...failedDetail, decision: null, delta: null } satisfies RunSum
 
 const reply = (body: unknown, status = 200) =>
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
-const load = () => loadOrDemo(fetchOrchestration, orchestrationFallback);
+const load = () => loadOrDemo(fetchOrchestration, orchestrationSnapshot);
 const view = (state: Parameters<typeof OrchestrationView>[0]["state"]) =>
   renderToStaticMarkup(createElement(OrchestrationView, { state }));
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_API", "");
+  vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", undefined);
 });
 
 afterEach(() => {
@@ -59,14 +61,14 @@ it("affiche l’erreur HTTP en conservant le message de l’API", async () => {
   expect(view({ phase: "error", message })).toContain('role="alert"');
 });
 
-it("utilise des campagnes fictives et signale une API injoignable", async () => {
+it("affiche les campagnes et l’état relevé sans appel à l’API", async () => {
   vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_DEMO", "true");
-  fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
   const result = await load();
   expect(result.demo).toBe(true);
   const html = view({ phase: "ready", ...result });
-  expect(html).toContain("Injoignable");
-  expect(html).toContain("/runs/demo-run-003");
+  expect(html).toContain("État enregistré");
+  expect(html).toContain(`/runs/${featuredRunId}`);
+  expect(fetchMock).not.toHaveBeenCalled();
   expect(html).not.toContain("Actualisation automatique");
 });
 

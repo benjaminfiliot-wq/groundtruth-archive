@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cacheSummary, caseOutputs, diffLineKind, expectsAnalysis, prettyOutput } from "./analysis";
 import { api, SEARCH_TIMEOUT_MS } from "./api";
-import { demoPack, demoPackSummaries, demoProposals, demoRun, demoRuns } from "./demo";
+import { demoPack, demoPackSummaries, demoProposals, demoRun, demoRuns } from "./demo.fixtures";
 import { DEFAULT_GRAFANA_URL, grafanaUrl } from "./links";
 import { batchDate, describeCheck } from "./proposals";
 import { formatRagas, ragasLabel, ragasScores } from "./ragas";

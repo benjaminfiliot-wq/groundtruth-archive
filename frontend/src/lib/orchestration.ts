@@ -1,5 +1,5 @@
-import { api, ApiError } from "./api";
-import { demoReviewQueue, demoRuns } from "./demo";
+import { api } from "./api";
+import { demoOrchestrationStatus, demoRun, demoRuns } from "./demo";
 import type { OrchestrationStatus, RunSummary } from "./types";
 import type { PollOptions } from "./use-api-data";
 
@@ -35,22 +35,12 @@ export async function fetchOrchestration(): Promise<OrchestrationData> {
   return { status, runs };
 }
 
-export function orchestrationFallback(error: unknown): OrchestrationData {
-  if (!(error instanceof ApiError) || error.status !== 0) throw error;
-
-  const runs = demoRuns().map((run) => ({ ...run, failure_reason: null }));
-  const last = runs.find((run) => run.finished_at !== null);
+export function orchestrationSnapshot(): OrchestrationData {
   return {
-    status: {
-      api: "ok",
-      ollama: false,
-      queue: {
-        queued: runs.filter((run) => run.status === "queued").length,
-        running: runs.filter((run) => run.status === "running").length,
-      },
-      last_run: last?.finished_at ? { id: last.id, decision: last.decision, finished_at: last.finished_at } : null,
-      reviews_pending: demoReviewQueue().length,
-    },
-    runs,
+    status: demoOrchestrationStatus(),
+    runs: demoRuns().slice(0, 20).map((run) => ({
+      ...run,
+      failure_reason: demoRun(run.id)?.failure_reason ?? null,
+    })),
   };
 }

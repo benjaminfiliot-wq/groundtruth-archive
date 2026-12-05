@@ -7,13 +7,17 @@ on:
       - "backend/**"
       - "frontend/**"
       - "infra/**"
-      - ".github/workflows/**"
+      - "packs/**"
+      - "targets/**"
+      - ".github/**"
   pull_request:
     paths:
       - "backend/**"
       - "frontend/**"
       - "infra/**"
-      - ".github/workflows/**"
+      - "packs/**"
+      - "targets/**"
+      - ".github/**"
 
 permissions:
   contents: read
@@ -42,47 +46,38 @@ jobs:
       - name: Installer uv
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
-          python-version-file: backend/.python-version
+          python-version: "3.12"
           enable-cache: true
 
       - name: Installer les dépendances
         working-directory: backend
         run: uv sync --locked
 
-      - name: "Lancer les tests (sans Ollama, fournisseur stub)"
+      - name: Vérifier les gardes CI
+        run: uv run --project backend --locked python .github/ci/test_ci.py
+
+      - name: Tester le backend et Postgres sans Ollama
         working-directory: backend
+        shell: bash
         env:
           GROUNDTRUTH_TEST_POSTGRES_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres
         run: |
-          set -o pipefail
-          if uv run pytest; then
-            exit 0
-          fi
-          code=$?
-          if [ "$code" -eq 5 ]; then
-            echo "Aucun test collecté pour l'instant (backend en construction) - etape acceptee."
-            exit 0
-          fi
-          exit "$code"
+          set -euo pipefail
+          uv run --locked --extra ragas pytest -rs -m 'not ollama and not postgres' --junitxml="$RUNNER_TEMP/backend.xml"
+          uv run --locked pytest -rs -m 'postgres and not ollama' --junitxml="$RUNNER_TEMP/postgres.xml"
+          uv run --locked python ../.github/ci/check_pytest_reports.py "$RUNNER_TEMP/backend.xml" "$RUNNER_TEMP/postgres.xml"
+
+      - name: Valider les packs, les cibles et les données fictives
+        run: uv run --project backend --locked python .github/ci/check_definitions.py
 
   frontend:
-    name: Frontend (npm ci + build)
+    name: Frontend (Vitest, ESLint, TypeScript, build)
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Vérifier la présence de frontend/package.json
-        id: check
-        run: |
-          if [ -f frontend/package.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Installer Node.js
-        if: steps.check.outputs.present == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
@@ -90,18 +85,48 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: npm ci
-        if: steps.check.outputs.present == 'true'
         working-directory: frontend
         run: npm ci
 
       - name: npm run build
-        if: steps.check.outputs.present == 'true'
         working-directory: frontend
         run: npm run build
 
-      - name: "Frontend pas encore livré: étape sautée proprement"
-        if: steps.check.outputs.present == 'false'
-        run: echo "frontend/package.json est absent pour l'instant, build saute."
+      - name: Vitest
+        working-directory: frontend
+        run: npm test
+
+      - name: ESLint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: TypeScript
+        working-directory: frontend
+        run: npm run typecheck
+
+  n8n:
+    name: n8n (sources et recette isolée si livrée)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Contrôler les sources SDK et leurs rendus
+        run: bash .github/ci/check_n8n.sh
+      - name: Exécuter la recette locale sans production
+        run: |
+          set -euo pipefail
+          if [[ -f infra/n8n/recette-locale.sh || -f infra/n8n/recette-locale.mjs ]]; then
+            docker compose --env-file infra/.env.example -f infra/docker-compose.yml --profile backup build api backup
+            docker pull docker.n8n.io/n8nio/n8n:2.45.6
+            docker pull pgvector/pgvector:0.8.7-pg17
+            GT_PROOF_API_IMAGE=groundtruth-api:local GT_BACKUP_IMAGE=groundtruth-backup:local \
+              bash infra/n8n/recette-locale.sh
+          else
+            echo 'Recette n8n non livrée sur cette révision : syntaxe seulement, aucun workflow exécuté.'
+          fi
 
   terraform:
     name: Terraform fmt + validate (${{ matrix.dir }})

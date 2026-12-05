@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, demoModeEnabled } from "@/lib/api";
 import { grafanaUrl } from "@/lib/links";
+import { juryModeEnabled } from "@/lib/jury";
 import { ModelBadge } from "./ModelBadge";
 
 const LINKS = [
@@ -18,6 +19,10 @@ const LINKS = [
 
 export function Nav() {
   const pathname = usePathname();
+  const jury = juryModeEnabled();
+  const links = jury
+    ? [...LINKS.slice(0, 1), { href: "/demo", label: "Replay K2" }, { href: "/architecture", label: "Architecture" }]
+    : demoModeEnabled() ? [...LINKS, { href: "/architecture", label: "Architecture" }] : LINKS;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" || pathname.startsWith("/runs") : pathname.startsWith(href);
 
@@ -31,7 +36,7 @@ export function Nav() {
           Groundtruth
         </Link>
         <ul className="flex flex-wrap gap-1 text-sm">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
@@ -47,11 +52,11 @@ export function Nav() {
             </li>
           ))}
         </ul>
-        <ul aria-label="Suivi" className="flex gap-3 text-sm text-slate-600">
+        {!demoModeEnabled() && !jury && <ul aria-label="Suivi" className="flex gap-3 text-sm text-slate-600">
           <ExternalLink href={grafanaUrl()} label="Grafana" />
           <ExternalLink href={api.metricsUrl()} label="Métriques" />
-        </ul>
-        <ModelBadge />
+        </ul>}
+        {!jury && <ModelBadge />}
       </nav>
     </header>
   );

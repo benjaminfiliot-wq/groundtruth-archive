@@ -11,7 +11,7 @@ from time import perf_counter, sleep
 import httpx
 
 from . import embed_guard, k2, providers
-from .cache import CampaignCache, cache_key
+from .cache import CampaignCache, cache_key, generation_identity
 from .storage import database_path
 from .checks import CheckResult, evaluate
 from .models import RAGAS_CHECKS, DomainPack, Target
@@ -104,11 +104,12 @@ def run_campaign(pack: DomainPack, target: Target, *, repeats: int = 3,
     )
     ollama = bool(target.provider != "stub" and needs_ollama and providers.ollama_available())
     calibrated_threshold = k2.judge_threshold(judge) if ollama else None
-    cache = CampaignCache(db or database_path()) if not no_cache and target.provider != "stub" else None
+    identity = generation_identity(target) if not no_cache else None
+    cache = CampaignCache(db or database_path()) if identity is not None else None
 
     def run_repeat(work):
         case, index = work
-        key = cache_key(target, case.task, case.input, index, case.context) if cache else None
+        key = cache_key(target, case.task, case.input, index, case.context, identity=identity) if cache else None
         entry = cache.get(key) if cache else None
         cached = entry is not None if cache else None
         if entry is None:
@@ -246,10 +247,19 @@ def compare_targets(pack, baseline, candidate, *, repeats=3, workers=2, judge=No
     from .agents import compare_with_agents
 
     settings = dict(repeats=repeats, workers=workers, judge=judge, no_cache=no_cache, db=db)
-    return compare_with_agents(
+    verdict = compare_with_agents(
         pack, baseline, candidate, lambda target: run_campaign(pack, target, **settings),
         compare, analyze=analyze, db=db,
     )
+    if any(target.provider != "stub" for target in (baseline, candidate)):
+        # Le juge sert de signal ; même une note positive ou un contrôle sauté exige une revue.
+        judged_tasks = {task.id for task in pack.tasks if any(check.type == "judge" for check in task.checks)}
+        judged_cases = {case.id for case in pack.cases
+                        if case.task in judged_tasks or any(check.type == "judge" for check in case.checks)}
+        for case in verdict["cases"]:
+            if case["case_id"] in judged_cases:
+                case["judge_review_required"] = True
+    return verdict
 
 
 def alert(verdict: dict) -> None:

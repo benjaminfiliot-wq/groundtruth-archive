@@ -1,0 +1,13 @@
+Groundtruth — mesures publiques du 3 et du 4 décembre 2026
+
+Mini-PC ASUS, Ryzen 5 7430U, mémoire DDR4, sans GPU dédié. Mesure ponctuelle de génération du 3 décembre, machine au repos : K2 Horizon 0.9B à 25,5 jetons/s ; K2 Horizon 3.7B q4 à 9,9 jetons/s et q8 à 5,9 jetons/s. Il ne s’agit pas du débit de la démo hébergée.
+
+Campagnes avec changement de modèle K2 Horizon 3.7B q4 vers 0.9B, sur données fictives : BLOCK sur artisans-btp et industrie-logistique ; WARN sur clinique-esthetique. Cette mesure est distincte du replay support-rag, qui compare deux configurations du même modèle K2 Horizon 0.9B.
+
+Replay support-rag du 4 décembre : 10 cas, 80 % → 70 %, verdict BLOCK ; les cas critiques archive et hors-ligne régressent. L’autre campagne, PASS, a été exécutée avec le fournisseur déterministe stub.
+
+Cache Warmstart (mesure distincte sur support-rag) : 80,6 s à froid, 3,5 s à chaud ; 20 réutilisations et verdict inchangé au passage à chaud. Une seule mesure par condition, modèle déjà chargé.
+
+Recherche : Qwen3-Embedding 0.6B, contexte de 2 048 jetons, 0,88 Go chargé. Le réglage hybride et les vecteurs seuls atteignent chacun un nDCG@10 de 0,9262 sur la validation ; aucun gain hybride démontré.
+
+Juge K2 0.9B : 83,3 % en précision et en rappel sur 36 jugements au seuil diagnostique de 3. Ce seuil est distinct du seuil par défaut de campagne (3,5). Le minimum de 85 % n’est pas atteint ; la revue humaine reste requise.

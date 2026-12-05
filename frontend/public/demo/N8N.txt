@@ -1,0 +1,11 @@
+Groundtruth — relevé public des exercices n8n du 4 décembre 2026
+
+Tests historiques avec campagnes stub et données fictives. Les numéros ci-dessous désignent des exécutions archivées, pas des liens ni des accès à l’instance.
+
+- Nocturne PASS : exécution 325 ; rejeux 659 et 671 avec la même clé, une seule ligne d’historique et aucune notification.
+- Routage BLOCK : exécution 675 ; verdict du moteur stub, alerte de priorité haute inscrite. Routage WARN : exécution 677, priorité normale.
+- Revue : exécution 679, HTTP 200 et revue relue. Erreur de revue : exécution 661, HTTP 404, puis gestionnaire 663 déclenché.
+- Reprise : erreur historique à l’exécution 684, surveillance 692, reprise 695 avec un verdict PASS, puis contrôle 698 sans seconde notification. L’état d’indisponibilité avait été amorcé ; pas de coupure réseau réelle ni de test d’attente de 24 h.
+- Assistant : 7 réponses sur 7 rapportées après correction (797 à 805). Le dernier audit indépendant n’a pas rejoué ces exécutions.
+
+Aucune notification n’est attribuée au BLOCK K2 de l’instantané public. Ces résultats ne prouvent pas les écritures de la pile active actuelle. La démonstration hébergée n’utilise aucun workflow en direct.

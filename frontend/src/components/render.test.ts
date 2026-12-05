@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { demoProposals, demoRun } from "@/lib/demo";
+import { demoProposals, demoRun } from "@/lib/demo.fixtures";
 import { describeSearchError } from "@/lib/search";
 import { ProposalList } from "./ProposalList";
 import { AnalysisBlock } from "./run/AnalysisBlock";

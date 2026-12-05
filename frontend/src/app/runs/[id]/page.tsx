@@ -6,7 +6,8 @@ import { AnalysisBlock } from "@/components/run/AnalysisBlock";
 import { CacheBadge } from "@/components/run/CacheBadge";
 import { CaseDetail } from "@/components/run/CaseDetail";
 import { api, ApiError } from "@/lib/api";
-import { demoRun } from "@/lib/demo";
+import { demoReport, demoRun, featuredRunId } from "@/lib/demo";
+import { juryModeEnabled } from "@/lib/jury";
 import { ragasScores } from "@/lib/ragas";
 import { useApiData } from "@/lib/use-api-data";
 import { Card, DecisionBadge, Delta, EmptyState, formatDate, Gate, PageHeader, Stat, StatusPill } from "@/components/ui";
@@ -24,16 +25,25 @@ import {
 } from "@/lib/verdict";
 import type { CaseResult, RunDetail, Verdict } from "@/lib/types";
 
+const runPoll = {
+  everyMs: 750,
+  while: (run: RunDetail) => run.status === "queued" || run.status === "running",
+};
+
 export default function RunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const archive = juryModeEnabled() && id === featuredRunId ? demoRun(id) : null;
+  return archive ? <RunView run={archive} demo /> : <LiveRun id={id} />;
+}
+
+function LiveRun({ id }: { id: string }) {
   const call = useCallback(() => api.run(id), [id]);
   const fallback = useCallback(() => {
     const run = demoRun(id);
     if (!run) throw new ApiError(`Campagne ${id} introuvable dans les données de démo`, 404);
     return run;
   }, [id]);
-  const { state } = useApiData(call, fallback);
-
+  const { state } = useApiData(call, fallback, runPoll);
   return <Gate state={state}>{(run, demo) => <RunView key={run.id} run={run} demo={demo} />}</Gate>;
 }
 
@@ -52,12 +62,14 @@ function RunView({ run, demo }: { run: RunDetail; demo: boolean }) {
             {formatDate(run.created_at)}
           </>
         }
-        actions={
-          <a href={api.reportUrl(run.id)} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50">
+        actions={v && (!demo || demoReport(run.id)) &&
+          <a href={demo ? `/demo/runs/${encodeURIComponent(run.id)}/report.md` : api.reportUrl(run.id)}
+            download className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50">
             Rapport Markdown
           </a>
         }
       />
+      {juryModeEnabled() && !demo && <p className="mb-4 text-sm text-slate-600">Fournisseur déterministe stub · <StatusPill status={run.status} /></p>}
       {v === null ? (
         <EmptyState>
           {run.status === "error" ? (
