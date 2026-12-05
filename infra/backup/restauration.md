@@ -1,5 +1,42 @@
 # Restauration (Restic)
 
+## Point de reprise Groundtruth + n8n
+
+Le dépôt Groundtruth historique ne couvre **pas** n8n. Pour une sauvegarde cohérente des deux services, le responsable prépare un créneau approuvé, arrête les producteurs externes, met les écritures UI et les planifications en pause, vide la file Groundtruth et termine les exécutions n8n en cours. Puis il arrête **n8n** (indisponibilité des webhooks et de l'éditeur) et **l'API** si elle peut écrire dans le volume de données pendant la copie. Ne pas arrêter les deux serveurs Postgres. Sans créneau, faire au plus le dump logique des bases et le déclarer partiel : ne pas assembler ce dump et une copie de volume à chaud comme point de reprise cohérent.
+
+Dans Bash Git depuis la racine du dépôt, après arrêt autorisé, avec le dépôt Restic local existant et sa configuration privée. Identifier les noms avec `docker compose ls` et `docker inspect` en ne demandant que les champs non secrets. Ne pas utiliser `set -x`.
+
+```bash
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+secret_env="$USERPROFILE/.groundtruth-secrets/gt-prod.env"
+gt=(docker compose -p gt-prod-infra --env-file "$secret_env" -f infra/docker-compose.yml -f infra/compose.production.yml)
+stage="gt-n8n-capture-$(date -u +%Y%m%dT%H%M%SZ)"
+docker volume create "$stage"
+# Sources inspectées : n8n arrêté, stack-local_n8n_data et base n8n sur postgres-pgvector.
+bash infra/backup/capture-n8n.sh n8n postgres-pgvector n8n "$stage"
+docker run --pull never --rm --network none --env-file "$secret_env" -e RESTIC_REPOSITORY=/repo \
+  --mount "source=$stage,target=/bundle,readonly" \
+  --mount source=gt-prod-infra_backup-repo,target=/repo --entrypoint restic gt-prod-infra-backup:local \
+  backup --host groundtruth --tag groundtruth-n8n /bundle
+"${gt[@]}" --profile backup run --rm --no-deps backup
+"${gt[@]}" --profile backup run --rm --no-deps --entrypoint restic backup check --read-data
+"${gt[@]}" --profile backup run --rm --no-deps --entrypoint restic backup snapshots
+```
+
+Consigner les **deux** IDs du créneau, images et versions Postgres/n8n, version active de `GT — API` et heure du gel, sans afficher ni recopier de jeton. Garder `N8N_ENCRYPTION_KEY` dans le coffre de récupération : elle n'est pas injectée par Restic et les `credentials_entity` chiffrés en dépendent. Si n8n utilisait une clé générée dans le volume, elle fait partie de l'archive sensible. Le volume de préparation contient des données **en clair** ; ne pas le monter ou copier sur l'hôte. Après vérification du snapshot n8n, `docker volume rm "$stage"` retire la préparation. Après succès ou incident, le responsable décide de reprendre avec les mêmes conteneurs (`docker start n8n`, `"${gt[@]}" start api`) et recontrôle disponibilité et planifications ; ne pas laisser les services arrêtés pour une restauration de test. La rétention existante ne filtre que le tag `groundtruth` ; définir séparément une rétention pour `groundtruth-n8n` et préserver les paires avant toute purge. Copier le dépôt et conserver la clé Restic hors machine dans deux emplacements distincts.
+
+### Restauration n8n sans toucher à la production
+
+1. Préparer un réseau Docker **interne sans port publié**, un Postgres de même version majeure et un volume vide. Ne raccorder ni au réseau n8n existant ni au réseau Groundtruth de production. Laisser les connecteurs tiers injoignables pendant le test (y compris les applications locales).
+2. Restaurer l'ID n8n noté, pas simplement `latest` : `restic restore <ID_N8N> --target /restore --verify` (monter le dépôt Restic en lecture seule et utiliser `--no-lock` seulement si aucun autre processus ne sauvegarde ou ne purge). On obtient `/restore/bundle/n8n.dump` et `/restore/bundle/n8n-data.tar`.
+3. Créer une base cible **neuve** (`createdb -T template0 n8n_restauree`). Rediriger `n8n.dump` en binaire sur `pg_restore --exit-on-error --no-owner --no-privileges -U <rôle-cible> -d n8n_restauree`, par exemple via `docker exec -i <postgres-isolé> pg_restore …` ; ne jamais remplacer la base `n8n` en place. Extraire `n8n-data.tar` avec `tar -C /n8n -xpf /restore/bundle/n8n-data.tar` dans le nouveau volume (root, conserver propriétaires/modes).
+4. Démarrer l'image n8n exacte dans le réseau isolé, `DB_TYPE=postgresdb`, `DB_POSTGRESDB_HOST` non ambigu, `DB_POSTGRESDB_DATABASE=n8n_restauree`, volume restauré à `/home/node/.n8n` et même `N8N_ENCRYPTION_KEY` depuis le coffre si fournie par l'environnement. Lire `/healthz/readiness`, comparer versions publiées, compte des workflows, identifiants et lignes d'alertes avec l'inventaire de capture. Tester le déchiffrement via Header Auth sur une API fictive contrôlée, pas via un export de credentials en clair. Rétablir en production seulement après approbation séparée, avec l'ancienne base et l'ancien volume intacts pour le retour arrière.
+
+`bash infra/n8n/recette-locale.sh` vérifie cette mécanique avec données et clé fictives sur un réseau interne : PostgreSQL n8n, archive du volume, dépôt Restic temporaire, nouvelle base et nouveau volume, puis appel du workflow restauré vers l'API isolée. L'API fictive reste disponible pour vérifier le rejeu de la même clé ; la restauration de Groundtruth est exercée séparément par `test-restauration.sh`.
+
+## Restauration Groundtruth seule
+
 Contrat : `docs/ARCHITECTURE.md` § 13.4. Chaque instantané Restic (hôte `groundtruth`, étiquette `groundtruth`) contient, sous le dossier de préparation
 (`/tmp/groundtruth-sauvegarde` par défaut) :
 
@@ -49,8 +86,8 @@ Dans une base **vide** (le serveur doit fournir pgvector : image du profil `post
 
 ```bash
 docker compose --profile postgres up -d --wait postgres
-docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS groundtruth" -c "CREATE DATABASE groundtruth TEMPLATE template0"'
-docker compose exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d groundtruth' \
+docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" --template=template0 groundtruth_restauree'
+docker compose exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d groundtruth_restauree' \
   < restauration/tmp/groundtruth-sauvegarde/postgres/groundtruth.dump
 ```
 

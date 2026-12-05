@@ -40,6 +40,20 @@ async function publish(graph) {
   return workflow.id;
 }
 
+const payload = { pack: 'fictif', baseline: 'baseline.yaml', candidate: 'candidate.yaml', repeats: 1, request_id: 'preuve-block-fictive' };
+
+if (process.argv[2] === 'restauration') {
+  // La restauration doit déchiffrer le Header Auth ; le même request_id ne doit rien créer.
+  const [stored] = await call(api, '/runs');
+  const restored = await call(n8n, '/webhook/preuve-api', { method: 'POST', path: '/runs', body: payload });
+  assert.equal(restored.status, 200);
+  assert.equal(restored.data.duplicate, true);
+  assert.equal(restored.data.id, stored.id);
+  assert.equal((await call(api, '/runs')).length, 1);
+  console.log(`Restauration : webhook publié et Header Auth déchiffré, rejeu ${stored.id} sans nouveau run`);
+  process.exit(0);
+}
+
 await call(n8n, '/rest/owner/setup', {
   email: 'recette@groundtruth.invalid', firstName: 'Recette', lastName: 'Fictive',
   password: `R3cette!${randomUUID()}`,
@@ -96,7 +110,6 @@ async function viaN8n(method, path, body = {}) {
   }
 }
 
-const payload = { pack: 'fictif', baseline: 'baseline.yaml', candidate: 'candidate.yaml', repeats: 1, request_id: 'preuve-block-fictive' };
 await call(api, '/runs', payload, 401);
 assert.equal((await viaN8n('GET', '/orchestration/status')).status, 200);
 const first = await viaN8n('POST', '/runs', payload);
