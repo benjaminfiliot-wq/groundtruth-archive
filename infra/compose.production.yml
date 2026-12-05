@@ -1,7 +1,7 @@
 # Surcharge d'exploitation Docker Desktop. Le proxy seul publie un port.
 services:
   api:
-    image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-api:local
+    image: ${GT_API_IMAGE:-${COMPOSE_PROJECT_NAME:-groundtruth-prod}-api:local}
     ports: !reset []
     extra_hosts: !reset []
     environment:
@@ -22,7 +22,7 @@ services:
       qdrant:
         condition: service_healthy
   frontend:
-    image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-frontend:local
+    image: ${GT_FRONTEND_IMAGE:-${COMPOSE_PROJECT_NAME:-groundtruth-prod}-frontend:local}
     ports: !reset []
     environment:
       GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:?Renseigner GROUNDTRUTH_API_TOKEN}
