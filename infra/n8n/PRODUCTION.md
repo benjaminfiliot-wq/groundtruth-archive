@@ -1,6 +1,24 @@
 # Validation de production des workflows n8n — 04/12/2026
 
+## Bascule locale autorisée et recette réelle (05/12)
+
+**Verdict : GO pour le parcours local navigateur → API → journal n8n. NO-GO pour les écritures déclenchées par n8n tant que Header Auth n'est pas publié.** Aucun déploiement public ni relais externe.
+
+| Contrôle | Preuve sur la pile réelle |
+| --- | --- |
+| Point de reprise avant bascule | `bash infra/backup/point-complet-local.sh --maintenance-approuvee` : `481430f3`, quatre fichiers vérifiés, deux volumes extraits, deux bases restaurées en réseau Docker interne. BLOCK historique, 11 workflows, deux identifiants chiffrés et six enregistrements webhook retrouvés. Clé externe et autres services hors périmètre. |
+| Bascule | API seule recréée, conteneur `4189d7a9c073`, OCI `c14420d08ab9950267d67db04e04b03e856515c4`, digest `sha256:24ea45d43dada6769bacbbf6d2c84bd17c56de4f1d7eecaddc4bf8234be4998e`. Retour arrière épinglé à `groundtruth-api:rollback-7b2b87e84abd`. Frontend, Caddy et n8n gardent leurs IDs ; le frontend qualifié OCI n'a pas été déployé. |
+| Comparaison K2 réelle depuis Chromium | Run `eb78d90154a141c6a78cf4a7651ba7a6`, `support-rag`, `k2-v1-09b` → `k2-v2-09b`, une répétition, `no_cache: true`. Le relais `/api/write/runs` a répondu 200, `queued`, puis l'écran a affiché **BLOCK**. 80 % → 70 %, dix paires comparées, zéro erreur, régressions critiques `archive` et `hors-ligne`. |
+| Livraison et rejeu | Routeur `1426`, notificateur `1427`, ligne `35` BLOCK / haute, une seule nouvelle alerte. Le second POST navigateur avec `request_id: recette-prod-ctx_60557d5c2de2-k2` rend 200, `duplicate: true`, même run ; ni nouvelle exécution de routage ni nouvelle alerte. Deux livraisons HTTP directement au webhook ne sont pas couvertes. |
+| Rapport et revue | Rapport affiché comme lien et récupéré depuis Chromium, HTTP 200, SHA-256 `804c4778ccfb7ab8a0689bcf434ccb73431254c57b993e0f17476c60df69493d` identique côté API. POST navigateur de la revue `archive` → 200, relue `ko` ; `hors-ligne` reste en file. |
+| Santé et protections | Cinq sondes HTTPS 200 et TLS vérifié avec la CA interne, aucun nouveau port publié ; Prometheus cible API UP, compteur BLOCK 0 → 1 et reste à 1 après rejeu. POST direct anonyme 401, origine étrangère 403 et non JSON 415. |
+| Header Auth | Aucun identifiant `httpHeaderAuth` dans le projet et aucune session opérateur disponible dans le navigateur géré. `GT — API` reste publié à `e9ab2aaf-a7bc-4b17-9fcc-a081df815696`, sans changement. L'opérateur habilité devra créer puis lier le Header Auth aux deux POST sans transmettre le jeton et rejouer le test n8n → API. |
+
+Le [runbook de bascule](#bascule-proposée--ne-pas-exécuter-sans-accord) donne les valeurs et montages exacts. Le conteneur en cours est correctement configuré ; pour toute prochaine recréation, garder cette surcharge et les références qualifiées ou intégrer d'abord la branche révisée dans le dépôt stable. La configuration privée n'a pas été modifiée pendant la recette. Ne pas relancer l'ancien Compose seul en supposant qu'il préservera le webhook.
+
 ## Contre-vérification finale
+
+Les constats ci-dessous décrivent l'état **avant la bascule**, le 04/12, et non le conteneur actuel.
 
 **API → webhook.** Le conteneur API vise actuellement `http://caddy:8081/disabled`, pas le webhook n8n. Une lecture du point désactivé répond HTTP 200 côté Caddy ; ce statut ne prouve aucune livraison. Le POST `groundtruth-alerte` est bien enregistré dans n8n sur le routeur actif `scineBJQVLza7rwd` ; l'ancien workflow d'alerte est inactif et le relais externe du notificateur est désactivé. Le BLOCK K2 `af8484ed10334c4587e9ed20b7f26bf5` est `done` en Postgres (80 % → 70 %, `archive` et `hors-ligne`, fin à 22:21:39 UTC). Dernière exécution du routeur : `910`, à 20:39 UTC, PASS fictif de la PR #51 ; dernière exécution du notificateur : `922`, à 21:00 UTC. Ni routage ni journal d'alerte BLOCK n'ont suivi la campagne. Le BLOCK `9fc2e78c9399463ba7fc8d578b7e8ffb` relu par l'Assistant dans la PR #51 est une autre campagne.
 
