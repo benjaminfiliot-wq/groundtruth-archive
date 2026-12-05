@@ -1,8 +1,17 @@
 # Validation de production des workflows n8n — 04/12/2026
 
+## Écritures authentifiées en production (05/12)
+
+La version publiée de GT — API `196787ef-abeb-40f9-bfd2-a6ca2c30233e`
+associe Header Auth aux deux POST vers le service local. Sur la pile réelle,
+`1443` a créé la campagne stub `3e9189eab39b416b851028b9745470d3` (HTTP 200).
+`1444` a enregistré un avis de recette sur `archive` (HTTP 200).
+`1445` a obtenu le même identifiant terminé avec `duplicate: true`.
+Le test négatif `1442` a reçu HTTP 404 pour une campagne inexistante.
+
 ## Bascule locale autorisée et recette réelle (05/12)
 
-**Verdict : GO pour le parcours local navigateur → API → journal n8n. NO-GO pour les écritures déclenchées par n8n tant que Header Auth n'est pas publié.** Aucun déploiement public ni relais externe.
+**Verdict au moment de la bascule : GO pour le parcours navigateur → API → journal n8n.** Les écritures n8n → API ont été validées lors de la recette suivante, décrite ci-dessus.
 
 | Contrôle | Preuve sur la pile réelle |
 | --- | --- |

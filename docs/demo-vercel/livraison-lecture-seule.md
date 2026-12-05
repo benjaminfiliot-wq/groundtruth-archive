@@ -20,6 +20,16 @@ Une nouvelle collecte ne publie rien. Elle se fait hors dépôt, en lecture seul
 
 ## Vérifier et livrer
 
+Le 5 décembre 2026, le déploiement `dpl_GgKu5nYxrfkpzExMzwWySY86TtnJ`
+a été construit depuis le frontend de `0dcd97b122337068fd0a2f2041066e0f0dc76e4b`.
+L’URL candidate refusait la consultation anonyme, les six corps et les deux
+en-têtes d’empreinte ont été contrôlés avec authentification, et le relais
+d’écriture retournait 405. Le déploiement a ensuite été promu sur le
+[domaine existant](https://groundtruth-demo-asus.vercel.app/demo).
+Après promotion, Chromium a validé les 20 vues, les six corps, les deux
+en-têtes d’empreinte et trois refus HTTP 405. Les cinq audits axe ne
+signalent aucune violation sur les pages contrôlées à 390 px.
+
 Rejouer depuis la racine du dépôt la recette du build de production (Bash, Python 3.12 via `uv`, Node et Chromium Playwright). Sans URL de démo hébergée, le test ouvre son propre serveur loopback.
 
 ```bash

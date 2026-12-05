@@ -423,6 +423,8 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+**Livraison du 05/12** — Le candidat Vercel issu de `0dcd97b` a été promu sur le domaine existant. Les empreintes des six réponses publiques correspondent à la recette locale, les deux rapports portent l’empreinte de l’instantané, et les écritures restent refusées. En production locale, la version publiée `196787ef` de GT — API authentifie les deux POST. La recette stub a créé une campagne et un avis, puis a obtenu le même identifiant au rejeu. Le juge K2 reste sous le seuil de qualification. Voir [la démo](demo-vercel/livraison-lecture-seule.md) et [la recette n8n](../infra/n8n/PRODUCTION.md).
+
 ### Recettes de production locale
 **Bascule locale du 05/12** — API déployée sur `c14420d`, digest vérifié, frontend et n8n non recréés. Sauvegarde cohérente `481430f3` restaurée en isolation. Le run K2 `eb78d90154a141c6a78cf4a7651ba7a6` lancé depuis le navigateur donne BLOCK (10 paires, 2 régressions critiques), rapport, revue, alerte n8n unique et rejeu idempotent. Les POST déclenchés par n8n restent non validés tant que l'opérateur n'a pas lié Header Auth. [Preuves et limites](../infra/n8n/PRODUCTION.md#bascule-locale-autorisée-et-recette-réelle-0512).
 
