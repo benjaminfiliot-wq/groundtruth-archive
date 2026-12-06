@@ -2,6 +2,7 @@
 services:
   api:
     image: ${GT_API_IMAGE:-${COMPOSE_PROJECT_NAME:-groundtruth-prod}-api:local}
+    restart: unless-stopped
     ports: !reset []
     extra_hosts: !reset []
     environment:
@@ -10,7 +11,9 @@ services:
       GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:?Renseigner GROUNDTRUTH_API_TOKEN}
       # Activation explicite : ne pas hériter du récepteur de test du Compose de base.
       GROUNDTRUTH_WEBHOOKS: ${GT_N8N_WEBHOOK_URL:-}
-    command: ["/app/.venv/bin/uvicorn", "groundtruth.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    volumes:
+      - ./docker/start-production-api.py:/usr/local/lib/groundtruth/start-production-api.py:ro
+    command: ["/app/.venv/bin/python", "/usr/local/lib/groundtruth/start-production-api.py"]
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/orchestration/status', timeout=5).close()"]
       interval: 10s
@@ -21,8 +24,11 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
   frontend:
     image: ${GT_FRONTEND_IMAGE:-${COMPOSE_PROJECT_NAME:-groundtruth-prod}-frontend:local}
+    restart: unless-stopped
     ports: !reset []
     environment:
       GROUNDTRUTH_API_TOKEN: ${GROUNDTRUTH_API_TOKEN:?Renseigner GROUNDTRUTH_API_TOKEN}
@@ -32,24 +38,41 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
   backup:
-    image: ${COMPOSE_PROJECT_NAME:-groundtruth-prod}-backup:local
+    image: ${GT_BACKUP_IMAGE:-${COMPOSE_PROJECT_NAME:-groundtruth-prod}-backup:local}
+    environment:
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [groundtruth]
   webhook:
     profiles: [webhook-test]
     ports: !reset []
   postgres:
+    restart: unless-stopped
     profiles: !reset []
     ports: !reset []
+    networks: !override
+      groundtruth:
+        aliases: [groundtruth-postgres]
   qdrant:
+    restart: unless-stopped
     profiles: !reset []
     ports: !reset []
   otel-collector:
+    restart: unless-stopped
     profiles: !reset []
     ports: !reset []
   prometheus:
+    restart: unless-stopped
     profiles: !reset []
     ports: !reset []
   grafana:
+    restart: unless-stopped
     profiles: !reset []
     ports: !reset []
   uptime-kuma:
@@ -68,6 +91,13 @@ services:
     volumes:
       - ./caddy/production.Caddyfile:/etc/caddy/production.Caddyfile:ro
     command: ["caddy", "run", "--config", "/etc/caddy/production.Caddyfile", "--adapter", "caddyfile"]
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+      grafana:
+        condition: service_started
     environment:
       # Instance Uptime Kuma déjà configurée vers laquelle pointe status.<domaine> (hôte:port vu du conteneur).
       GT_KUMA_UPSTREAM: ${GT_KUMA_UPSTREAM:-host.docker.internal:3011}
