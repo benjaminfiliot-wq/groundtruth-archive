@@ -4,15 +4,19 @@ Les changements notables de Groundtruth sont regroupés par jalon, du plus réce
 
 ## [Non publié]
 
-### Modifié
-
-- La démo publique sert le build de `c169b7c` promu le 6 décembre (`dpl_Eebxs9mgwYZpYTdxiacjP32D46wB`). La recette de livraison relève zéro violation axe sur treize pages et trois refus HTTP 405. Une contre-vérification en lecture seule couvre 19 pages et 26 liens à 1440 et 390 px, sans violation axe signalée. [Démo publique](https://groundtruth-demo-asus.vercel.app/demo)
-- La pile locale exporte vers Langfuse. La campagne K2 `53f8bc8e…` et les appels associés depuis 16 h 38 ont produit 32 observations (23 K2 et 9 Qwen3). Restic utilise le DNS du projet. L’instantané `21404c7a` créé par la tâche quotidienne à 02 h 30 a restauré sept campagnes dans une base isolée. [Procédure d’exploitation](docs/EXPLOITATION.md#reprise-et-export-langfuse)
-
 ### Ajouté
 
+- La page projet est refondue sur le modèle des outils de régression open source (Tracely, eval-harness, reg-suit) : vidéo de 2:24 sous l’accroche (`docs/media/`, voix FR, sous-titres FR et EN), comparatif sourcé, boucle en cinq étapes illustrée, résultats avant/après avec rappel, précision, faux positifs, erreurs critiques et temps de détection, guide « Write your first pack », variables d’environnement, version française `README.fr.md`. Huit ADR dans `docs/decisions/` et une trace d’exemple fictive au schéma OpenTelemetry réel dans `docs/examples/`. [#60]
+- Démarrage en une commande : `docker compose --profile demo up -d --build --wait` lance l’API et le tableau de bord déjà peuplés (campagnes PASS, WARN et BLOCK, revue, banc) sans GPU, sans Ollama ni secret. Vérifié sur un clone neuf (prêt en 59 s, HTTP 200, trois campagnes) et par le job CI « Démo Compose (HTTP et graine) ». [#60]
+- La démo en ligne devient un playground en quatre étapes : on choisit un changement parmi six scénarios réels enregistrés, on peut forcer l’échec de cas, et le verdict est recalculé dans le navigateur par un portage exact du moteur (McNemar et criticité) vérifié par 51 tests de parité avec `engine.compare`. Avant/après, diff par cas, analyse de l’agent, trace, alerte n8n et commentaire de PR fictifs, rapport Markdown, onglet « Banc du détecteur » sur les vraies mesures. [#61]
 - L’instance Kuma existante surveille six routes Groundtruth. La recette a observé la séquence UP → DOWN → UP sur un moniteur jetable, puis l’a retiré.
 - Le veilleur local compare les cibles lorsque leur consigne ou leur digest Ollama change. Il est planifié toutes les cinq minutes sur les deux cibles K2 du pack support. En recette isolée, un changement de consigne a lancé une campagne PASS sur dix paires ; en preuve réelle planifiée, un changement de consigne sur une cible K2 0.9B jetable de `support-rag` a déclenché la campagne `bf2814a8…` (PASS sur dix paires, rapport HTTP 200, 25 observations Langfuse dont 20 K2 et 5 Qwen3), avec reprise des verrous orphelins et échéance globale. [PR #59](https://github.com/benjaminfiliot-wq/groundtruth/pull/59)
+
+### Modifié
+
+- Licence Apache-2.0 (`LICENSE`, `NOTICE`). Les références matérielles de la machine de test sont retirées des documents ; seule reste la mention « testé sur un mini-PC ASUS, CPU seul ». [#60]
+- La démo publique sert le build de `c169b7c` promu le 6 décembre (`dpl_Eebxs9mgwYZpYTdxiacjP32D46wB`). La recette de livraison relève zéro violation axe sur treize pages et trois refus HTTP 405. Une contre-vérification en lecture seule couvre 19 pages et 26 liens à 1440 et 390 px, sans violation axe signalée. [Démo publique](https://groundtruth-demo-asus.vercel.app/demo)
+- La pile locale exporte vers Langfuse. La campagne K2 `53f8bc8e…` et les appels associés depuis 16 h 38 ont produit 32 observations (23 K2 et 9 Qwen3). Restic utilise le DNS du projet. L’instantané `21404c7a` créé par la tâche quotidienne à 02 h 30 a restauré sept campagnes dans une base isolée. [Procédure d’exploitation](docs/EXPLOITATION.md#reprise-et-export-langfuse)
 
 ## 2026-12-06 — Audit final et reprise locale
 
@@ -147,4 +151,6 @@ Périmètre vérifié : statuts et URL des PR #1 à #57 sur GitHub, historique d
 [#54]: https://github.com/benjaminfiliot-wq/groundtruth/pull/54
 [#55]: https://github.com/benjaminfiliot-wq/groundtruth/pull/55
 [#56]: https://github.com/benjaminfiliot-wq/groundtruth/pull/56
+[#60]: https://github.com/benjaminfiliot-wq/groundtruth/pull/60
+[#61]: https://github.com/benjaminfiliot-wq/groundtruth/pull/61
 [#57]: https://github.com/benjaminfiliot-wq/groundtruth/pull/57
