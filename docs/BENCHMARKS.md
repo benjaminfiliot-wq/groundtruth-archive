@@ -24,9 +24,8 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 
 ## Lecture des résultats
 
-La génération locale dépend notamment de la taille des poids et de la bande passante mémoire.
-- Atteindre 20 tokens/s ou plus avec K2 3.7B demande une mémoire plus rapide : une carte graphique dédiée (RTX 5060 Ti 16 Go ≈ 448 Go/s, RTX 5080 ≈ 960 Go/s, Radeon AI PRO R9700 32 Go ≈ 640 Go/s), soit 10 à 25 fois la bande passante de cette machine.
-- Sur cette machine, seul le modèle 0.9B dépasse 20 tokens/s, au prix de la qualité. Groundtruth sert justement à mesurer si un modèle plus petit ou plus compressé régresse (mutations `swap_model`).
+La génération locale dépend notamment de la taille des poids et de la bande passante mémoire. Dans ce relevé, seul le modèle 0.9B dépasse 20 tokens/s. Les campagnes ci-dessous mesurent les régressions associées au changement de modèle (mutations `swap_model`).
+
 - Avec Claude Code comme agent, le prompt système fait ≈ 36 500 tokens : à 26 tokens/s de lecture il fallait plus de 20 minutes avant la première action ; à 70 tokens/s, environ 9 minutes. D'où un contexte de 65 536 tokens et la version 4 bits pour l'agent.
 
 ## Garde-fou et pré-juge par embeddings

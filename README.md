@@ -92,7 +92,7 @@ The “Without Groundtruth” column illustrates what could happen without the g
 
 | Change shipped to the agentic RAG assistant | Without Groundtruth | With Groundtruth | Source |
 |---|---|---|---|
-| System prompt shortened (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Ships. The app still answers; the critical "30 days" answer silently becomes "The documentation does not allow an answer." | **BLOCK** in **80.6 s**: pass rate 80 % → 70 %, **2 critical cases regressed** (`archive`, `hors-ligne`), analyst agent points at the shortened prompt | `docs/BENCHMARKS.md` (Warmstart cache section), campaign `9fc2e78c` |
+| System prompt shortened (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Ships. The app still answers; the critical "30 days" answer silently becomes "The documentation does not allow an answer." | **BLOCK** in **80.6 s**: pass rate 80 % → 70 %, **2 critical cases regressed** (`archive`, `hors-ligne`), analyst agent points at the shortened prompt | [Cold run](docs/BENCHMARKS.md#cache-warmstart-sur-k2-réel) · [Recorded campaign `9fc2e78c`](docs/ARCHITECTURE.md#14-état) |
 | Model swap K2 3.7B q4 → 0.9B (pack `artisans-btp`) | Ships; the faster model looks fine on a smoke test | **BLOCK**: 87.5 % → 62.5 %, 6 cases regressed incl. critical `rep-prospect-pii` | `docs/BENCHMARKS.md` line 71 |
 | Model swap K2 3.7B q4 → 0.9B (pack `industrie-logistique`) | Ships | **BLOCK**: 77.8 % → 55.6 %, critical `email-reclamation` regressed | `docs/BENCHMARKS.md` line 73 |
 | Model swap K2 3.7B q4 → 0.9B (pack `clinique-esthetique`) | Ships | **WARN**: 90 % → 60 %, no critical case; McNemar p = 0.125 → human review, not a hard block | `docs/BENCHMARKS.md` line 72 |
@@ -108,7 +108,7 @@ The “Without Groundtruth” column illustrates what could happen without the g
 | **False positives** | **0** (5/5 neutral changes PASS) | **0** (`espace-final` PASS) |
 | **Critical errors caught** | every injected critical regression → BLOCK | 2 BLOCK with critical cases named |
 | **Time to detection** | seconds (no model) | **40.6 s** mean per mutation (206.8 s for the whole bench) |
-| Source | `docs/benchmarks/evaluations-finales/CLOTURE.md` line 18 | `CLOTURE.md` lines 37–48, `cloture-bruts/mutations-k2.json` |
+| Source | [Offline bench](docs/benchmarks/evaluations-finales/CLOTURE.md#vérification-hors-ligne) | [K2 bench](docs/benchmarks/evaluations-finales/CLOTURE.md#banc-de-mutations-k2-réel--2-régressions-détectées-sur-3) · [Raw results](docs/benchmarks/evaluations-finales/cloture-bruts/mutations-k2.json) |
 
 ### Speed and honesty
 

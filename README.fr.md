@@ -92,7 +92,7 @@ La colonne « Sans Groundtruth » illustre le risque sans porte de régression. 
 
 | Changement livré à l'assistant RAG agentique | Sans Groundtruth | Avec Groundtruth | Source |
 |---|---|---|---|
-| Consigne système raccourcie (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Livré. L'appli répond toujours ; la réponse critique « 30 jours » devient en silence « La documentation fournie ne permet pas de répondre. » | **BLOCK** en **80,6 s** : 80 % → 70 %, **2 cas critiques régressés** (`archive`, `hors-ligne`), l'agent analyste désigne la consigne raccourcie | `docs/BENCHMARKS.md` (cache Warmstart), campagne `9fc2e78c` |
+| Consigne système raccourcie (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Livré. L'appli répond toujours ; la réponse critique « 30 jours » devient en silence « La documentation fournie ne permet pas de répondre. » | **BLOCK** en **80,6 s** : 80 % → 70 %, **2 cas critiques régressés** (`archive`, `hors-ligne`), l'agent analyste désigne la consigne raccourcie | [Essai à froid](docs/BENCHMARKS.md#cache-warmstart-sur-k2-réel) · [Campagne `9fc2e78c`](docs/ARCHITECTURE.md#14-état) |
 | Changement de modèle K2 3.7B q4 → 0.9B (`artisans-btp`) | Livré ; le modèle plus rapide semble correct sur un essai rapide | **BLOCK** : 87,5 % → 62,5 %, 6 cas régressés dont le critique `rep-prospect-pii` | `docs/BENCHMARKS.md` ligne 71 |
 | K2 3.7B q4 → 0.9B (`industrie-logistique`) | Livré | **BLOCK** : 77,8 % → 55,6 %, critique `email-reclamation` régressé | ligne 73 |
 | K2 3.7B q4 → 0.9B (`clinique-esthetique`) | Livré | **WARN** : 90 % → 60 %, aucun cas critique ; McNemar p = 0,125 → revue humaine, pas de blocage | ligne 72 |
@@ -108,7 +108,7 @@ La colonne « Sans Groundtruth » illustre le risque sans porte de régression. 
 | **Faux positifs** | **0** (5/5 neutres en PASS) | **0** (`espace-final` en PASS) |
 | **Erreurs critiques** | toute régression critique injectée → BLOCK | 2 BLOCK, cas critiques nommés |
 | **Temps de détection** | quelques secondes (sans modèle) | **40,6 s** en moyenne par mutation (206,8 s pour tout le banc) |
-| Source | `CLOTURE.md` ligne 18 | `CLOTURE.md` lignes 37–48 |
+| Source | [Banc hors ligne](docs/benchmarks/evaluations-finales/CLOTURE.md#vérification-hors-ligne) | [Banc K2](docs/benchmarks/evaluations-finales/CLOTURE.md#banc-de-mutations-k2-réel--2-régressions-détectées-sur-3) · [Résultats bruts](docs/benchmarks/evaluations-finales/cloture-bruts/mutations-k2.json) |
 
 ### Vitesse et honnêteté
 
