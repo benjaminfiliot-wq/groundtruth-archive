@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,7 +22,7 @@ export function Nav() {
   const jury = juryModeEnabled();
   const links = jury
     ? [...LINKS.slice(0, 1), { href: "/demo", label: "Replay K2" }, { href: "/architecture", label: "Architecture" }]
-    : demoModeEnabled() ? [...LINKS, { href: "/architecture", label: "Architecture" }] : LINKS;
+    : demoModeEnabled() ? [{ href: "/demo", label: "Playground" }, ...LINKS, { href: "/architecture", label: "Architecture" }] : LINKS;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" || pathname.startsWith("/runs") : pathname.startsWith(href);
 

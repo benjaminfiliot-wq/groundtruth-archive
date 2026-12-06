@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { chromium } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 const root = new URL("../", import.meta.url);
 const snapshot = JSON.parse(await readFile(new URL("src/lib/demo-snapshot.json", root), "utf8"));
@@ -46,7 +47,8 @@ try {
     await delay(250);
   }
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 980 } });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, serviceWorkers: "block" });
+  const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const external = [];
   const errors = [];
@@ -62,7 +64,7 @@ try {
 
   async function capture(name, ready, fullPage = false) {
     await page.locator("main").getByText(ready).first().waitFor();
-    await page.getByText("Démo en lecture seule", { exact: true }).waitFor();
+    await page.getByText("Démo interactive", { exact: true }).waitFor();
     assert.equal(await page.locator("main [role=alert]").count(), 0, name);
     await page.screenshot({ path: fileURLToPath(new URL(`${name}.jpg`, output)), quality: 76, fullPage });
     console.log(`Vérifié : ${name}`);
@@ -72,13 +74,72 @@ try {
   await capture("accueil", "Ouvrir le verdict BLOCK de support-rag");
   await page.getByRole("link", { name: "Tester la démo guidée" }).click();
   await page.waitForURL(`${origin}/demo`);
-  for (const id of ["archive", "hors-ligne"]) {
-    const row = page.locator("details").filter({ has: page.getByText(id, { exact: true }) });
-    await row.locator("summary").click();
-    await row.getByText("Question du pack", { exact: true }).waitFor();
-    await row.getByText(/Après \(candidate\)/).waitFor();
+  const main = page.getByRole("main");
+  const launch = main.getByRole("button", { name: "Lancer la campagne" });
+  const result = main.getByRole("region", { name: /Comprenez le résultat/ });
+  async function checkAxe(state) {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    assert.deepEqual(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })), [], state);
   }
-  await capture("demo-guidee", "2. Vérifiez le verdict de la campagne");
+  async function captureStep(name, anchor) {
+    await anchor.evaluate((element) => {
+      element.scrollIntoView({ block: "start" });
+      window.scrollBy(0, -32);
+    });
+    await page.screenshot({ path: fileURLToPath(new URL(name + ".png", output)), animations: "disabled" });
+    console.log("Vérifié : " + name);
+  }
+  await main.getByRole("heading", { name: /Testez un changement/ }).waitFor();
+  await checkAxe("Playground avant lancement");
+  await captureStep("01-assistant-rag", main.getByRole("heading", { level: 1 }));
+  await main.getByRole("button", { name: "Question sans réponse dans la documentation" }).click();
+  await main.getByText("Abstention", { exact: true }).waitFor();
+  await main.getByRole("radio", { name: "Raccourcir la consigne système" }).check();
+  await captureStep("02-choix-scenario", main.getByRole("heading", { name: /Choisissez un changement/ }));
+  await launch.click();
+  await main.getByText("✓ Garde-fou", { exact: true }).waitFor();
+  await captureStep("03-campagne-en-cours", main.getByRole("heading", { name: /Lancez Groundtruth/ }));
+  await result.getByText("BLOCK", { exact: true }).waitFor();
+  await result.getByText("80 %", { exact: true }).waitFor();
+  await result.getByText("70 %", { exact: true }).waitFor();
+  await result.getByLabel("Cas à inspecter").selectOption("hors-ligne");
+  await result.getByText(/réel enregistré/).first().waitFor();
+  await checkAxe("Verdict BLOCK");
+  await captureStep("04-verdict-block", result.getByRole("heading", { level: 2 }));
+  await capture("demo-guidee", "Comparer les sorties par cas");
+  const download = page.waitForEvent("download");
+  await result.getByRole("button", { name: "Télécharger le rapport Markdown" }).click();
+  const reportFile = await download;
+  assert.equal(reportFile.suggestedFilename(), "groundtruth-consigne-raccourcie.md");
+  assert.match(await readFile(await reportFile.path(), "utf8"), /Verdict Groundtruth — BLOCK/);
+  for (const [name, title] of [
+    ["07-trace", "Trace · exemple fictif"],
+    ["08-alerte", "Alerte n8n · exemple fictif"],
+    ["09-commentaire-pr", "Commentaire de PR · exemple fictif"],
+  ]) {
+    const summary = result.getByText(title, { exact: true });
+    await summary.click();
+    await captureStep(name, summary.locator(".."));
+    await summary.click();
+  }
+  await main.getByRole("radio", { name: /Changement neutre/ }).check();
+  await launch.click();
+  await result.getByText("PASS", { exact: true }).waitFor();
+  await captureStep("05-verdict-pass", result.getByRole("heading", { level: 2 }));
+  await main.getByText("Injecter une régression", { exact: true }).click();
+  await main.getByRole("checkbox", { name: "export · critique", exact: true }).check();
+  await launch.click();
+  await result.getByText("BLOCK", { exact: true }).waitFor();
+  await result.getByText(/exemple · injection/).waitFor();
+  await main.getByRole("button", { name: "Banc du détecteur", exact: true }).click();
+  await main.getByText("66,7 %", { exact: true }).waitFor();
+  await checkAxe("Banc du détecteur");
+  await captureStep("06-banc-detecteur", main.getByRole("heading", { name: "Banc du détecteur" }));
+  await main.getByRole("slider", { name: /Régressions injectées/ }).focus();
+  await page.keyboard.press("Home");
+  await main.getByText("Régressions injectées · 0", { exact: true }).waitFor();
+  await page.keyboard.press("End");
+  await main.getByText("66,7 %", { exact: true }).waitFor();
   await page.goto(origin);
   await page.getByRole("main").getByRole("link", { name: "Architecture et preuves" }).click();
   await page.waitForURL(`${origin}/architecture`);
