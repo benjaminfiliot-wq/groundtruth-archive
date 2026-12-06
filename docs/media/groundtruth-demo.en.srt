@@ -1,0 +1,191 @@
+1
+00:00:00,600 --> 00:00:03,204
+A documentation assistant answers a customer:
+
+2
+00:00:03,204 --> 00:00:05,982
+an archived project can be restored for 30 days.
+
+3
+00:00:05,982 --> 00:00:06,445
+Correct.
+
+4
+00:00:07,005 --> 00:00:09,193
+Then someone shortens its system prompt.
+
+5
+00:00:09,193 --> 00:00:11,108
+Same question: it wrongly abstains.
+
+6
+00:00:11,108 --> 00:00:13,405
+Nothing crashes. It's a silent regression.
+
+7
+00:00:14,655 --> 00:00:16,684
+The protected system is an agentic RAG:
+
+8
+00:00:16,684 --> 00:00:19,234
+it routes the question, decides what to retrieve,
+
+9
+00:00:19,234 --> 00:00:22,356
+rephrases, retries, and abstains rather than make things up.
+
+10
+00:00:23,116 --> 00:00:26,722
+Any prompt or model change can break one of these decisions,
+
+11
+00:00:26,722 --> 00:00:28,044
+with no visible error.
+
+12
+00:00:29,094 --> 00:00:31,201
+Groundtruth tests it on every change.
+
+13
+00:00:31,201 --> 00:00:34,048
+It replays business test cases written in advance,
+
+14
+00:00:34,048 --> 00:00:36,155
+on the baseline and on the candidate.
+
+15
+00:00:36,715 --> 00:00:39,969
+McNemar's test checks whether the drop could be chance.
+
+16
+00:00:39,969 --> 00:00:43,341
+Then criticality decides: a single critical regression is
+
+17
+00:00:43,341 --> 00:00:44,288
+enough to block.
+
+18
+00:00:45,048 --> 00:00:47,122
+A team of LangGraph agents takes over:
+
+19
+00:00:47,122 --> 00:00:50,125
+the guardrail, the judge, the analyst and the reporter.
+
+20
+00:00:50,585 --> 00:00:52,537
+The CI gate fails the pull request,
+
+21
+00:00:52,537 --> 00:00:54,489
+and the alert goes out to the team.
+
+22
+00:00:55,149 --> 00:00:57,216
+And the watcher runs all of this on its own,
+
+23
+00:00:57,216 --> 00:00:59,565
+as soon as the prompt or the model digest changes.
+
+24
+00:01:01,215 --> 00:01:03,685
+Try it in the demo. Pick a scenario,
+
+25
+00:01:03,685 --> 00:01:05,332
+then run the comparison.
+
+26
+00:01:08,192 --> 00:01:11,034
+Verdict: BLOCK. Two critical cases regressed:
+
+27
+00:01:11,034 --> 00:01:14,635
+“archive” and “offline”. The score drops from 80% to 70%.
+
+28
+00:01:15,695 --> 00:01:17,377
+Then before and after, side by side:
+
+29
+00:01:17,377 --> 00:01:20,228
+30 days, then the abstention, and the cause pinpointed by the
+
+30
+00:01:20,228 --> 00:01:20,602
+analyst.
+
+31
+00:01:22,852 --> 00:01:26,338
+The detector itself is measured. Of 10 injected regressions,
+
+32
+00:01:26,338 --> 00:01:28,953
+all 10 are detected, with no false positives.
+
+33
+00:01:29,513 --> 00:01:31,862
+With the real K2 model: 100% precision,
+
+34
+00:01:31,862 --> 00:01:35,294
+2-out-of-3 recall, 40.6 seconds per detection on average.
+
+35
+00:01:35,854 --> 00:01:40,346
+A real model swap, from 3.7B to 0.9B:
+
+36
+00:01:40,346 --> 00:01:44,473
+from 87.5% down to 62.5%. Blocked.
+
+37
+00:01:45,233 --> 00:01:49,577
+The K2 judge reaches 83.3%, below the 85% threshold:
+
+38
+00:01:49,577 --> 00:01:52,166
+human review remains mandatory.
+
+39
+00:01:52,926 --> 00:01:57,004
+Without Groundtruth, the shortened prompt ships silently.
+
+40
+00:01:57,004 --> 00:01:59,436
+With Groundtruth: BLOCK in 89.5 s,
+
+41
+00:01:59,436 --> 00:02:01,225
+two critical cases named.
+
+42
+00:02:03,075 --> 00:02:05,363
+To try it: a single Docker Compose command.
+
+43
+00:02:05,363 --> 00:02:07,491
+The app opens, already filled with data.
+
+44
+00:02:08,651 --> 00:02:10,676
+Add the regression gate to your CI,
+
+45
+00:02:10,676 --> 00:02:12,064
+or open the online demo.
+
+46
+00:02:13,314 --> 00:02:16,343
+Groundtruth. See regressions before your users do.
+
+47
+00:02:16,603 --> 00:02:20,724
+Licensed under Apache-2.0. Tested on an ASUS mini-PC,
+
+48
+00:02:20,724 --> 00:02:21,424
+CPU only.

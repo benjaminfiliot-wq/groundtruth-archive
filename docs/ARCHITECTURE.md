@@ -436,6 +436,8 @@ et banc terminé. Le [job CI](../.github/workflows/ci.yml) teste ces sondes et l
 Les [captures du parcours](../.github/assets) proviennent de ce profil et
 illustrent les deux README. La validation du pack, la comparaison CLI et le
 démarrage du profil ont aussi été exécutés sous Bash sur un clone neuf.
+La [vidéo de présentation](media/groundtruth-demo.mp4) et les
+[captures du rejeu interactif](media/playground) accompagnent la documentation.
 
 **Veille locale du 06/12.** Le module `groundtruth.veilleur` combine la
 configuration validée de chaque cible et le digest annoncé par Ollama.

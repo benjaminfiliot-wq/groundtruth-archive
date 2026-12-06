@@ -9,13 +9,15 @@ Prompt or model change → replay business cases → detect → explain → gate
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](backend/pyproject.toml)
 [![Node](https://img.shields.io/badge/Node-22-green)](frontend/package.json)
 
-[Live demo](https://groundtruth-demo-asus.vercel.app/demo) · [Video](#video) · [Quickstart](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Français](README.fr.md)
+[Live demo](#online-demo) · [Video](#video) · [Quickstart](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Français](README.fr.md)
 
 [Five-step walkthrough](#the-loop) · [Write your first pack](#write-your-first-pack) · [Measured results](#results-before-and-after)
 
 <a id="video"></a>
 
-> Demo video placeholder.
+[![Groundtruth video preview showing the paired comparison and critical regression](docs/media/groundtruth-demo-preview.webp)](docs/media/groundtruth-demo.mp4)
+
+[Full demo (MP4, 2:25)](docs/media/groundtruth-demo.mp4) · [English subtitles](docs/media/groundtruth-demo.en.srt) · [French subtitles](docs/media/groundtruth-demo.fr.srt) · [Poster](docs/media/poster.png)
 
 <img src=".github/assets/block-verdict.png" width="100%" alt="Support pack BLOCK verdict with a critical archive regression and a ten-point drop">
 
@@ -159,11 +161,12 @@ exposes a missed mutation.
 
 <img src=".github/assets/detector-bench.png" width="100%" alt="Detector benchmark with mutation labels, observed verdicts, precision and recall">
 
-### Walk through the interactive replay
+## Online demo
 
 The guided replay starts with a Rivélo question and lets you choose a prompt, model
 or retrieval change. It computes a verdict from recorded case outcomes and labels
 illustrative outputs. The screenshots below show the playground and its evidence.
+[Open the online demo](https://groundtruth-demo-asus.vercel.app/demo)
 
 <details>
 <summary>Explore the interactive replay in nine screenshots</summary>
@@ -465,7 +468,7 @@ write origin, token and collector in the deployment environment file.
 
 The tests below use fictional data and run without Ollama or Postgres. Install Node.js 22 with npm in addition to the CLI prerequisites.
 
-Fresh-clone verification recorded 342 backend passes and one skip, plus 111 frontend passes.
+Fresh-clone verification recorded 342 backend passes and one skip, plus 170 frontend passes.
 
 ```bash
 uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama and not postgres"

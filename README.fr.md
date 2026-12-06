@@ -9,13 +9,15 @@ Changement de prompt ou de modèle → rejouer les cas métier → détecter →
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](backend/pyproject.toml)
 [![Node](https://img.shields.io/badge/Node-22-green)](frontend/package.json)
 
-[Démo en ligne](https://groundtruth-demo-asus.vercel.app/demo) · [Vidéo](#video) · [Démarrage rapide](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [English](README.md)
+[Démo en ligne](#démo-en-ligne) · [Vidéo](#video) · [Démarrage rapide](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [English](README.md)
 
 [La boucle en cinq étapes](#la-boucle-en-cinq-étapes) · [Écrire votre premier pack](#écrire-votre-premier-pack) · [Résultats mesurés](#résultats-avant-et-après)
 
 <a id="video"></a>
 
-> Emplacement de la vidéo de démonstration.
+[![Aperçu de la vidéo Groundtruth avec la comparaison appariée et une régression critique](docs/media/groundtruth-demo-preview.webp)](docs/media/groundtruth-demo.mp4)
+
+[Démonstration complète (MP4, 2 min 25 s)](docs/media/groundtruth-demo.mp4) · [Sous-titres français](docs/media/groundtruth-demo.fr.srt) · [Sous-titres anglais](docs/media/groundtruth-demo.en.srt) · [Affiche](docs/media/poster.png)
 
 <img src=".github/assets/block-verdict.png" width="100%" alt="Verdict BLOCK du pack support avec cas critique archive et baisse de dix points">
 
@@ -164,12 +166,13 @@ Le banc K2 sur modèle local présenté plus bas montre aussi une mutation manqu
 
 <img src=".github/assets/detector-bench.png" width="100%" alt="Banc du détecteur avec étiquettes attendues, verdicts observés, précision et rappel">
 
-### Essayer le rejeu interactif
+## Démo en ligne
 
 Le parcours guidé part d’une question Rivélo et permet de modifier la consigne,
 le modèle ou la récupération. Le verdict est recalculé à partir des résultats par cas
 enregistrés. L’interface signale les sorties illustratives. Les captures montrent
 l’atelier et ses preuves.
+[Ouvrir la démo en ligne](https://groundtruth-demo-asus.vercel.app/demo)
 
 <details>
 <summary>Ouvrir les neuf captures du rejeu interactif</summary>
@@ -475,7 +478,7 @@ de collecte dans le fichier d’environnement de déploiement.
 
 Les tests ci-dessous utilisent des données fictives et tournent sans Ollama ni Postgres. Installez aussi Node.js 22 avec npm.
 
-Sur clone neuf, 342 tests backend réussis et un sauté, ainsi que 111 tests frontend réussis.
+Sur clone neuf, 342 tests backend réussis et un sauté, ainsi que 170 tests frontend réussis.
 
 ```bash
 uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama and not postgres"
