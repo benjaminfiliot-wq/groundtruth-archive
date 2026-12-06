@@ -28,7 +28,8 @@ try {
   });
   for (const [name, path, ready] of [
     ["accueil", "/", "Ouvrir le verdict BLOCK de support-rag"],
-    ["demo", "/demo", "2. Vérifiez le verdict de la campagne"],
+    ["demo", "/demo", /Testez un changement/],
+    ["banc-demo", "/demo", /Testez un changement/],
     ["architecture", "/architecture", "État et preuves par brique"],
     ["block", `/runs/${snapshot.featured_run_id}`, "Analyse des causes"],
     ["revues", "/reviews", "Les revues se valident sur la machine locale."],
@@ -38,10 +39,25 @@ try {
     assert.equal((await page.goto(origin + path)).status(), 200);
     await page.locator("main").getByText(ready).first().waitFor();
     if (name === "demo") {
-      const summary = page.locator("summary").filter({ hasText: "archive" });
-      await summary.focus();
+      const main = page.getByRole("main");
+      await main.getByRole("radio", { name: "Raccourcir la consigne système" }).focus();
+      await page.keyboard.press("ArrowRight");
+      assert(await main.getByRole("radio", { name: /Changer de modèle/ }).isChecked());
+      await page.keyboard.press("ArrowLeft");
+      await main.getByRole("button", { name: "Lancer la campagne" }).focus();
       await page.keyboard.press("Enter");
-      assert(await summary.evaluate((node) => node.closest("details").open));
+      const result = main.getByRole("region", { name: /Comprenez le résultat/ });
+      await result.getByText("BLOCK", { exact: true }).waitFor();
+      await result.getByLabel("Cas à inspecter").focus();
+      await page.keyboard.press("End");
+      await result.getByText(/réel enregistré/).first().waitFor();
+      await result.getByText("Trace · exemple fictif", { exact: true }).press("Enter");
+      await result.locator("summary").filter({ hasText: /Référence · cas archive/ }).press("Enter");
+      await result.getByText("gen_ai.usage.input_tokens", { exact: true }).first().waitFor();
+    }
+    if (name === "banc-demo") {
+      await page.getByRole("main").getByRole("button", { name: "Banc du détecteur", exact: true }).press("Enter");
+      await page.getByText("66,7 %", { exact: true }).waitFor();
     }
     await page.evaluate(() => document.fonts.ready);
     const axe = await new AxeBuilder({ page }).analyze();
