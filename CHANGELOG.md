@@ -7,12 +7,12 @@ Les changements notables de Groundtruth sont regroupés par jalon, du plus réce
 ### Modifié
 
 - La démo publique sert le build de `c169b7c` promu le 6 décembre (`dpl_Eebxs9mgwYZpYTdxiacjP32D46wB`). La recette de livraison relève zéro violation axe sur treize pages et trois refus HTTP 405. Une contre-vérification en lecture seule couvre 19 pages et 26 liens à 1440 et 390 px, sans violation axe signalée. [Démo publique](https://groundtruth-demo-asus.vercel.app/demo)
-- La pile locale exporte vers Langfuse. La campagne K2 `53f8bc8e…` a produit 22 observations K2 et 8 Qwen3. Restic utilise le DNS du projet. L’instantané `21404c7a` créé par la tâche quotidienne à 02 h 30 a restauré sept campagnes dans une base isolée. [Procédure d’exploitation](docs/EXPLOITATION.md#reprise-et-export-langfuse)
+- La pile locale exporte vers Langfuse. La campagne K2 `53f8bc8e…` et les appels associés depuis 16 h 38 ont produit 32 observations (23 K2 et 9 Qwen3). Restic utilise le DNS du projet. L’instantané `21404c7a` créé par la tâche quotidienne à 02 h 30 a restauré sept campagnes dans une base isolée. [Procédure d’exploitation](docs/EXPLOITATION.md#reprise-et-export-langfuse)
 
 ### Ajouté
 
 - L’instance Kuma existante surveille six routes Groundtruth. La recette a observé la séquence UP → DOWN → UP sur un moniteur jetable, puis l’a retiré.
-- Le veilleur local compare les cibles lorsque leur consigne ou leur digest Ollama change. Il est planifié toutes les cinq minutes sur les deux cibles K2 du pack support. En recette isolée, un changement de consigne a lancé une campagne PASS sur dix paires. [PR #59](https://github.com/benjaminfiliot-wq/groundtruth/pull/59)
+- Le veilleur local compare les cibles lorsque leur consigne ou leur digest Ollama change. Il est planifié toutes les cinq minutes sur les deux cibles K2 du pack support. En recette isolée, un changement de consigne a lancé une campagne PASS sur dix paires ; en preuve réelle planifiée, un changement de consigne sur une cible K2 0.9B jetable de `support-rag` a déclenché la campagne `bf2814a8…` (PASS sur dix paires, rapport HTTP 200, 25 observations Langfuse dont 20 K2 et 5 Qwen3), avec reprise des verrous orphelins et échéance globale. [PR #59](https://github.com/benjaminfiliot-wq/groundtruth/pull/59)
 
 ## 2026-12-06 — Audit final et reprise locale
 
