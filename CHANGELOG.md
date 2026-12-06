@@ -4,13 +4,21 @@ Les changements notables de Groundtruth sont regroupés par jalon, du plus réce
 
 ## [Non publié]
 
-Aucun changement postérieur à la PR #57 n’est couvert par ce relevé.
+### Modifié
+
+- La démo publique sert le build de `c169b7c` promu le 6 décembre (`dpl_Eebxs9mgwYZpYTdxiacjP32D46wB`). La recette de livraison relève zéro violation axe sur treize pages et trois refus HTTP 405. Une contre-vérification en lecture seule couvre 19 pages et 26 liens à 1440 et 390 px, sans violation axe signalée. [Démo publique](https://groundtruth-demo-asus.vercel.app/demo)
+- La pile locale exporte vers Langfuse. La campagne K2 `53f8bc8e…` a produit 22 observations K2 et 8 Qwen3. Restic utilise le DNS du projet. L’instantané `21404c7a` créé par la tâche quotidienne à 02 h 30 a restauré sept campagnes dans une base isolée. [Procédure d’exploitation](docs/EXPLOITATION.md#reprise-et-export-langfuse)
+
+### Ajouté
+
+- L’instance Kuma existante surveille six routes Groundtruth. La recette a observé la séquence UP → DOWN → UP sur un moniteur jetable, puis l’a retiré.
+- Le veilleur local compare les cibles lorsque leur consigne ou leur digest Ollama change. Il est planifié toutes les cinq minutes sur les deux cibles K2 du pack support. En recette isolée, un changement de consigne a lancé une campagne PASS sur dix paires. [PR #59](https://github.com/benjaminfiliot-wq/groundtruth/pull/59)
 
 ## 2026-12-06 — Audit final et reprise locale
 
 ### Corrigé
 
-- Les tableaux à défilement horizontal de la page K2 et des quatre fiches de pack deviennent atteignables au clavier et portent un nom accessible. Le correctif et la recette élargie ont été vérifiés sur le build local ; cela n’atteste pas leur déploiement sur Vercel. [#56] · [Recette Chromium et axe](docs/demo-vercel/recette-finale.md#rejeu-public-du-6-décembre)
+- Les tableaux à défilement horizontal de la page K2 et des quatre fiches de pack deviennent atteignables au clavier et portent un nom accessible. La vérification locale a précédé la publication du build décrite dans [Non publié](#non-publié). [#56] · [Recette Chromium et axe](docs/demo-vercel/recette-finale.md#rejeu-public-du-6-décembre)
 - Les services Docker persistants de production et de Langfuse déclarent `restart: unless-stopped`. Le lanceur de l’API attend PostgreSQL même si Docker les démarre dans le désordre. Restic reste un job ponctuel ; il attend PostgreSQL et utilise un alias dédié au réseau du projet. En isolation, le frontend, l’API et Grafana ont répondu HTTP 200 après relance et un instantané Restic a été restauré et contrôlé. [#57]
 
 ### Ajouté
@@ -37,7 +45,7 @@ Aucun changement postérieur à la PR #57 n’est couvert par ce relevé.
 
 ### Corrigé
 
-- Le raccordement n8n à l’API locale et le réglage de webhook sont intégrés via la PR #55 (`12b6663`), pas par une fusion directe de la PR #51, close sans fusion. La bascule du 5 décembre consigne un BLOCK K2 avec rapport, revue, alerte unique et rejeu idempotent. Une recette `stub` ultérieure vérifie les écritures authentifiées de `GT — API` avec Header Auth : campagne, avis et même identifiant au rejeu. [#51] [#55] · [Recette de production n8n](../../infra/n8n/PRODUCTION.md)
+- La PR #55 (`12b6663`) intègre le raccordement n8n à l’API locale et le réglage du webhook du chantier #51. La bascule du 5 décembre consigne un BLOCK K2 avec rapport, revue, alerte unique et rejeu idempotent. Une recette `stub` ultérieure vérifie les écritures authentifiées de `GT — API` avec Header Auth : campagne, avis et même identifiant au rejeu. [#51] [#55] · [Recette de production n8n](infra/n8n/PRODUCTION.md)
 
 ### Sécurité
 
