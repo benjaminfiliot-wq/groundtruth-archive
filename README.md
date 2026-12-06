@@ -163,10 +163,28 @@ exposes a missed mutation.
 
 ## Online demo
 
-The guided replay starts with a Rivélo question and lets you choose a prompt, model
-or retrieval change. It computes a verdict from recorded case outcomes and labels
-illustrative outputs. The screenshots below show the playground and its evidence.
-[Open the online demo](https://groundtruth-demo-asus.vercel.app/demo)
+**[Open the online demo](https://groundtruth-demo-asus.vercel.app/demo)**: nothing to install, runs in your browser, about 2 minutes.
+
+**The story.** Rivélo is a fictional documentation assistant built as an agentic RAG: it decides when to search, which passages to use, and abstains when the docs have no answer. A team is about to ship a change to it. Should the change merge?
+
+**How to use it**
+
+1. **Follow one question through the assistant.** “How long can I restore an archived project?” The correct answer is “30 days”.
+2. **Pick a change.** Six scenarios: shortened system prompt, model 3.7B → 0.9B, ignoring the retrieved context, fewer retrieved passages, removing the abstention rule, and a neutral change (one extra space). Optional: open *Inject a regression* and tick cases to force the candidate to fail them.
+3. **Launch Groundtruth.** It replays the pack’s ten business cases on the baseline and on the candidate, compares them case by case and computes the verdict.
+4. **Read the result.** *Without Groundtruth*: the change ships silently. *With Groundtruth*: **BLOCK**, **PASS** or **WARN**, with the cases that regressed, the McNemar p-value, the *In plain words* summary, and a Markdown report to download. Try the shortened prompt (BLOCK: the critical “archive” case regressed) then the neutral change (PASS). Ticking a critical case on the neutral change turns it into BLOCK.
+
+The **Detector bench** tab shows how reliable Groundtruth itself is: 10/10 injected regressions caught with 0 false positives on the deterministic bench, 100 % precision and 66.7 % recall on the real K2 0.9B bench.
+
+**What is real and what is illustrative**
+
+| Real | Illustrative (labelled in the page) |
+|---|---|
+| Per-case pass/fail outcomes, recorded from real K2 runs (prompt change: campaign `9fc2e78c`, 89.5 s, 80 % → 70 %, 2 critical cases) | Full answer texts the runs did not keep (“example, output not kept”) |
+| The verdict: computed in your browser by an exact port of the Python engine (McNemar + criticality), checked against it by 51 parity tests | The OpenTelemetry trace, the n8n alert and the PR comment (“fictional example”) |
+| Detector bench figures, from `docs/BENCHMARKS.md` | |
+
+The online demo is read-only: it never calls a model, and every write returns HTTP 405. To run real campaigns, use the [Compose demo](#standalone-demo) (stub provider, no GPU) or a [local Ollama model](#local-ollama-model).
 
 <details>
 <summary>Explore the interactive replay in nine screenshots</summary>

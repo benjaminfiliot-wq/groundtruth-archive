@@ -168,11 +168,28 @@ Le banc K2 sur modèle local présenté plus bas montre aussi une mutation manqu
 
 ## Démo en ligne
 
-Le parcours guidé part d’une question Rivélo et permet de modifier la consigne,
-le modèle ou la récupération. Le verdict est recalculé à partir des résultats par cas
-enregistrés. L’interface signale les sorties illustratives. Les captures montrent
-l’atelier et ses preuves.
-[Ouvrir la démo en ligne](https://groundtruth-demo-asus.vercel.app/demo)
+**[Ouvrir la démo en ligne](https://groundtruth-demo-asus.vercel.app/demo)** : rien à installer, elle tourne dans votre navigateur, en 2 minutes environ.
+
+**L’histoire.** Rivélo est un assistant documentaire fictif, construit comme un RAG agentique : il décide quand chercher, quels passages utiliser, et s’abstient quand la documentation n’a pas la réponse. Une équipe s’apprête à livrer un changement. Faut-il le fusionner ?
+
+**Comment s’en servir**
+
+1. **Suivez une question dans l’assistant.** « Combien de temps peut-on restaurer un projet archivé ? » La bonne réponse est « 30 jours ».
+2. **Choisissez un changement.** Six scénarios : consigne raccourcie, modèle 3.7B → 0.9B, contexte récupéré ignoré, moins de passages récupérés, règle d’abstention supprimée, et un changement neutre (une espace en plus). En option, ouvrez *Injecter une régression* et cochez des cas pour forcer leur échec côté candidate.
+3. **Lancez Groundtruth.** Il rejoue les dix cas métier du pack sur la référence et sur la candidate, les compare cas par cas et calcule le verdict.
+4. **Lisez le résultat.** *Sans Groundtruth* : le changement part en production sans bruit. *Avec Groundtruth* : **BLOCK**, **PASS** ou **WARN**, avec les cas régressés, la p-value de McNemar, le résumé *En clair* et un rapport Markdown à télécharger. Essayez la consigne raccourcie (BLOCK : le cas critique « archive » a régressé), puis le changement neutre (PASS). Cocher un cas critique sur le changement neutre le fait passer en BLOCK.
+
+L’onglet **Banc du détecteur** montre la fiabilité de Groundtruth lui-même : 10 régressions injectées sur 10 détectées sans aucun faux positif sur le banc déterministe, précision 100 % et rappel 66,7 % sur le banc réel K2 0.9B.
+
+**Ce qui est réel et ce qui est illustratif**
+
+| Réel | Illustratif (signalé dans la page) |
+|---|---|
+| Les réussites et échecs par cas, enregistrés lors de vraies exécutions K2 (consigne raccourcie : campagne `9fc2e78c`, 89,5 s, 80 % → 70 %, 2 cas critiques) | Les textes de réponse complets que les exécutions n’ont pas conservés (« exemple, sortie non conservée ») |
+| Le verdict : calculé dans votre navigateur par un portage exact du moteur Python (McNemar + criticité), vérifié contre lui par 51 tests de parité | La trace OpenTelemetry, l’alerte n8n et le commentaire de PR (« exemple fictif ») |
+| Les chiffres du banc du détecteur, issus de `docs/BENCHMARKS.md` | |
+
+La démo en ligne est en lecture seule : elle n’appelle aucun modèle et toute écriture renvoie HTTP 405. Pour lancer de vraies campagnes, utilisez la [démo Compose](#démo-autonome) (fournisseur stub, sans GPU) ou un [modèle Ollama local](#modèle-local-ollama).
 
 <details>
 <summary>Ouvrir les neuf captures du rejeu interactif</summary>
