@@ -1,10 +1,15 @@
 """Tests de contrat du veilleur, sans lancement réel de campagne."""
 
 from unittest.mock import Mock
+import json
+import os
+import time
 
+import httpx
 import pytest
 import yaml
 
+from groundtruth import veilleur
 from groundtruth.veilleur import MODEL, fingerprint, lease, snapshot_target, tick
 
 
@@ -120,3 +125,150 @@ def test_lease_respects_existing_owner_and_releases_after_error(tmp_path):
         assert "veilleur Groundtruth" in slot.read_text(encoding="utf-8")
         raise RuntimeError("essai")
     assert slot.read_text(encoding="utf-8") == "Détenteur : libre\n"
+
+
+@pytest.mark.parametrize("old_pid", [True, False], ids=["PID-disparu", "délai-dépassé"])
+def test_lease_recovers_abandoned_lock_and_owner(tmp_path, monkeypatch, old_pid):
+    slot = tmp_path / "creneau.md"
+    lock = slot.with_suffix(".md.veilleur")
+    lock.mkdir()
+    pid = 123456 if old_pid else os.getpid()
+    started = int(time.time()) - (0 if old_pid else 3700)
+    if old_pid:
+        monkeypatch.setattr(veilleur, "pid_is_running", lambda candidate: candidate != pid)
+    (lock / "owner.json").write_text(json.dumps({"pid": pid, "started": started, "id": "abc"}), encoding="utf-8")
+    slot.write_text(f"{veilleur.OWNER_PREFIX}10:00 pid={pid} depuis={started} id=abc\n", encoding="utf-8")
+    with lease(slot) as acquired:
+        assert acquired
+        assert f"pid={os.getpid()}" in slot.read_text(encoding="utf-8")
+    assert not lock.exists()
+    assert slot.read_text(encoding="utf-8") == "Détenteur : libre\n"
+
+
+def test_unchanged_target_does_not_write_slot(tmp_path, monkeypatch, target):
+    monkeypatch.setenv("GROUNDTRUTH_API_TOKEN", "fixture")
+    slot = tmp_path / "creneau.md"
+    slot.write_text("Détenteur : libre\n", encoding="utf-8")
+    (tmp_path / "cible.yaml").write_text(yaml.safe_dump(target), encoding="utf-8")
+    args = [
+        "--stub", "--api", "http://127.0.0.1:1", "--catalog", str(tmp_path),
+        "--state", str(tmp_path / "state.json"), "--slot", str(slot), "--watch", "support-rag=cible",
+    ]
+    initial = slot.stat().st_mtime_ns
+    assert veilleur.main(args) == 0
+    assert veilleur.main(args) == 0
+    assert slot.stat().st_mtime_ns == initial
+    assert slot.read_text(encoding="utf-8") == "Détenteur : libre\n"
+    assert not slot.with_suffix(".md.veilleur").exists()
+
+
+def test_campaign_retries_stop_at_deadline(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(veilleur.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(veilleur.time, "sleep", lambda delay: now.__setitem__(0, now[0] + delay))
+    api = Mock()
+    api.request.side_effect = httpx.ConnectError("fixture")
+    with pytest.raises(ValueError, match="Échéance"):
+        veilleur.campaign_request(api, "GET", "/runs/fixture", deadline=8)
+    assert now[0] == 8
+    assert [call.kwargs["timeout"] for call in api.request.call_args_list] == [8, 3]
+
+
+def test_unexpected_status_stops_without_promoting_reference(tmp_path, target):
+    old = tick({}, target, DIGEST, None)
+    updated = {**target, "system_prompt": "Nouvelle consigne."}
+    run_id = "1" * 32
+
+    def respond(request):
+        if request.url.path == "/health":
+            return httpx.Response(200, json={})
+        if request.method == "POST":
+            return httpx.Response(200, json={"id": run_id})
+        return httpx.Response(200, json={"status": "cancelled"})
+
+    with httpx.Client(base_url="http://127.0.0.1", transport=httpx.MockTransport(respond)) as api:
+        with pytest.raises(ValueError, match="état inattendu"):
+            tick(old, updated, DIGEST,
+                 lambda previous, current: veilleur.compare(
+                     api, tmp_path, "support-rag", previous, current, {}, time.monotonic() + 10,
+                 ))
+    assert old["target"] == target
+    assert not list(tmp_path.iterdir())
+
+
+def test_campaign_retries_stop_at_deadline_on_5xx(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(veilleur.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(veilleur.time, "sleep", lambda delay: now.__setitem__(0, now[0] + delay))
+    api = Mock()
+    api.request.return_value = httpx.Response(503, request=httpx.Request("GET", "http://127.0.0.1/runs/fixture"))
+    with pytest.raises(ValueError, match="Échéance"):
+        veilleur.campaign_request(api, "GET", "/runs/fixture", deadline=6)
+    assert now[0] == 6
+    assert [call.kwargs["timeout"] for call in api.request.call_args_list] == [6, 1]
+
+
+def test_main_releases_slot_and_keeps_state_on_deadline(tmp_path, monkeypatch, target):
+    monkeypatch.setenv("GROUNDTRUTH_API_TOKEN", "fixture")
+    now = [0.0]
+    monkeypatch.setattr(veilleur.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(veilleur.time, "sleep", lambda delay: now.__setitem__(0, now[0] + delay))
+
+    slot = tmp_path / "creneau.md"
+    slot.write_text("Détenteur : libre\n", encoding="utf-8")
+    catalog = tmp_path / "catalog"
+    catalog.mkdir()
+    target_path = catalog / "cible.yaml"
+    target_path.write_text(yaml.safe_dump(target), encoding="utf-8")
+    state_path = tmp_path / "state.json"
+    args = [
+        "--stub", "--api", "http://127.0.0.1:1", "--catalog", str(catalog),
+        "--state", str(state_path), "--slot", str(slot),
+        "--watch", "support-rag=cible", "--deadline-seconds", "4",
+    ]
+    assert veilleur.main(args) == 0
+    initial_state = state_path.read_text(encoding="utf-8")
+
+    updated = {**target, "system_prompt": "Nouvelle consigne."}
+    target_path.write_text(yaml.safe_dump(updated), encoding="utf-8")
+
+    run_id = "2" * 32
+
+    def respond(request):
+        if request.url.path == "/health":
+            return httpx.Response(200, json={})
+        if request.method == "POST":
+            return httpx.Response(200, json={"id": run_id})
+        return httpx.Response(200, json={"status": "running"})
+
+    real_client = httpx.Client
+    monkeypatch.setattr(
+        veilleur.httpx, "Client",
+        lambda **kwargs: real_client(base_url=kwargs["base_url"], transport=httpx.MockTransport(respond)),
+    )
+    assert veilleur.main(args) == 1
+    assert slot.read_text(encoding="utf-8") == "Détenteur : libre\n"
+    assert not slot.with_suffix(".md.veilleur").exists()
+    assert state_path.read_text(encoding="utf-8") == initial_state
+    assert [p.name for p in catalog.iterdir()] == ["cible.yaml"]
+
+
+def test_unchanged_target_recovers_orphan_owner_line(tmp_path, monkeypatch, target):
+    monkeypatch.setenv("GROUNDTRUTH_API_TOKEN", "fixture")
+    slot = tmp_path / "creneau.md"
+    slot.write_text("Détenteur : libre\n", encoding="utf-8")
+    (tmp_path / "cible.yaml").write_text(yaml.safe_dump(target), encoding="utf-8")
+    args = [
+        "--stub", "--api", "http://127.0.0.1:1", "--catalog", str(tmp_path),
+        "--state", str(tmp_path / "state.json"), "--slot", str(slot), "--watch", "support-rag=cible",
+    ]
+    assert veilleur.main(args) == 0
+    slot.write_text(f"{veilleur.OWNER_PREFIX}16:42\n", encoding="utf-8")
+    assert veilleur.main(args) == 0
+    assert slot.read_text(encoding="utf-8") == "Détenteur : libre\n"
+    assert not slot.with_suffix(".md.veilleur").exists()
+
+
+def test_pid_is_running_current_and_invalid():
+    assert veilleur.pid_is_running(os.getpid())
+    assert not veilleur.pid_is_running(0)

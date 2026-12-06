@@ -425,11 +425,15 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 **Veille locale du 06/12.** Le module `groundtruth.veilleur` combine la
 configuration validée de chaque cible et le digest annoncé par Ollama.
-Il garde la dernière version en local et soumet une comparaison authentifiée
-sur changement, avec une clé idempotente distincte par transition. Les
-campagnes suivent les routes de rapport, d’alerte et de métriques existantes.
+Il calcule d’abord les empreintes sans modifier le créneau lorsqu’aucune cible
+n’a changé, pose un verrou horodaté avec PID repris automatiquement après
+60 min ou disparition du processus, et soumet une comparaison authentifiée sur
+changement avec une clé idempotente distincte par transition et une échéance
+globale réglable (45 min par défaut). Les campagnes suivent les routes de
+rapport, d’alerte et de métriques existantes.
 La recette isolée vérifie une modification de consigne, le refus d’occuper
-un créneau déjà pris et l’absence de second lancement à contenu égal.
+un créneau déjà pris, la préservation du créneau sans changement, la reprise
+d’un verrou orphelin, l’échéance globale et le rejet d’un statut inattendu.
 Le banc unitaire vérifie aussi le changement de digest. [Exploitation du
 veilleur](EXPLOITATION.md#veille-des-prompts-et-des-modèles).
 

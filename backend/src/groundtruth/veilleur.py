@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 import sys
 import tempfile
 import time
@@ -22,6 +23,8 @@ from groundtruth.models import load_target
 
 MODEL = "ifm/k2-horizon:0.9b"
 FREE = "Détenteur : libre"
+OWNER_PREFIX = "Détenteur : veilleur Groundtruth "
+LOCK_MAX_AGE = 3600
 
 
 class LoopbackTransport(httpx.HTTPTransport):
@@ -63,21 +66,96 @@ def write_atomic(path, text):
         temp.unlink(missing_ok=True)
 
 
-@contextmanager
-def lease(path):
-    lock_path = path.with_suffix(path.suffix + ".veilleur")
+def pid_is_running(pid):
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        from ctypes import WinDLL, byref, get_last_error
+        from ctypes.wintypes import BOOL, DWORD, HANDLE, LPDWORD
+
+        kernel = WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = [DWORD, BOOL, DWORD]
+        kernel.OpenProcess.restype = HANDLE
+        kernel.GetExitCodeProcess.argtypes = [HANDLE, LPDWORD]
+        kernel.CloseHandle.argtypes = [HANDLE]
+        process = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not process:
+            return get_last_error() == 5  # Accès refusé : le processus existe.
+        try:
+            code = DWORD()
+            return not kernel.GetExitCodeProcess(process, byref(code)) or code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel.CloseHandle(process)
     try:
-        lock_path.mkdir()
-    except FileExistsError:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+def abandoned(pid, started):
+    return time.time() - started >= LOCK_MAX_AGE or not pid_is_running(pid)
+
+
+def orphan_owner(line):
+    if not line.startswith(OWNER_PREFIX):
+        return False
+    match = re.search(r" pid=(\d+) depuis=(\d+) id=[a-f0-9]+$", line)
+    return match is None or abandoned(*map(int, match.groups()))
+
+
+def acquire_lock(lock, identity):
+    for _ in range(3):
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            try:
+                marker = json.loads((lock / "owner.json").read_text(encoding="utf-8"))
+                stale = abandoned(marker["pid"], marker["started"])
+            except (FileNotFoundError, KeyError, ValueError, TypeError):
+                try:
+                    stale = time.time() - lock.stat().st_mtime >= LOCK_MAX_AGE
+                except FileNotFoundError:
+                    continue
+            if not stale:
+                return False
+            retired = lock.with_name(f"{lock.name}.ancien-{uuid.uuid4().hex}")
+            try:
+                lock.rename(retired)
+            except FileNotFoundError:
+                continue
+            (retired / "owner.json").unlink(missing_ok=True)
+            retired.rmdir()
+        else:
+            (lock / "owner.json").write_text(json.dumps(identity), encoding="utf-8")
+            return True
+    return False
+
+
+@contextmanager
+def lease(path, *, reserve=True):
+    lock = path.with_suffix(path.suffix + ".veilleur")
+    identity = {"pid": os.getpid(), "started": int(time.time()), "id": uuid.uuid4().hex}
+    if not acquire_lock(lock, identity):
         yield False
         return
     try:
         original = path.read_text(encoding="utf-8-sig")
-        if FREE not in original.splitlines():
+        line = next((value for value in original.splitlines() if value.startswith("Détenteur : ")), "")
+        recovered = orphan_owner(line)
+        if line != FREE and not recovered:
             yield False
             return
-        owner = "Détenteur : veilleur Groundtruth " + datetime.now().strftime("%H:%M")
-        write_atomic(path, original.replace(FREE, owner, 1))
+        if not reserve:
+            if recovered:
+                write_atomic(path, original.replace(line, FREE, 1))
+            yield True
+            return
+        hour = datetime.now().strftime("%H:%M")
+        owner = f"{OWNER_PREFIX}{hour} pid={identity['pid']} depuis={identity['started']} id={identity['id']}"
+        write_atomic(path, original.replace(line, owner, 1))
         try:
             yield True
         finally:
@@ -85,7 +163,13 @@ def lease(path):
             if owner in current.splitlines():
                 write_atomic(path, current.replace(owner, FREE, 1))
     finally:
-        lock_path.rmdir()
+        marker = lock / "owner.json"
+        try:
+            if json.loads(marker.read_text(encoding="utf-8")) == identity:
+                marker.unlink()
+                lock.rmdir()
+        except FileNotFoundError:
+            pass
 
 
 def snapshot_target(catalog, version, models):
@@ -103,20 +187,27 @@ def snapshot_target(catalog, version, models):
     return path
 
 
-def campaign_request(api, method, path, **kwargs):
+def time_left(deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise ValueError("Échéance du veilleur atteinte. État de référence conservé.")
+    return remaining
+
+
+def campaign_request(api, method, path, deadline, **kwargs):
     while True:
         try:
-            response = api.request(method, path, **kwargs)
+            response = api.request(method, path, timeout=min(15, time_left(deadline)), **kwargs)
             if response.status_code < 500:
                 response.raise_for_status()
                 return response.json()
         except httpx.RequestError:
             pass
         print("API indisponible pendant le suivi. Créneau conservé, nouvelle tentative.", flush=True)
-        time.sleep(5)
+        time.sleep(min(5, time_left(deadline)))
 
 
-def compare(api, catalog, pack, previous, current, models):
+def compare(api, catalog, pack, previous, current, models, deadline):
     baseline = snapshot_target(catalog, previous, models)
     candidate = None
     try:
@@ -126,19 +217,21 @@ def compare(api, catalog, pack, previous, current, models):
             "pack": pack, "baseline": baseline.stem, "candidate": candidate.stem,
             "repeats": 1, "no_cache": True, "request_id": key,
         }
-        api.get("/health").raise_for_status()
-        run_id = campaign_request(api, "POST", "/runs", json=payload)["id"]
+        api.get("/health", timeout=min(15, time_left(deadline))).raise_for_status()
+        run_id = campaign_request(api, "POST", "/runs", deadline, json=payload)["id"]
         if not re.fullmatch(r"[a-f0-9]{32}", run_id):
             raise ValueError("Identifiant de campagne invalide.")
         print(f"Campagne {run_id} lancée pour {pack}.", flush=True)
         while True:
-            run = campaign_request(api, "GET", f"/runs/{run_id}")
+            run = campaign_request(api, "GET", f"/runs/{run_id}", deadline)
             if run["status"] == "error":
                 raise ValueError(f"Campagne {run_id} en erreur. État de référence conservé.")
             if run["status"] == "done":
                 print(f"Campagne {run_id} : {run['verdict']['decision']}.", flush=True)
                 return
-            time.sleep(3)
+            if run["status"] not in {"queued", "running"}:
+                raise ValueError(f"Campagne {run_id} dans un état inattendu. État de référence conservé.")
+            time.sleep(min(3, time_left(deadline)))
     finally:
         baseline.unlink(missing_ok=True)
         if candidate is not None:
@@ -155,6 +248,36 @@ def local_url(value, *, tls=False):
     return value.rstrip("/")
 
 
+def observe_targets(args, models):
+    observations = []
+    for spec in args.watch:
+        pack, sep, name = spec.partition("=")
+        if not sep or not all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", part) for part in (pack, name)):
+            raise ValueError("Surveillance attendue au format PACK=CIBLE, sans extension.")
+        validated = load_target(str(args.catalog / f"{name}.yaml"))
+        target = validated.model_dump(mode="json", exclude_unset=True)
+        if args.stub and validated.provider == "stub":
+            digest = "stub"
+        elif not args.stub and validated.provider == "ollama" and validated.model == MODEL:
+            if validated.base_url:
+                raise ValueError("La cible doit utiliser l’Ollama local configuré par l’API.")
+            digest = models.get(MODEL)
+            if not digest:
+                raise ValueError("K2 Horizon 0.9B est absent du catalogue Ollama.")
+        else:
+            raise ValueError("Seul K2 Horizon 0.9B est autorisé hors recette stub.")
+        observations.append((spec, pack, target, digest))
+    return observations
+
+
+def load_state(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def save_state(path, states):
+    write_atomic(path, json.dumps(states, ensure_ascii=False, indent=2) + "\n")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", required=True)
@@ -164,55 +287,57 @@ def main(argv=None):
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--slot", type=Path, required=True)
     parser.add_argument("--watch", action="append", required=True, metavar="PACK=CIBLE")
+    parser.add_argument("--deadline-seconds", type=int, default=2700, help="Durée maximale du passage avec créneau (2700 s).")
     parser.add_argument("--stub", action="store_true", help="Recette isolée, sans appel à Ollama.")
     args = parser.parse_args(argv)
+    if not 1 <= args.deadline_seconds < LOCK_MAX_AGE:
+        parser.error("--deadline-seconds doit être compris entre 1 et 3599.")
     token = os.environ.get("GROUNDTRUTH_API_TOKEN")
     if not token:
         parser.error("GROUNDTRUTH_API_TOKEN est requis.")
     try:
         base_url = local_url(args.api, tls=not args.stub)
-        verify = True
-        if args.ca_file:
-            import ssl
-
-            verify = ssl.create_default_context(cafile=args.ca_file)
+        verify = ssl.create_default_context(cafile=args.ca_file) if args.ca_file else True
         args.state.parent.mkdir(parents=True, exist_ok=True)
+        models = {}
+        if not args.stub:
+            response = httpx.get(local_url(args.ollama) + "/api/tags", trust_env=False, timeout=5)
+            response.raise_for_status()
+            models = {item["name"]: item["digest"] for item in response.json()["models"]}
+        observations = observe_targets(args, models)
+        states = load_state(args.state)
+        changed = any(
+            spec in states and states[spec]["fingerprint"] != fingerprint(target, digest)
+            for spec, _, target, digest in observations
+        )
+        if not changed:
+            initial = {spec: tick({}, target, digest, None)
+                       for spec, _, target, digest in observations if spec not in states}
+            if initial:
+                save_state(args.state, {**states, **initial})
+            if any(orphan_owner(line) for line in args.slot.read_text(encoding="utf-8-sig").splitlines()):
+                with lease(args.slot, reserve=False):
+                    pass
+            return 0
+
         with lease(args.slot) as reserved:
             if not reserved:
                 print("Créneau occupé. Nouvelle tentative à la prochaine exécution.")
                 return 0
-            if args.stub:
-                models = {}
-            else:
-                response = httpx.get(local_url(args.ollama) + "/api/tags", trust_env=False, timeout=5)
-                response.raise_for_status()
-                models = {item["name"]: item["digest"] for item in response.json()["models"]}
-            states = json.loads(args.state.read_text(encoding="utf-8")) if args.state.exists() else {}
+            deadline = time.monotonic() + args.deadline_seconds
+            states = load_state(args.state)
             with httpx.Client(base_url=base_url, transport=LoopbackTransport(verify=verify),
                               trust_env=False, timeout=15,
                               headers={"Authorization": f"Bearer {token}"}) as api:
-                for spec in args.watch:
-                    pack, sep, name = spec.partition("=")
-                    if not sep or not all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", part) for part in (pack, name)):
-                        raise ValueError("Surveillance attendue au format PACK=CIBLE, sans extension.")
-                    path = args.catalog / f"{name}.yaml"
-                    validated = load_target(str(path))
-                    target = validated.model_dump(mode="json", exclude_unset=True)
-                    if args.stub and validated.provider == "stub":
-                        digest = "stub"
-                    elif not args.stub and validated.provider == "ollama" and validated.model == MODEL:
-                        if validated.base_url:
-                            raise ValueError("La cible doit utiliser l’Ollama local configuré par l’API.")
-                        digest = models.get(MODEL)
-                        if not digest:
-                            raise ValueError("K2 Horizon 0.9B est absent du catalogue Ollama.")
-                    else:
-                        raise ValueError("Seul K2 Horizon 0.9B est autorisé hors recette stub.")
-                    states[spec] = tick(
-                        states.get(spec, {}), target, digest,
-                        lambda old, new: compare(api, args.catalog, pack, old, new, models),
+                for spec, pack, target, digest in observations:
+                    old = states.get(spec, {})
+                    version = tick(
+                        old, target, digest,
+                        lambda previous, current: compare(api, args.catalog, pack, previous, current, models, deadline),
                     )
-                    write_atomic(args.state, json.dumps(states, ensure_ascii=False, indent=2) + "\n")
+                    if version is not old:
+                        states[spec] = version
+                        save_state(args.state, states)
         return 0
     except httpx.HTTPStatusError as exc:
         print(f"Veilleur : HTTP {exc.response.status_code}.", file=sys.stderr)
