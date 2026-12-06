@@ -423,6 +423,16 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+**Veille locale du 06/12.** Le module `groundtruth.veilleur` combine la
+configuration validée de chaque cible et le digest annoncé par Ollama.
+Il garde la dernière version en local et soumet une comparaison authentifiée
+sur changement, avec une clé idempotente distincte par transition. Les
+campagnes suivent les routes de rapport, d’alerte et de métriques existantes.
+La recette isolée vérifie une modification de consigne, le refus d’occuper
+un créneau déjà pris et l’absence de second lancement à contenu égal.
+Le banc unitaire vérifie aussi le changement de digest. [Exploitation du
+veilleur](EXPLOITATION.md#veille-des-prompts-et-des-modèles).
+
 **Recette de reprise du 06/12, après la PR #56** — La configuration de
 production et le profil Langfuse déclarent `restart: unless-stopped` pour
 leurs services persistants. Le job Restic reste ponctuel et attend Postgres
