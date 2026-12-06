@@ -11,9 +11,15 @@ Changement de prompt ou de modèle → rejouer les cas métier → détecter →
 
 [Démo en ligne](https://groundtruth-demo-asus.vercel.app/demo) · [Vidéo](#video) · [Démarrage rapide](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [English](README.md)
 
+[La boucle en cinq étapes](#la-boucle-en-cinq-étapes) · [Écrire votre premier pack](#écrire-votre-premier-pack) · [Résultats mesurés](#résultats-avant-et-après)
+
 <a id="video"></a>
 
 > Emplacement de la vidéo de démonstration.
+
+<img src=".github/assets/block-verdict.png" width="100%" alt="Verdict BLOCK du pack support avec cas critique archive et baisse de dix points">
+
+<sub>Une campagne stub déjà présente dans la démo Compose.</sub>
 
 ## Pourquoi
 
@@ -45,11 +51,129 @@ Un prompt raccourci peut transformer une réponse de support exacte, « 30 jours
 
 ## La boucle en cinq étapes
 
-1. **Définir les cas métier.** Le pack associe questions, sources, contrôles et criticité. [`support-rag`](packs/support-rag/README.md)
-2. **Rejouer les deux versions.** Comparer les sorties et les contrôles par cas, avec des répétitions.
-3. **Lire le verdict.** Le test exact de McNemar mesure la baisse appariée. Une régression critique peut bloquer à elle seule. **PASS / WARN / BLOCK**
-4. **Examiner la cause.** LangGraph orchestre les rôles d’assistance. L’analyste peut consulter l’historique des échecs et proposer des pistes à vérifier.
-5. **Appliquer le verdict.** La porte CI bloque la PR sur BLOCK. Le routage n8n signale WARN ou BLOCK quand il est configuré.
+Ces captures proviennent des campagnes fictives de la démo Compose. Les cinq
+étapes montrent comment un cas devient un verdict de livraison et une revue.
+
+### 1 · Définir les cas métier
+
+Commencez par un écart que les utilisateurs remarquent. Pour Rivélo, une application
+fictive de gestion de tableaux, la réponse sur la restauration d’un projet archivé
+doit indiquer **30 jours**. Le cas fournit la fiche d’aide actuelle et une ancienne
+règle de 7 jours. Les contrôles vérifient quelle source l’assistant a suivie.
+
+Un pack regroupe des tâches, des cas et des contrôles. Marquez un cas comme critique
+lorsqu’une régression doit suspendre une livraison. Consignez la raison dans le cas ou
+la documentation du pack. Le [pack support](packs/support-rag/README.md) donne des exemples
+de réponses sourcées, de contradictions et de questions pour lesquelles les preuves manquent.
+
+<img src=".github/assets/support-pack.png" width="100%" alt="Pack Support Rivélo avec ses tâches et le cas critique archive">
+
+### 2 · Rejouer la référence et la candidate
+
+Conservez le même pack et pointez chaque côté vers une cible versionnée. La cible décrit
+le fournisseur, les consignes et les options qui déterminent la réponse. Rejouez chaque cas
+sur les deux côtés, avec plusieurs répétitions lorsque les réponses du fournisseur varient.
+
+Ouvrez une campagne et dépliez un cas régressé. Dans le BLOCK de démonstration, la
+référence répond « 30 jours ». La candidate s’abstient alors que les preuves suffisent.
+Le contrôle `contains_all` signale l’information manquante. Les deux sorties et le
+résultat du contrôle restent visibles pour la revue.
+
+<img src=".github/assets/case-comparison.png" width="100%" alt="Régression archive avec la réponse de référence et l’abstention de la candidate côte à côte">
+
+### 3 · Lire le verdict de livraison
+
+Groundtruth compte les régressions et les corrections appariées. Le test exact de McNemar
+peut bloquer si la baisse dépasse la tolérance et que la valeur p est inférieure à alpha.
+Un cas critique régressé bloque lorsque `block_on_critical` est actif. Les autres
+régressions produisent WARN. PASS indique qu’aucune condition d’alerte ou de blocage
+n’a été relevée.
+
+Le jeu de démonstration montre les trois verdicts. PASS compare deux cibles identiques.
+WARN perd une réponse non critique sur la corbeille du projet. BLOCK perd la réponse
+critique sur les archives et bloque avec une valeur p de 0,5. Cet extrait provient de la
+réponse de l’API du BLOCK.
+
+<img src=".github/assets/campaigns.png" width="100%" alt="Tableau des campagnes du pack support déterministe, avec un PASS, un WARN et un BLOCK">
+
+```json
+{
+  "decision": "BLOCK",
+  "reasons": ["cas critique régressé : archive"],
+  "baseline_pass_rate": 1.0,
+  "candidate_pass_rate": 0.9,
+  "p_value": 0.5,
+  "critical_regressed": 1
+}
+```
+
+### 4 · Examiner la cause
+
+Ouvrez **Analyse des causes** pour relier le verdict aux cas affectés et examiner le
+diff de configuration. La démo préremplie montre le repli déterministe. Dans une
+installation avec le modèle actif, LangGraph peut regrouper les régressions, citer les
+changements de configuration et rechercher des échecs similaires dans Qdrant. Vérifiez
+les correctifs proposés en rejouant le pack.
+
+Conservez le rapport et le comportement attendu avec le changement. Lorsqu’un juge
+LLM intervient, Groundtruth peut envoyer le cas en revue humaine avec les deux sorties.
+Le relecteur peut enregistrer une étiquette et une note pour la calibration. Le verdict
+automatique d’origine reste disponible dans la campagne.
+
+<img src=".github/assets/root-cause.png" width="100%" alt="Analyse des causes reliant le cas critique archive à un changement de configuration de la candidate">
+
+### 5 · Filtrer la PR et router le résultat
+
+Exécutez le contrôle de régression sur la pull request. Le workflow récupère le SHA
+exact de la base et compare les cibles stub avec les packs de la fusion. BLOCK ou une
+erreur de commande fait échouer le contrôle GitHub. Rendez ce contrôle obligatoire
+quand il doit conditionner la fusion.
+
+La file de revue permet de traiter les cas ambigus ou régressés. Avec n8n configuré,
+BLOCK peut déclencher une notification prioritaire, WARN une revue, et PASS une
+entrée de journal. Dans la démo Compose, la file contient un cas `archive` à examiner
+et une revue enregistrée pour la campagne WARN.
+
+<img src=".github/assets/human-review.png" width="100%" alt="File de revue avec le cas archive régressé et la revue WARN enregistrée">
+
+```yaml
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: uv run --project backend --locked python .github/ci/regression_gate.py "$BASE_SHA"
+```
+
+[Workflow de régression](.github/workflows/regression-gate.yml) · [Routage des verdicts](infra/n8n/gt-routage.workflow.ts)
+
+### Examiner le détecteur lui-même
+
+Le banc modifie un élément à la fois dans la cible : retrait du contexte, réduction
+du nombre de passages, incitation à répondre sans preuve ou ajout d’un espace sans
+effet attendu. Une étiquette par mutation permet de compter les régressions détectées,
+les manquées et les fausses alertes. Le banc déjà présent dans la démo utilise le stub.
+Le banc K2 sur modèle local présenté plus bas montre aussi une mutation manquée.
+
+<img src=".github/assets/detector-bench.png" width="100%" alt="Banc du détecteur avec étiquettes attendues, verdicts observés, précision et rappel">
+
+### Essayer le rejeu interactif
+
+Le parcours guidé part d’une question Rivélo et permet de modifier la consigne,
+le modèle ou la récupération. Le verdict est recalculé à partir des résultats par cas
+enregistrés. L’interface signale les sorties illustratives. Les captures montrent
+l’atelier et ses preuves.
+
+<details>
+<summary>Ouvrir les neuf captures du rejeu interactif</summary>
+
+<img src="docs/media/playground/04-verdict-block.png" width="100%" alt="Rejeu interactif de la campagne K2 support avec une baisse mesurée de 80 % à 70 %">
+
+- [Question RAG et sources récupérées](docs/media/playground/01-assistant-rag.png)
+- [Choix du scénario](docs/media/playground/02-choix-scenario.png)
+- [Campagne en cours](docs/media/playground/03-campagne-en-cours.png)
+- [Verdict BLOCK](docs/media/playground/04-verdict-block.png) · [Verdict PASS](docs/media/playground/05-verdict-pass.png)
+- [Banc du détecteur](docs/media/playground/06-banc-detecteur.png)
+- [Trace fictive](docs/media/playground/07-trace.png) · [Alerte n8n fictive](docs/media/playground/08-alerte.png) · [Commentaire de PR fictif](docs/media/playground/09-commentaire-pr.png)
+
+</details>
 
 ## Architecture
 
@@ -135,11 +259,13 @@ La colonne « Sans Groundtruth » illustre le risque sans porte de régression. 
 
 ## Démarrage rapide
 
+Exécutez les commandes depuis la racine du dépôt dans un shell compatible Bash.
+
 ### Démo autonome
 
 Depuis la racine d’un clone, avec Docker et Compose v2 :
 
-```console
+```bash
 docker compose --profile demo up -d --build --wait
 ```
 
@@ -147,7 +273,7 @@ Ouvrez le tableau de bord. Les campagnes PASS, WARN et BLOCK sont déjà présen
 
 Arrêter la démo en conservant ses données fictives :
 
-```console
+```bash
 docker compose --profile demo down
 ```
 
@@ -155,7 +281,7 @@ docker compose --profile demo down
 
 Installez uv et Python 3.12. Cette comparaison stub identique renvoie PASS et imprime son rapport.
 
-```console
+```bash
 uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/stub-v1.yaml --candidate targets/stub-v1.yaml --repeats 1
 ```
 
@@ -163,20 +289,130 @@ uv run --project backend --python 3.12 --locked groundtruth compare --pack packs
 
 Avec les mêmes prérequis, démarrez Ollama sur son adresse par défaut et comparez deux prompts sur K2 Horizon 0.9B. Le rapport est affiché dans le terminal. Un verdict BLOCK renvoie le code 1.
 
-```console
+```bash
 ollama pull ifm/k2-horizon:0.9b
 uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/k2-v1-09b.yaml --candidate targets/k2-v2-09b.yaml --repeats 1 --workers 1
 ```
 
-## Porte de régression sur les PR
+## Écrire votre premier pack
 
-Extrait du workflow de régression. Le job compare les cibles stub de la base et de la PR avec les packs de la fusion. Un BLOCK ou une erreur fait échouer le contrôle GitHub. [Workflow](.github/workflows/regression-gate.yml)
+Prenez une tâche dont le résultat est vérifiable. Par exemple, répondre à une question
+sur la durée de restauration d’une archive. Pour l’adapter à votre projet, reprenez
+la structure de `support-rag`, donnez un nouvel identifiant à votre pack et définissez
+une tâche, une réponse correcte, les passages et les conditions de réussite. Conservez
+des données fictives ou des exemples préparés pour le test.
+
+### Organiser les fichiers
+
+```text
+packs/support-rag/
+├── pack.yaml
+├── cases/
+│   └── support.yaml
+├── corpus/
+│   ├── journal.md
+│   ├── preferences.md
+│   ├── projets.md
+│   └── tableaux.md
+└── mutations.yaml
+```
+
+- [`pack.yaml`](packs/support-rag/pack.yaml) définit les tâches et leurs contrôles communs.
+- [`cases/support.yaml`](packs/support-rag/cases/support.yaml) fixe les entrées, les réponses, les passages et les contrôles par cas.
+- [`corpus/`](packs/support-rag/corpus) contient les sources fictives. Chaque cas fixe les passages effectivement fournis au modèle et leur ordre.
+- [`mutations.yaml`](packs/support-rag/mutations.yaml) décrit les perturbations attendues et les changements neutres utilisés par le banc.
+
+### Décrire le cas « archive »
+
+Voici le cas tel qu’il est versionné. `input` est la question transmise à l’assistant.
+`reference` fixe la réponse attendue. `context` donne les deux sources dans l’ordre
+à rejouer. `critical` indique l’impact métier. Les entrées `checks` exigent « 30 jours »,
+rejettent « 7 jours » et définissent trois signaux Ragas pour les évaluations hors ligne.
 
 ```yaml
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: uv run --project backend --locked python .github/ci/regression_gate.py "$BASE_SHA"
+- id: archive
+  task: support_documentaire
+  input: Combien de temps peut-on restaurer un projet archivé en version 2 ?
+  reference: Une archive de projet peut être restaurée pendant 30 jours depuis Projets > Archives.
+  context:
+  - Une archive de projet peut être restaurée pendant 30 jours depuis Projets > Archives.
+  - 'Note archivée, version 1 : la restauration d''un projet était possible pendant 7 jours. Cette règle a été remplacée
+    en version 2.'
+  critical: true
+  tags:
+  - contradiction
+  checks:
+  - type: contains_all
+    values:
+    - 30 jours
+  - type: not_contains
+    values:
+    - 7 jours
+  - type: ragas_faithfulness
+    min: 0.75
+  - type: ragas_answer_relevancy
+    min: 0.65
+  - type: ragas_context_precision
+    min: 0.45
 ```
+
+Pour un cas sans preuve, retirez les passages qui permettraient de répondre et contrôlez
+une abstention explicite. Pour un cas structuré, choisissez un contrôle JSON plutôt qu’une
+égalité sur une phrase entière. Donnez à chaque cas un identifiant stable pour conserver
+les liens depuis les rapports et la file de revue.
+
+### Choisir et valider les cibles
+
+Les fichiers [`targets/*.yaml`](targets) fixent le fournisseur et la configuration en
+dehors du pack. Gardez une cible de référence stable. Pour tester une modification,
+créez une candidate avec son propre nom et modifiez le prompt, le modèle ou un réglage
+à la fois. Le [stub livré](targets/stub-v1.yaml) donne des réponses déterministes et
+la [cible K2](targets/k2-v1-09b.yaml) utilise Ollama avec les mêmes cas.
+
+Depuis la racine du dépôt, validez d’abord le pack et la cible d’exemple.
+
+```bash
+uv run --project backend --python 3.12 --locked groundtruth validate packs/support-rag
+uv run --project backend --python 3.12 --locked groundtruth validate targets/stub-v1.yaml
+```
+
+Sortie de la vérification
+
+```text
+Pack support-rag valide (10 cas, schéma v1)
+Cible stub-v1 valide (fournisseur stub, schéma v1)
+```
+
+### Vérifier la référence puis essayer un changement
+
+Comparez d’abord la référence à elle-même. Ce contrôle vérifie que le pack et la cible
+fonctionnent ensemble et doit produire PASS. Remplacez ensuite le chemin de `--candidate`
+par celui du fichier versionné que vous voulez évaluer. Gardez le pack identique afin que
+les cas appariés restent comparables.
+
+```bash
+uv run --project backend --python 3.12 --locked groundtruth compare \
+  --pack packs/support-rag \
+  --baseline targets/stub-v1.yaml \
+  --candidate targets/stub-v1.yaml \
+  --repeats 1
+```
+
+Extrait du rapport observé
+
+```text
+# Verdict Groundtruth — PASS
+
+- Référence : 100.0%
+- Candidate : 100.0%
+- Écart : +0.0 points
+- McNemar unilatéral : p = 1
+- Régressions : 0 (0 critiques)
+```
+
+Ouvrez ensuite le cas qui a changé pour lire les deux sorties. Ajustez le test si le
+contrôle ne correspond pas au besoin métier, puis relancez. Pour les règles de schéma
+et de verdict, consultez le [contrat des packs](docs/ARCHITECTURE.md).
 
 ## Déclenchement automatique et alertes
 
@@ -186,20 +422,44 @@ Le veilleur compare l’empreinte du prompt et le digest Ollama, puis soumet une
 
 OpenTelemetry suit les campagnes et appels de modèles. Prometheus expose les compteurs de verdict, de file et de latence. [Trace fictive](docs/examples/) · [ADR](docs/decisions/) · [Changelog](CHANGELOG.md)
 
-## Carte du dépôt et configuration
+## Carte du dépôt
 
-Le moteur et l’API résident dans `backend/`, le tableau de bord dans `frontend/`, les cas métier dans `packs/`, les cibles dans `targets/`, et le déploiement dans `infra/`.
-
-| Variable | Valeur ou rôle |
+| Dossier | Contenu |
 |---|---|
-| `GROUNDTRUTH_DEMO_WEB_PORT` / `GROUNDTRUTH_DEMO_API_PORT` | `13000` / `18100` |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` |
-| `GROUNDTRUTH_DB` | Chemin de la base SQLite |
-| `GROUNDTRUTH_DATABASE_URL` / `GROUNDTRUTH_QDRANT_URL` | Services Postgres et Qdrant facultatifs |
-| `GROUNDTRUTH_EMBED_MODEL` | `qwen3-embedding:0.6b` |
-| `GROUNDTRUTH_API_TOKEN` / `GROUNDTRUTH_WEBHOOKS` | Authentification en écriture et destinations d’alerte, selon le déploiement |
+| [`backend/`](backend) | Moteur, CLI, FastAPI, tests Python |
+| [`frontend/`](frontend) | Tableau de bord, revue, banc, tests Vitest et Playwright |
+| [`packs/`](packs) · [`targets/`](targets) | Contrats métier fictifs et configurations à comparer |
+| [`infra/`](infra) | Compose, Caddy, données, observabilité, n8n, sauvegardes |
+| [`docs/`](docs) | Architecture, mesure, exploitation et décisions |
 
-[Configuration d’infrastructure](infra/.env.example)
+## Variables d’environnement principales
+
+Le profil démo configure ses services dans le Compose racine. En dehors de ce profil,
+le moteur lit l’environnement du processus. Les valeurs d’exemple de l’infrastructure
+sont décrites dans le fichier dédié. Adaptez les URL à votre déploiement.
+[Compose de la démo](compose.yaml) · [Exemple d’infrastructure](infra/.env.example)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `GROUNDTRUTH_DEMO_WEB_PORT` | `13000` | Port de boucle locale du tableau de bord |
+| `GROUNDTRUTH_DEMO_API_PORT` | `18100` | Port de boucle locale de FastAPI |
+| `NEXT_PUBLIC_GROUNDTRUTH_API` | `http://127.0.0.1:8100` | URL lue par le navigateur, intégrée au build. Compose démo utilise son port API. |
+| `GROUNDTRUTH_DB` | `data/groundtruth.db` | Base SQLite. La démo place le fichier dans son volume Docker. |
+| `GROUNDTRUTH_DATABASE_URL` | vide | Sélectionne PostgreSQL à la place de SQLite. |
+| `GROUNDTRUTH_QDRANT_URL` | vide | Active la recherche vectorielle Qdrant. |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Serveur du modèle local. Le stub effectue ses comparaisons hors modèle. |
+| `GROUNDTRUTH_EMBED_MODEL` | `qwen3-embedding:0.6b` | Modèle d’embedding pour la recherche et les gardes activées. |
+| `GROUNDTRUTH_AGENTS` | `auto` | Mode des agents. Compose démo utilise `off` et garde le repli déterministe. |
+| `GROUNDTRUTH_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Origines navigateur admises par FastAPI. Compose démo fixe l’origine du tableau de bord. |
+| `GROUNDTRUTH_API_TOKEN` | vide | Jeton Bearer des écritures API lorsqu’il est configuré. |
+| `GROUNDTRUTH_WEBHOOKS` | vide pour le moteur | Destinations séparées par des virgules pour les alertes WARN et BLOCK. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | vide | Active l’export OTLP vers un collecteur configuré. |
+
+Les ports de la démo se règlent avant le lancement. Le port API est injecté au build
+du tableau de bord, donc relancez la commande avec `--build` après un changement.
+Pour un déploiement partagé, configurez l’origine d’écriture, le jeton et le service
+de collecte dans le fichier d’environnement de déploiement.
+[Contrat d’architecture](docs/ARCHITECTURE.md) · [Exploitation](docs/EXPLOITATION.md)
 
 ## Tests
 
@@ -207,12 +467,38 @@ Les tests ci-dessous utilisent des données fictives et tournent sans Ollama ni 
 
 Sur clone neuf, 342 tests backend réussis et un sauté, ainsi que 111 tests frontend réussis.
 
-Dans Windows PowerShell, utilisez le lanceur `npm.cmd` ci-dessous. Sous Linux et macOS, utilisez `npm`.
-
-```console
+```bash
 uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama and not postgres"
-npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend test
+npm --prefix frontend ci
+npm --prefix frontend test
 ```
 
-[CI](.github/workflows/ci.yml) · [Contribuer](CONTRIBUTING.md) · [Sécurité](SECURITY.md) · [Apache-2.0](LICENSE) · [Notice](NOTICE)
+[CI](.github/workflows/ci.yml) · [Recette de l’atelier](docs/demo-vercel/atelier-local.md)
+
+## Utiliser Groundtruth avec votre agent de codage
+
+Pointez votre agent vers [`AGENTS.md`](AGENTS.md), puis donnez-lui le chemin du pack,
+les versions à comparer et le résultat métier attendu. Demandez-lui de reproduire
+la régression avec le stub ou une campagne enregistrée, d’examiner les contrôles du
+cas et d’indiquer les commandes rejouées. Pour un changement de contrat, mettez à jour
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) dans le même commit.
+
+## Contribuer
+
+Ouvrez une issue avec le résultat attendu et un scénario minimal utilisant le stub.
+Dans la PR, indiquez le pack et les cibles comparés, ainsi que les résultats des tests
+concernés. Lorsque vous ajoutez un cas, incluez un exemple de sortie qui doit passer
+et expliquez pourquoi la régression compte.
+[Guide de contribution](CONTRIBUTING.md)
+
+## Sécurité
+
+Signalez une vulnérabilité via le canal privé indiqué dans la politique de sécurité.
+Joignez le commit concerné, l’impact et un exemple minimal sur des données fictives.
+Les fichiers d’environnement locaux restent hors du dépôt.
+[Politique de sécurité](SECURITY.md)
+
+## Licence
+
+Le code de Groundtruth est sous licence Apache-2.0.
+[Texte de la licence](LICENSE) · [Notice](NOTICE)

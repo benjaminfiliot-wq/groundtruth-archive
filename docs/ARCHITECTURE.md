@@ -433,6 +433,9 @@ par `GROUNDTRUTH_DEMO_WEB_PORT` et `GROUNDTRUTH_DEMO_API_PORT`.
 Vérifié dans un clone jetable avec `docker compose --profile demo up -d --build --wait` :
 HTTP 200, verdicts visibles dans le navigateur, revue en attente, historique
 et banc terminé. Le [job CI](../.github/workflows/ci.yml) teste ces sondes et la relance de la graine.
+Les [captures du parcours](../.github/assets) proviennent de ce profil et
+illustrent les deux README. La validation du pack, la comparaison CLI et le
+démarrage du profil ont aussi été exécutés sous Bash sur un clone neuf.
 
 **Veille locale du 06/12.** Le module `groundtruth.veilleur` combine la
 configuration validée de chaque cible et le digest annoncé par Ollama.
