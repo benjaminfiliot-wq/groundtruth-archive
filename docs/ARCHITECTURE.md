@@ -434,6 +434,11 @@ rapport, d’alerte et de métriques existantes.
 La recette isolée vérifie une modification de consigne, le refus d’occuper
 un créneau déjà pris, la préservation du créneau sans changement, la reprise
 d’un verrou orphelin, l’échéance globale et le rejet d’un statut inattendu.
+En preuve réelle planifiée (tâche Windows toutes les 5 min), la modification de
+la consigne d’une cible jetable K2 0.9B sur `support-rag` a déclenché seule la
+campagne `bf2814a839f64ee788b7cfc031e5bbf4` (PASS sur 10 paires, rapport HTTP
+200, 25 observations Langfuse dont 20 K2 et 5 Qwen3), avec libération du créneau
+et nettoyage de la cible temporaire.
 Le banc unitaire vérifie aussi le changement de digest. [Exploitation du
 veilleur](EXPLOITATION.md#veille-des-prompts-et-des-modèles).
 
