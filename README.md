@@ -266,11 +266,18 @@ The “Without Groundtruth” column illustrates what could happen without the g
 
 ## Quickstart
 
-Run the commands from the repository root in a Bash-compatible shell.
+**Every command below runs from the root of your clone.** Start there:
+
+```bash
+git clone https://github.com/benjaminfiliot-wq/groundtruth.git
+cd groundtruth
+```
+
+The commands work as written in Bash, zsh and PowerShell. If you see `no configuration file provided` or ``Project directory `backend` does not exist``, you are not in the `groundtruth` folder: `cd` into it first.
 
 ### Standalone demo
 
-From a clone’s root, with Docker and Compose v2:
+Needs Docker and Compose v2 only (no GPU, no Ollama, no API key):
 
 ```bash
 docker compose --profile demo up -d --build --wait
@@ -286,7 +293,7 @@ docker compose --profile demo down
 
 ### Deterministic CLI
 
-Install uv and Python 3.12. This stub self-comparison returns PASS and prints its report.
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/) (it downloads Python 3.12 itself). Still from the `groundtruth` folder, this stub self-comparison returns PASS and prints its report.
 
 ```bash
 uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/stub-v1.yaml --candidate targets/stub-v1.yaml --repeats 1
@@ -395,11 +402,7 @@ together and should yield PASS. Next, point `--candidate` at the versioned file 
 to evaluate. Keep the pack fixed so each case remains comparable across the two sides.
 
 ```bash
-uv run --project backend --python 3.12 --locked groundtruth compare \
-  --pack packs/support-rag \
-  --baseline targets/stub-v1.yaml \
-  --candidate targets/stub-v1.yaml \
-  --repeats 1
+uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/stub-v1.yaml --candidate targets/stub-v1.yaml --repeats 1
 ```
 
 Excerpt from the observed report

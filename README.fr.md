@@ -272,11 +272,18 @@ La colonne « Sans Groundtruth » illustre le risque sans porte de régression. 
 
 ## Démarrage rapide
 
-Exécutez les commandes depuis la racine du dépôt dans un shell compatible Bash.
+**Toutes les commandes ci-dessous se lancent depuis la racine de votre clone.** Commencez par là :
+
+```bash
+git clone https://github.com/benjaminfiliot-wq/groundtruth.git
+cd groundtruth
+```
+
+Les commandes fonctionnent telles quelles sous Bash, zsh et PowerShell. Si vous voyez `no configuration file provided` ou ``Project directory `backend` does not exist``, vous n'êtes pas dans le dossier `groundtruth` : faites d'abord `cd groundtruth`.
 
 ### Démo autonome
 
-Depuis la racine d’un clone, avec Docker et Compose v2 :
+Il suffit de Docker et de Compose v2 (pas de GPU, pas d'Ollama, pas de clé d'API) :
 
 ```bash
 docker compose --profile demo up -d --build --wait
@@ -292,7 +299,7 @@ docker compose --profile demo down
 
 ### CLI déterministe
 
-Installez uv et Python 3.12. Cette comparaison stub identique renvoie PASS et imprime son rapport.
+Il faut [uv](https://docs.astral.sh/uv/getting-started/installation/) (il télécharge lui-même Python 3.12). Toujours depuis le dossier `groundtruth`, cette comparaison stub identique renvoie PASS et imprime son rapport.
 
 ```bash
 uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/stub-v1.yaml --candidate targets/stub-v1.yaml --repeats 1
@@ -404,11 +411,7 @@ par celui du fichier versionné que vous voulez évaluer. Gardez le pack identiq
 les cas appariés restent comparables.
 
 ```bash
-uv run --project backend --python 3.12 --locked groundtruth compare \
-  --pack packs/support-rag \
-  --baseline targets/stub-v1.yaml \
-  --candidate targets/stub-v1.yaml \
-  --repeats 1
+uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/stub-v1.yaml --candidate targets/stub-v1.yaml --repeats 1
 ```
 
 Extrait du rapport observé
