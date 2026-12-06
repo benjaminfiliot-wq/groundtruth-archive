@@ -72,3 +72,34 @@ describe("relais des écritures Groundtruth", () => {
     expect((await send("benchmarks")).status).toBe(502);
   });
 });
+
+describe("mode jury : campagne stub imposée sur une API isolée", () => {
+  const requestId = "11111111-2222-3333-4444-555555555555";
+  function sendJury() {
+    const request = new Request("http://frontend:3000/api/write/runs", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ pack: "autre", request_id: requestId }),
+    });
+    return POST(request, { params: Promise.resolve({ resource: "runs" }) });
+  }
+
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_GROUNDTRUTH_JURY", "true"));
+
+  it.each(["http://127.0.0.1:8100", "http://demo-api:8000"])("relaie vers %s avec la campagne stub", async (apiUrl) => {
+    vi.stubEnv("GROUNDTRUTH_API_INTERNAL_URL", apiUrl);
+    fetchMock.mockResolvedValueOnce(Response.json({ id: "fixture" }));
+    const response = await sendJury();
+    expect(response.status).toBe(200);
+    const [url, options] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe(`${apiUrl}/runs`);
+    expect(JSON.parse(String(options!.body))).toMatchObject({ pack: "support-rag", baseline: "targets/stub-v1.yaml", request_id: requestId });
+  });
+
+  it("refuse une API qui n’est pas isolée", async () => {
+    vi.stubEnv("GROUNDTRUTH_API_INTERNAL_URL", "http://api:8000");
+    const response = await sendJury();
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

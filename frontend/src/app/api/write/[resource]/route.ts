@@ -33,7 +33,8 @@ export async function POST(request: Request, context: { params: Promise<{ resour
     let body = await request.text();
     if (juryModeEnabled()) {
       if (resource !== "runs") return Response.json({ detail: "Seules les campagnes de test sont autorisées." }, { status: 405 });
-      if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(apiUrl)) {
+      // API isolée : boucle locale (atelier jury) ou service `demo-api` du réseau privé Compose (profil demo).
+      if (!/^http:\/\/(127\.0\.0\.1|demo-api):\d+$/.test(apiUrl)) {
         return Response.json({ detail: "API isolée requise." }, { status: 503 });
       }
       let requestId: unknown;
