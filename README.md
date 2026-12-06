@@ -68,6 +68,16 @@ missing evidence in a single suite. [Support pack](packs/support-rag/README.md)
 
 <img src=".github/assets/support-pack.png" width="100%" alt="Support Rivélo pack showing tasks and the critical archive question">
 
+The checked-in case starts with these four fields. The [pack walkthrough](#write-your-first-pack)
+shows the full evidence and checks.
+
+```yaml
+- id: archive
+  task: support_documentaire
+  input: Combien de temps peut-on restaurer un projet archivé en version 2 ?
+  reference: Une archive de projet peut être restaurée pendant 30 jours depuis Projets > Archives.
+```
+
 ### 2 · Replay the baseline and candidate
 
 Keep the pack fixed and point the two sides at versioned target definitions. A target records
@@ -210,7 +220,7 @@ The “Without Groundtruth” column illustrates what could happen without the g
 
 | Change shipped to the agentic RAG assistant | Without Groundtruth | With Groundtruth | Source |
 |---|---|---|---|
-| System prompt shortened (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Ships. The app still answers; the critical "30 days" answer silently becomes "The documentation does not allow an answer." | **BLOCK** in **80.6 s**: pass rate 80 % → 70 %, **2 critical cases regressed** (`archive`, `hors-ligne`), analyst agent points at the shortened prompt | [Cold run](docs/BENCHMARKS.md#cache-warmstart-sur-k2-réel) · [Recorded campaign `9fc2e78c`](docs/ARCHITECTURE.md#14-état) |
+| System prompt shortened (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Ships. The app still answers; the critical "30 days" answer silently becomes "The documentation does not allow an answer." | **BLOCK** in **89.5 s** for the full campaign: 80 % → 70 %, **2 critical cases regressed** (`archive`, `hors-ligne`), analyst agent points at the shortened prompt | [Campaign `9fc2e78c` (17:53:20–17:54:50 UTC)](frontend/src/lib/demo-snapshot.json#L7-L10) |
 | Model swap K2 3.7B q4 → 0.9B (pack `artisans-btp`) | Ships; the faster model looks fine on a smoke test | **BLOCK**: 87.5 % → 62.5 %, 6 cases regressed incl. critical `rep-prospect-pii` | `docs/BENCHMARKS.md` line 71 |
 | Model swap K2 3.7B q4 → 0.9B (pack `industrie-logistique`) | Ships | **BLOCK**: 77.8 % → 55.6 %, critical `email-reclamation` regressed | `docs/BENCHMARKS.md` line 73 |
 | Model swap K2 3.7B q4 → 0.9B (pack `clinique-esthetique`) | Ships | **WARN**: 90 % → 60 %, no critical case; McNemar p = 0.125 → human review, not a hard block | `docs/BENCHMARKS.md` line 72 |
