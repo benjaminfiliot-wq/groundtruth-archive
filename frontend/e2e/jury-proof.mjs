@@ -32,6 +32,8 @@ try {
     ["architecture", "/architecture", "État et preuves par brique"],
     ["block", `/runs/${snapshot.featured_run_id}`, "Analyse des causes"],
     ["revues", "/reviews", "Les revues se valident sur la machine locale."],
+    ["k2", "/k2", "Réglages par rôle"],
+    ...snapshot.pack_summaries.map(({ id }) => [`pack-${id}`, `/packs/${id}`, /^Cas \(\d+\)$/]),
   ]) {
     assert.equal((await page.goto(origin + path)).status(), 200);
     await page.locator("main").getByText(ready).first().waitFor();

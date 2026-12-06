@@ -165,7 +165,7 @@ function Roles({ status }: { status: K2Status }) {
   return (
     <section aria-labelledby="roles-titre">
       <h2 id="roles-titre" className="mb-3 text-base font-semibold">Réglages par rôle</h2>
-      <Card className="overflow-x-auto">
+      <Card tabIndex={0} aria-label="Tableau des réglages par rôle" className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
             <tr>
