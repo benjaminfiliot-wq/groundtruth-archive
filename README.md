@@ -207,10 +207,12 @@ The tests below use fictional data and run without Ollama or Postgres. Install N
 
 Fresh-clone verification recorded 342 backend passes and one skip, plus 111 frontend passes.
 
+On Windows PowerShell, use the `npm.cmd` launcher shown below. On Linux and macOS, use `npm`.
+
 ```console
 uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama and not postgres"
-npm --prefix frontend ci
-npm --prefix frontend test
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend test
 ```
 
 [CI](.github/workflows/ci.yml) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE) · [Notice](NOTICE)

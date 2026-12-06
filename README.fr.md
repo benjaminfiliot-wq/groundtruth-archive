@@ -207,10 +207,12 @@ Les tests ci-dessous utilisent des données fictives et tournent sans Ollama ni 
 
 Sur clone neuf, 342 tests backend réussis et un sauté, ainsi que 111 tests frontend réussis.
 
+Dans Windows PowerShell, utilisez le lanceur `npm.cmd` ci-dessous. Sous Linux et macOS, utilisez `npm`.
+
 ```console
 uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama and not postgres"
-npm --prefix frontend ci
-npm --prefix frontend test
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend test
 ```
 
 [CI](.github/workflows/ci.yml) · [Contribuer](CONTRIBUTING.md) · [Sécurité](SECURITY.md) · [Apache-2.0](LICENSE) · [Notice](NOTICE)
