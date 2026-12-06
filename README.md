@@ -2,6 +2,12 @@
 
 **Catch quality regressions in agentic RAG systems before they ship**
 
+<a id="video"></a>
+
+[![Groundtruth video preview showing the paired comparison and critical regression](docs/media/groundtruth-demo-preview.webp)](docs/media/groundtruth-demo.mp4)
+
+[▶ Watch the 2:24 video (FR voice, EN subtitles)](docs/media/groundtruth-demo.mp4) · [English subtitles](docs/media/groundtruth-demo.en.srt) · [French subtitles](docs/media/groundtruth-demo.fr.srt) · [Poster](docs/media/poster.png)
+
 Prompt or model change → replay business cases → detect → explain → gate the PR → alert
 
 [![CI](https://github.com/benjaminfiliot-wq/groundtruth/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
@@ -12,12 +18,6 @@ Prompt or model change → replay business cases → detect → explain → gate
 [Live demo](#online-demo) · [Video](#video) · [Quickstart](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Français](README.fr.md)
 
 [Five-step walkthrough](#the-loop) · [Write your first pack](#write-your-first-pack) · [Measured results](#results-before-and-after)
-
-<a id="video"></a>
-
-[![Groundtruth video preview showing the paired comparison and critical regression](docs/media/groundtruth-demo-preview.webp)](docs/media/groundtruth-demo.mp4)
-
-[Full demo (MP4, 2:25)](docs/media/groundtruth-demo.mp4) · [English subtitles](docs/media/groundtruth-demo.en.srt) · [French subtitles](docs/media/groundtruth-demo.fr.srt) · [Poster](docs/media/poster.png)
 
 <img src=".github/assets/block-verdict.png" width="100%" alt="Support pack BLOCK verdict with a critical archive regression and a ten-point drop">
 

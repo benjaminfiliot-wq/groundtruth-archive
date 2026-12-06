@@ -2,6 +2,12 @@
 
 **Détectez les régressions de qualité d’un RAG agentique avant leur livraison.**
 
+<a id="video"></a>
+
+[![Aperçu de la vidéo Groundtruth avec la comparaison appariée et une régression critique](docs/media/groundtruth-demo-preview.webp)](docs/media/groundtruth-demo.mp4)
+
+[▶ Voir la vidéo de 2 min 24 s (voix FR, sous-titres EN)](docs/media/groundtruth-demo.mp4) · [Sous-titres français](docs/media/groundtruth-demo.fr.srt) · [Sous-titres anglais](docs/media/groundtruth-demo.en.srt) · [Affiche](docs/media/poster.png)
+
 Changement de prompt ou de modèle → rejouer les cas métier → détecter → expliquer → filtrer la PR → alerter
 
 [![CI](https://github.com/benjaminfiliot-wq/groundtruth/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
@@ -12,12 +18,6 @@ Changement de prompt ou de modèle → rejouer les cas métier → détecter →
 [Démo en ligne](#démo-en-ligne) · [Vidéo](#video) · [Démarrage rapide](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [English](README.md)
 
 [La boucle en cinq étapes](#la-boucle-en-cinq-étapes) · [Écrire votre premier pack](#écrire-votre-premier-pack) · [Résultats mesurés](#résultats-avant-et-après)
-
-<a id="video"></a>
-
-[![Aperçu de la vidéo Groundtruth avec la comparaison appariée et une régression critique](docs/media/groundtruth-demo-preview.webp)](docs/media/groundtruth-demo.mp4)
-
-[Démonstration complète (MP4, 2 min 25 s)](docs/media/groundtruth-demo.mp4) · [Sous-titres français](docs/media/groundtruth-demo.fr.srt) · [Sous-titres anglais](docs/media/groundtruth-demo.en.srt) · [Affiche](docs/media/poster.png)
 
 <img src=".github/assets/block-verdict.png" width="100%" alt="Verdict BLOCK du pack support avec cas critique archive et baisse de dix points">
 
