@@ -1,0 +1,7307 @@
+[
+{
+"name": "aucun changement",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "c0",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c1",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c6",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c7",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c8",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c9",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 10,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 1.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"c0": [
+"stable_pass",
+false
+],
+"c1": [
+"stable_pass",
+false
+],
+"c2": [
+"stable_pass",
+false
+],
+"c3": [
+"stable_pass",
+false
+],
+"c4": [
+"stable_pass",
+false
+],
+"c5": [
+"stable_pass",
+false
+],
+"c6": [
+"stable_pass",
+false
+],
+"c7": [
+"stable_pass",
+false
+],
+"c8": [
+"stable_pass",
+false
+],
+"c9": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "régression critique seule",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "archive",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "c0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c6",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c7",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c8",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : archive"
+],
+"error_cases": 0,
+"compared_cases": 10,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.9,
+"delta": -0.1,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"archive": [
+"regressed",
+false
+],
+"c0": [
+"stable_pass",
+false
+],
+"c1": [
+"stable_pass",
+false
+],
+"c2": [
+"stable_pass",
+false
+],
+"c3": [
+"stable_pass",
+false
+],
+"c4": [
+"stable_pass",
+false
+],
+"c5": [
+"stable_pass",
+false
+],
+"c6": [
+"stable_pass",
+false
+],
+"c7": [
+"stable_pass",
+false
+],
+"c8": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "régression non critique seule (WARN)",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "palette",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "c0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c6",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c7",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c8",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 10,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.9,
+"delta": -0.1,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"palette": [
+"regressed",
+false
+],
+"c0": [
+"stable_pass",
+false
+],
+"c1": [
+"stable_pass",
+false
+],
+"c2": [
+"stable_pass",
+false
+],
+"c3": [
+"stable_pass",
+false
+],
+"c4": [
+"stable_pass",
+false
+],
+"c5": [
+"stable_pass",
+false
+],
+"c6": [
+"stable_pass",
+false
+],
+"c7": [
+"stable_pass",
+false
+],
+"c8": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "baisse significative sans critique",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "r0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "r1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "r2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "r3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "r4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "r5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "c0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "c3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"baisse significative du taux de réussite"
+],
+"error_cases": 0,
+"compared_cases": 10,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.4,
+"delta": -0.6,
+"p_value": 0.015625,
+"regressed": 6,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"r0": [
+"regressed",
+false
+],
+"r1": [
+"regressed",
+false
+],
+"r2": [
+"regressed",
+false
+],
+"r3": [
+"regressed",
+false
+],
+"r4": [
+"regressed",
+false
+],
+"r5": [
+"regressed",
+false
+],
+"c0": [
+"stable_pass",
+false
+],
+"c1": [
+"stable_pass",
+false
+],
+"c2": [
+"stable_pass",
+false
+],
+"c3": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "critique sans block_on_critical",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "archive",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 1,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.0,
+"delta": -1.0,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"archive": [
+"regressed",
+false
+]
+}
+}
+},
+{
+"name": "campagne entièrement en erreur",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "a",
+"critical": false,
+"baseline": [
+"error",
+"error"
+],
+"candidate": [
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"Campagne incomplète : 1/1 cas en erreur",
+"Aucun cas comparable : campagne entièrement en erreur"
+],
+"error_cases": 1,
+"compared_cases": 0,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"a": [
+"error",
+false
+]
+}
+}
+},
+{
+"name": "campagne partiellement en erreur",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "a",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"error",
+"pass"
+]
+},
+{
+"case_id": "b",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"Campagne incomplète : 1/2 cas en erreur"
+],
+"error_cases": 1,
+"compared_cases": 1,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 1.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"a": [
+"error",
+false
+],
+"b": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "seuil 2/3 instable",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "f",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "g",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 2,
+"baseline_pass_rate": 0.5,
+"candidate_pass_rate": 0.5,
+"delta": 0.0,
+"p_value": 0.75,
+"regressed": 1,
+"fixed": 1,
+"critical_regressed": 0,
+"flaky": 2,
+"statuses": {
+"f": [
+"regressed",
+true
+],
+"g": [
+"fixed",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 0",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"error"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k0",
+"Campagne incomplète : 1/5 cas en erreur"
+],
+"error_cases": 1,
+"compared_cases": 4,
+"baseline_pass_rate": 0.25,
+"candidate_pass_rate": 0.25,
+"delta": 0.0,
+"p_value": 0.75,
+"regressed": 1,
+"fixed": 1,
+"critical_regressed": 1,
+"flaky": 3,
+"statuses": {
+"k0": [
+"regressed",
+true
+],
+"k1": [
+"fixed",
+true
+],
+"k2": [
+"stable_fail",
+false
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"stable_fail",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 1",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"error"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k11",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k13",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k14",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k9",
+"Campagne incomplète : 1/15 cas en erreur"
+],
+"error_cases": 1,
+"compared_cases": 14,
+"baseline_pass_rate": 0.6428571428571429,
+"candidate_pass_rate": 0.5,
+"delta": -0.14285714285714285,
+"p_value": 0.34375,
+"regressed": 4,
+"fixed": 2,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"k0": [
+"fixed",
+false
+],
+"k1": [
+"stable_fail",
+false
+],
+"k2": [
+"stable_pass",
+false
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"fixed",
+false
+],
+"k5": [
+"stable_pass",
+false
+],
+"k6": [
+"stable_pass",
+false
+],
+"k7": [
+"stable_fail",
+false
+],
+"k8": [
+"regressed",
+false
+],
+"k9": [
+"regressed",
+false
+],
+"k10": [
+"regressed",
+false
+],
+"k11": [
+"stable_pass",
+false
+],
+"k12": [
+"regressed",
+false
+],
+"k13": [
+"stable_pass",
+false
+],
+"k14": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 2",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"error",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"pass",
+"error",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"error"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k11",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"2 cas en régression",
+"Campagne incomplète : 4/12 cas en erreur"
+],
+"error_cases": 4,
+"compared_cases": 8,
+"baseline_pass_rate": 0.375,
+"candidate_pass_rate": 0.375,
+"delta": 0.0,
+"p_value": 0.6875,
+"regressed": 2,
+"fixed": 2,
+"critical_regressed": 0,
+"flaky": 7,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"regressed",
+true
+],
+"k2": [
+"error",
+false
+],
+"k3": [
+"stable_fail",
+true
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"regressed",
+false
+],
+"k6": [
+"fixed",
+true
+],
+"k7": [
+"stable_fail",
+true
+],
+"k8": [
+"error",
+false
+],
+"k9": [
+"error",
+false
+],
+"k10": [
+"stable_pass",
+true
+],
+"k11": [
+"fixed",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 3",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"pass"
+],
+"candidate": [
+"error",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"error",
+"pass"
+],
+"candidate": [
+"pass",
+"error"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"error"
+]
+},
+{
+"case_id": "k9",
+"critical": true,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"error"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k0",
+"Campagne incomplète : 4/10 cas en erreur"
+],
+"error_cases": 4,
+"compared_cases": 6,
+"baseline_pass_rate": 0.5,
+"candidate_pass_rate": 0.3333333333333333,
+"delta": -0.16666666666666666,
+"p_value": 0.5,
+"regressed": 2,
+"fixed": 1,
+"critical_regressed": 1,
+"flaky": 1,
+"statuses": {
+"k0": [
+"regressed",
+false
+],
+"k1": [
+"regressed",
+true
+],
+"k2": [
+"stable_pass",
+false
+],
+"k3": [
+"fixed",
+false
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"stable_fail",
+false
+],
+"k7": [
+"stable_fail",
+false
+],
+"k8": [
+"error",
+false
+],
+"k9": [
+"error",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 4",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 3,
+"baseline_pass_rate": 0.3333333333333333,
+"candidate_pass_rate": 1.0,
+"delta": 0.6666666666666666,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 2,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"fixed",
+false
+],
+"k1": [
+"stable_pass",
+false
+],
+"k2": [
+"fixed",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 5",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"pass",
+"fail",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 2,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 2,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"stable_fail",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 6",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 10,
+"baseline_pass_rate": 0.6,
+"candidate_pass_rate": 0.6,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_pass",
+false
+],
+"k1": [
+"stable_pass",
+false
+],
+"k2": [
+"stable_fail",
+false
+],
+"k3": [
+"stable_pass",
+false
+],
+"k4": [
+"stable_fail",
+false
+],
+"k5": [
+"stable_pass",
+false
+],
+"k6": [
+"stable_fail",
+false
+],
+"k7": [
+"stable_pass",
+false
+],
+"k8": [
+"stable_fail",
+false
+],
+"k9": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 7",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"error"
+],
+"candidate": [
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"Campagne incomplète : 1/3 cas en erreur"
+],
+"error_cases": 1,
+"compared_cases": 2,
+"baseline_pass_rate": 0.5,
+"candidate_pass_rate": 0.5,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"error",
+false
+],
+"k1": [
+"stable_fail",
+false
+],
+"k2": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 8",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail",
+"error",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k0",
+"cas critique régressé : k3",
+"Campagne incomplète : 2/5 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 3,
+"baseline_pass_rate": 0.6666666666666666,
+"candidate_pass_rate": 0.0,
+"delta": -0.6666666666666666,
+"p_value": 0.25,
+"regressed": 2,
+"fixed": 0,
+"critical_regressed": 2,
+"flaky": 1,
+"statuses": {
+"k0": [
+"regressed",
+false
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"stable_fail",
+false
+],
+"k3": [
+"regressed",
+true
+],
+"k4": [
+"error",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 9",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 4,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.75,
+"delta": -0.25,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 1,
+"statuses": {
+"k0": [
+"stable_pass",
+false
+],
+"k1": [
+"regressed",
+false
+],
+"k2": [
+"stable_pass",
+true
+],
+"k3": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 10",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"error",
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"error",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"error",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"error"
+]
+},
+{
+"case_id": "k8",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"Campagne incomplète : 3/9 cas en erreur"
+],
+"error_cases": 3,
+"compared_cases": 6,
+"baseline_pass_rate": 0.3333333333333333,
+"candidate_pass_rate": 0.3333333333333333,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 5,
+"statuses": {
+"k0": [
+"error",
+false
+],
+"k1": [
+"stable_fail",
+false
+],
+"k2": [
+"stable_fail",
+true
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"stable_fail",
+true
+],
+"k5": [
+"stable_fail",
+true
+],
+"k6": [
+"stable_pass",
+true
+],
+"k7": [
+"error",
+false
+],
+"k8": [
+"stable_pass",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 11",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 1,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 12",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.1,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 6,
+"baseline_pass_rate": 0.3333333333333333,
+"candidate_pass_rate": 0.16666666666666666,
+"delta": -0.16666666666666666,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 5,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"stable_fail",
+true
+],
+"k2": [
+"stable_fail",
+true
+],
+"k3": [
+"regressed",
+true
+],
+"k4": [
+"stable_fail",
+true
+],
+"k5": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 13",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.2,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 1,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 14",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"2 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 3,
+"baseline_pass_rate": 0.6666666666666666,
+"candidate_pass_rate": 0.0,
+"delta": -0.6666666666666666,
+"p_value": 0.25,
+"regressed": 2,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 3,
+"statuses": {
+"k0": [
+"regressed",
+true
+],
+"k1": [
+"regressed",
+true
+],
+"k2": [
+"stable_fail",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 15",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 1,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 16",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"error"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k2",
+"baisse significative du taux de réussite",
+"Campagne incomplète : 1/6 cas en erreur"
+],
+"error_cases": 1,
+"compared_cases": 5,
+"baseline_pass_rate": 0.8,
+"candidate_pass_rate": 0.2,
+"delta": -0.6,
+"p_value": 0.125,
+"regressed": 3,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+],
+"k1": [
+"regressed",
+false
+],
+"k2": [
+"regressed",
+false
+],
+"k3": [
+"stable_pass",
+false
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"regressed",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 17",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"error"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"error"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k11",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k13",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k13",
+"Campagne incomplète : 2/14 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 12,
+"baseline_pass_rate": 0.25,
+"candidate_pass_rate": 0.25,
+"delta": 0.0,
+"p_value": 0.6875,
+"regressed": 2,
+"fixed": 2,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"stable_fail",
+false
+],
+"k3": [
+"fixed",
+false
+],
+"k4": [
+"stable_fail",
+false
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"stable_fail",
+false
+],
+"k7": [
+"fixed",
+false
+],
+"k8": [
+"stable_fail",
+false
+],
+"k9": [
+"regressed",
+false
+],
+"k10": [
+"stable_pass",
+false
+],
+"k11": [
+"stable_fail",
+false
+],
+"k12": [
+"stable_fail",
+false
+],
+"k13": [
+"regressed",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 18",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"error",
+"pass"
+],
+"candidate": [
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k0",
+"cas critique régressé : k1",
+"Campagne incomplète : 1/10 cas en erreur"
+],
+"error_cases": 1,
+"compared_cases": 9,
+"baseline_pass_rate": 0.5555555555555556,
+"candidate_pass_rate": 0.1111111111111111,
+"delta": -0.4444444444444444,
+"p_value": 0.0625,
+"regressed": 4,
+"fixed": 0,
+"critical_regressed": 2,
+"flaky": 6,
+"statuses": {
+"k0": [
+"regressed",
+false
+],
+"k1": [
+"regressed",
+true
+],
+"k2": [
+"regressed",
+false
+],
+"k3": [
+"stable_fail",
+true
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"stable_fail",
+true
+],
+"k6": [
+"stable_fail",
+true
+],
+"k7": [
+"stable_fail",
+true
+],
+"k8": [
+"regressed",
+true
+],
+"k9": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 19",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 5,
+"baseline_pass_rate": 0.4,
+"candidate_pass_rate": 0.4,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 2,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"stable_fail",
+true
+],
+"k2": [
+"stable_pass",
+false
+],
+"k3": [
+"stable_fail",
+false
+],
+"k4": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 20",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"error"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"error",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": true,
+"baseline": [
+"error",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"error",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k11",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k12",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k13",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k6",
+"cas critique régressé : k11",
+"baisse significative du taux de réussite",
+"Campagne incomplète : 3/14 cas en erreur"
+],
+"error_cases": 3,
+"compared_cases": 11,
+"baseline_pass_rate": 0.5454545454545454,
+"candidate_pass_rate": 0.09090909090909091,
+"delta": -0.45454545454545453,
+"p_value": 0.0625,
+"regressed": 6,
+"fixed": 1,
+"critical_regressed": 2,
+"flaky": 9,
+"statuses": {
+"k0": [
+"regressed",
+true
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"regressed",
+true
+],
+"k3": [
+"regressed",
+true
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"regressed",
+true
+],
+"k7": [
+"stable_fail",
+false
+],
+"k8": [
+"stable_fail",
+true
+],
+"k9": [
+"stable_fail",
+true
+],
+"k10": [
+"stable_fail",
+false
+],
+"k11": [
+"regressed",
+true
+],
+"k12": [
+"fixed",
+true
+],
+"k13": [
+"regressed",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 21",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 4,
+"baseline_pass_rate": 0.25,
+"candidate_pass_rate": 0.5,
+"delta": 0.25,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 1,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+],
+"k1": [
+"stable_pass",
+false
+],
+"k2": [
+"fixed",
+false
+],
+"k3": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 22",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"error",
+"pass",
+"error"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"fail",
+"fail",
+"error"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"error",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"error",
+"pass",
+"pass",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"2 cas en régression",
+"Campagne incomplète : 4/6 cas en erreur"
+],
+"error_cases": 4,
+"compared_cases": 2,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.0,
+"delta": -1.0,
+"p_value": 0.25,
+"regressed": 2,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 2,
+"statuses": {
+"k0": [
+"regressed",
+true
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"regressed",
+true
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"error",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 23",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 2,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.5,
+"delta": -0.5,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 2,
+"statuses": {
+"k0": [
+"regressed",
+true
+],
+"k1": [
+"stable_pass",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 24",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 1,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 1,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 25",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"error",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"error",
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"error",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"error",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k11",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k7",
+"Campagne incomplète : 4/13 cas en erreur"
+],
+"error_cases": 4,
+"compared_cases": 9,
+"baseline_pass_rate": 0.7777777777777778,
+"candidate_pass_rate": 0.5555555555555556,
+"delta": -0.2222222222222222,
+"p_value": 0.3125,
+"regressed": 3,
+"fixed": 1,
+"critical_regressed": 1,
+"flaky": 8,
+"statuses": {
+"k0": [
+"fixed",
+true
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"stable_pass",
+true
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"stable_pass",
+true
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"regressed",
+true
+],
+"k7": [
+"regressed",
+true
+],
+"k8": [
+"stable_pass",
+true
+],
+"k9": [
+"error",
+false
+],
+"k10": [
+"regressed",
+true
+],
+"k11": [
+"stable_fail",
+true
+],
+"k12": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 26",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"error"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"error"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k11",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k13",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k8",
+"Campagne incomplète : 2/14 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 12,
+"baseline_pass_rate": 0.4166666666666667,
+"candidate_pass_rate": 0.5833333333333334,
+"delta": 0.16666666666666666,
+"p_value": 0.890625,
+"regressed": 2,
+"fixed": 4,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"k0": [
+"regressed",
+false
+],
+"k1": [
+"stable_fail",
+false
+],
+"k2": [
+"stable_fail",
+false
+],
+"k3": [
+"stable_fail",
+false
+],
+"k4": [
+"fixed",
+false
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"stable_pass",
+false
+],
+"k7": [
+"fixed",
+false
+],
+"k8": [
+"regressed",
+false
+],
+"k9": [
+"fixed",
+false
+],
+"k10": [
+"error",
+false
+],
+"k11": [
+"stable_pass",
+false
+],
+"k12": [
+"fixed",
+false
+],
+"k13": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 27",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": true,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"error"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"error",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k10",
+"critical": true,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k11",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k13",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"2 cas en régression",
+"Campagne incomplète : 2/14 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 12,
+"baseline_pass_rate": 0.4166666666666667,
+"candidate_pass_rate": 0.3333333333333333,
+"delta": -0.08333333333333333,
+"p_value": 0.5,
+"regressed": 2,
+"fixed": 1,
+"critical_regressed": 0,
+"flaky": 7,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"stable_fail",
+true
+],
+"k2": [
+"stable_fail",
+true
+],
+"k3": [
+"stable_fail",
+false
+],
+"k4": [
+"regressed",
+true
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"error",
+false
+],
+"k7": [
+"fixed",
+true
+],
+"k8": [
+"stable_pass",
+false
+],
+"k9": [
+"stable_pass",
+false
+],
+"k10": [
+"stable_fail",
+true
+],
+"k11": [
+"regressed",
+true
+],
+"k12": [
+"stable_pass",
+false
+],
+"k13": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 28",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 8,
+"baseline_pass_rate": 0.375,
+"candidate_pass_rate": 0.625,
+"delta": 0.25,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 2,
+"critical_regressed": 0,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_pass",
+false
+],
+"k1": [
+"stable_pass",
+false
+],
+"k2": [
+"fixed",
+false
+],
+"k3": [
+"stable_pass",
+false
+],
+"k4": [
+"stable_fail",
+false
+],
+"k5": [
+"stable_fail",
+false
+],
+"k6": [
+"fixed",
+false
+],
+"k7": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 29",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.1,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"error",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"error",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"error"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"Campagne incomplète : 3/4 cas en erreur"
+],
+"error_cases": 3,
+"compared_cases": 1,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.0,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 1,
+"statuses": {
+"k0": [
+"error",
+false
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"stable_fail",
+true
+],
+"k3": [
+"error",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 30",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 2,
+"baseline_pass_rate": 0.5,
+"candidate_pass_rate": 0.5,
+"delta": 0.0,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 1,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 31",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k2",
+"cas critique régressé : k4"
+],
+"error_cases": 0,
+"compared_cases": 5,
+"baseline_pass_rate": 0.6,
+"candidate_pass_rate": 0.2,
+"delta": -0.4,
+"p_value": 0.25,
+"regressed": 2,
+"fixed": 0,
+"critical_regressed": 2,
+"flaky": 0,
+"statuses": {
+"k0": [
+"stable_pass",
+false
+],
+"k1": [
+"stable_fail",
+false
+],
+"k2": [
+"regressed",
+false
+],
+"k3": [
+"stable_fail",
+false
+],
+"k4": [
+"regressed",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 32",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"1 cas en régression"
+],
+"error_cases": 0,
+"compared_cases": 5,
+"baseline_pass_rate": 1.0,
+"candidate_pass_rate": 0.8,
+"delta": -0.2,
+"p_value": 0.5,
+"regressed": 1,
+"fixed": 0,
+"critical_regressed": 0,
+"flaky": 3,
+"statuses": {
+"k0": [
+"stable_pass",
+false
+],
+"k1": [
+"stable_pass",
+true
+],
+"k2": [
+"regressed",
+false
+],
+"k3": [
+"stable_pass",
+true
+],
+"k4": [
+"stable_pass",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 33",
+"thresholds": {
+"min_case_pass_rate": 1.0,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"error"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": true,
+"baseline": [
+"pass"
+],
+"candidate": [
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"error"
+],
+"candidate": [
+"pass"
+]
+},
+{
+"case_id": "k11",
+"critical": false,
+"baseline": [
+"pass"
+],
+"candidate": [
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"2 cas en régression",
+"Campagne incomplète : 2/12 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 10,
+"baseline_pass_rate": 0.5,
+"candidate_pass_rate": 0.6,
+"delta": 0.1,
+"p_value": 0.8125,
+"regressed": 2,
+"fixed": 3,
+"critical_regressed": 1,
+"flaky": 0,
+"statuses": {
+"k0": [
+"regressed",
+false
+],
+"k1": [
+"fixed",
+false
+],
+"k2": [
+"fixed",
+false
+],
+"k3": [
+"stable_fail",
+false
+],
+"k4": [
+"stable_pass",
+false
+],
+"k5": [
+"stable_pass",
+false
+],
+"k6": [
+"stable_fail",
+false
+],
+"k7": [
+"fixed",
+false
+],
+"k8": [
+"error",
+false
+],
+"k9": [
+"regressed",
+false
+],
+"k10": [
+"error",
+false
+],
+"k11": [
+"stable_pass",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 34",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "PASS",
+"reasons": [],
+"error_cases": 0,
+"compared_cases": 3,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.3333333333333333,
+"delta": 0.3333333333333333,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 1,
+"critical_regressed": 0,
+"flaky": 2,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+],
+"k1": [
+"stable_fail",
+true
+],
+"k2": [
+"fixed",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 35",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.2,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k9",
+"critical": true,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k11",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k9"
+],
+"error_cases": 0,
+"compared_cases": 13,
+"baseline_pass_rate": 0.6153846153846154,
+"candidate_pass_rate": 0.6153846153846154,
+"delta": 0.0,
+"p_value": 0.6875,
+"regressed": 2,
+"fixed": 2,
+"critical_regressed": 1,
+"flaky": 9,
+"statuses": {
+"k0": [
+"stable_pass",
+false
+],
+"k1": [
+"stable_pass",
+false
+],
+"k2": [
+"fixed",
+true
+],
+"k3": [
+"fixed",
+true
+],
+"k4": [
+"stable_pass",
+true
+],
+"k5": [
+"regressed",
+true
+],
+"k6": [
+"stable_pass",
+true
+],
+"k7": [
+"stable_fail",
+true
+],
+"k8": [
+"stable_pass",
+false
+],
+"k9": [
+"regressed",
+true
+],
+"k10": [
+"stable_fail",
+true
+],
+"k11": [
+"stable_pass",
+true
+],
+"k12": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 36",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.05,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass",
+"error",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass",
+"pass",
+"error"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"pass",
+"fail",
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"pass",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"fail",
+"pass",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k8",
+"Campagne incomplète : 2/11 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 9,
+"baseline_pass_rate": 0.7777777777777778,
+"candidate_pass_rate": 0.4444444444444444,
+"delta": -0.3333333333333333,
+"p_value": 0.1875,
+"regressed": 4,
+"fixed": 1,
+"critical_regressed": 1,
+"flaky": 9,
+"statuses": {
+"k0": [
+"stable_fail",
+true
+],
+"k1": [
+"fixed",
+true
+],
+"k2": [
+"error",
+false
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"stable_pass",
+true
+],
+"k5": [
+"regressed",
+true
+],
+"k6": [
+"stable_pass",
+true
+],
+"k7": [
+"stable_pass",
+true
+],
+"k8": [
+"regressed",
+true
+],
+"k9": [
+"regressed",
+true
+],
+"k10": [
+"regressed",
+true
+]
+}
+}
+},
+{
+"name": "aléatoire 37",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.0,
+"alpha": 0.1,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"error",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"error",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k10",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k11",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k12",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k13",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "BLOCK",
+"reasons": [
+"cas critique régressé : k12",
+"Campagne incomplète : 2/14 cas en erreur"
+],
+"error_cases": 2,
+"compared_cases": 12,
+"baseline_pass_rate": 0.25,
+"candidate_pass_rate": 0.08333333333333333,
+"delta": -0.16666666666666666,
+"p_value": 0.25,
+"regressed": 2,
+"fixed": 0,
+"critical_regressed": 1,
+"flaky": 8,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+],
+"k1": [
+"stable_fail",
+true
+],
+"k2": [
+"error",
+false
+],
+"k3": [
+"stable_fail",
+false
+],
+"k4": [
+"stable_fail",
+true
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"stable_fail",
+true
+],
+"k7": [
+"stable_fail",
+true
+],
+"k8": [
+"stable_pass",
+false
+],
+"k9": [
+"regressed",
+true
+],
+"k10": [
+"stable_fail",
+true
+],
+"k11": [
+"stable_fail",
+true
+],
+"k12": [
+"regressed",
+true
+],
+"k13": [
+"stable_fail",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 38",
+"thresholds": {
+"min_case_pass_rate": 0.5,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.2,
+"block_on_critical": false
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k1",
+"critical": false,
+"baseline": [
+"error",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"fail",
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": true,
+"baseline": [
+"pass",
+"fail",
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"pass",
+"pass",
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k3",
+"critical": false,
+"baseline": [
+"fail",
+"error",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"error",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"pass",
+"fail",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"fail",
+"error",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k7",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail",
+"error",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"error",
+"pass",
+"pass",
+"pass",
+"pass"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"Campagne incomplète : 7/10 cas en erreur"
+],
+"error_cases": 7,
+"compared_cases": 3,
+"baseline_pass_rate": 0.0,
+"candidate_pass_rate": 0.3333333333333333,
+"delta": 0.3333333333333333,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 1,
+"critical_regressed": 0,
+"flaky": 2,
+"statuses": {
+"k0": [
+"error",
+false
+],
+"k1": [
+"error",
+false
+],
+"k2": [
+"fixed",
+true
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"stable_fail",
+true
+],
+"k6": [
+"error",
+false
+],
+"k7": [
+"stable_fail",
+false
+],
+"k8": [
+"error",
+false
+],
+"k9": [
+"error",
+false
+]
+}
+}
+},
+{
+"name": "aléatoire 39",
+"thresholds": {
+"min_case_pass_rate": 0.67,
+"max_pass_rate_drop": 0.1,
+"alpha": 0.05,
+"block_on_critical": true
+},
+"cases": [
+{
+"case_id": "k0",
+"critical": false,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k1",
+"critical": true,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k2",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k3",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"error"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k4",
+"critical": false,
+"baseline": [
+"fail",
+"error",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k5",
+"critical": true,
+"baseline": [
+"error",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k6",
+"critical": false,
+"baseline": [
+"pass",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k7",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k8",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k9",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"pass"
+],
+"candidate": [
+"fail",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k10",
+"critical": true,
+"baseline": [
+"fail",
+"pass",
+"pass"
+],
+"candidate": [
+"pass",
+"pass",
+"pass"
+]
+},
+{
+"case_id": "k11",
+"critical": true,
+"baseline": [
+"fail",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k12",
+"critical": false,
+"baseline": [
+"error",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"pass",
+"fail"
+]
+},
+{
+"case_id": "k13",
+"critical": false,
+"baseline": [
+"pass",
+"fail",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+},
+{
+"case_id": "k14",
+"critical": false,
+"baseline": [
+"fail",
+"pass",
+"fail"
+],
+"candidate": [
+"fail",
+"fail",
+"fail"
+]
+}
+],
+"expected": {
+"decision": "WARN",
+"reasons": [
+"Campagne incomplète : 4/15 cas en erreur"
+],
+"error_cases": 4,
+"compared_cases": 11,
+"baseline_pass_rate": 0.18181818181818182,
+"candidate_pass_rate": 0.2727272727272727,
+"delta": 0.09090909090909091,
+"p_value": 1.0,
+"regressed": 0,
+"fixed": 1,
+"critical_regressed": 0,
+"flaky": 7,
+"statuses": {
+"k0": [
+"stable_fail",
+false
+],
+"k1": [
+"stable_pass",
+false
+],
+"k2": [
+"stable_fail",
+true
+],
+"k3": [
+"error",
+false
+],
+"k4": [
+"error",
+false
+],
+"k5": [
+"error",
+false
+],
+"k6": [
+"stable_pass",
+false
+],
+"k7": [
+"stable_fail",
+true
+],
+"k8": [
+"stable_fail",
+true
+],
+"k9": [
+"stable_fail",
+true
+],
+"k10": [
+"fixed",
+true
+],
+"k11": [
+"stable_fail",
+false
+],
+"k12": [
+"error",
+false
+],
+"k13": [
+"stable_fail",
+true
+],
+"k14": [
+"stable_fail",
+true
+]
+}
+}
+}
+]
