@@ -4,11 +4,11 @@ Groundtruth détecte les régressions d’un système IA local quand son modèle
 
 **Candidature à l’ASUS Agent Computer Challenge.** Lors de la campagne locale sur trois métiers fictifs, le passage de K2 Horizon 3.7B q4 à 0.9B a déclenché deux BLOCK et un WARN. Les deux blocages correspondent à des régressions critiques. Une mesure distincte sur le mini-PC sans GPU dédié a relevé 25,5 tokens/s pour le 0.9B. [Voir les conditions, les verdicts et les chiffres détaillés](docs/BENCHMARKS.md).
 
-## État vérifié (audit final du 4 décembre 2026)
+## État vérifié le 6 décembre 2026
 
-- **Prouvé** : 304 tests backend hors Ollama et 111 tests frontend réussis, typecheck, lint et build verts. Production locale derrière Caddy en HTTPS avec huit services, relais d'écriture à jeton, données fictives sans doublon ni fuite, neuf workflows n8n, sauvegarde et restauration réelles. Le scan par motifs des références Git locales n'a identifié aucun secret réel.
-- **Garde-fou** : règles et embedding Qwen3, précision et rappel de 100 % sur de petits jeux d'essai.
-- **Limites assumées** : le juge K2 0.9B reste provisoire (83,3 % de précision et de rappel en validation, sous le minimum de 85 %) et passe par une revue humaine ; l'hybride BM25 et vecteurs n'apporte aucun gain face aux vecteurs seuls ; Ragas est un signal hors ligne non bloquant ; l'instance Uptime Kuma locale n'est pas encore initialisée.
+- **Tests** — 321 réussites backend hors Ollama et hors PostgreSQL, 8 réussites PostgreSQL et 111 réussites frontend. TypeScript, lint, build et atelier jury verts. Le contrôle automatique des données fictives a analysé 131 cas et signalé zéro donnée personnelle, doublon ou fuite entre jeux.
+- **Production locale** — Le 6 décembre, après remise en service de la pile, une nouvelle campagne K2 a donné BLOCK sur le pack support (80 % → 70 %, deux régressions critiques), avec rapport, alerte n8n et rejeu idempotent. Les services applicatifs ont nécessité une remise en route manuelle après redémarrage de la machine.
+- **Limites mesurées** — Le garde-fou Qwen3 avec règles atteint 100 % de précision et de rappel sur 16 cas d’entrée et 32 cas de sortie. Au seuil diagnostique de 3, le juge K2 obtient 83,3 % en précision et en rappel, sous le minimum de 85 %. Au seuil de campagne de 3,5, le recalcul donne 54,5 % de précision et 100 % de rappel. La revue humaine reste nécessaire. La recherche hybride n’a montré aucun gain sur les vecteurs seuls. Ragas reste un signal hors ligne.
 
 Le détail, avec les commandes et les chiffres : [synthèse de l'architecture](docs/ARCHITECTURE.md#14-état), [mesures](docs/BENCHMARKS.md), [exploitation](docs/EXPLOITATION.md).
 
@@ -37,9 +37,9 @@ Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminau
 
 [Ouvrir la démo Vercel](https://groundtruth-demo-asus.vercel.app/demo)
 
-**Pour le jury :** utiliser l’[atelier local](docs/demo-vercel/atelier-local.md)
-tant que les correctifs de confidentialité et d’accessibilité ne sont pas
-sur Vercel. [Décision et résultats de recette](docs/demo-vercel/recette-finale.md).
+L’[atelier jury local](docs/demo-vercel/atelier-local.md) lance une nouvelle campagne
+avec stub. La démo publique permet de rejouer le BLOCK K2 enregistré et de lire
+les preuves. [Décision et résultats de recette](docs/demo-vercel/recette-finale.md).
 
 L’interface Next.js peut présenter en lecture seule les campagnes enregistrées
 sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK

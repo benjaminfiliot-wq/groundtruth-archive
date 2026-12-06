@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import {
   DELTA_TONE_CLASS,
   decisionStyle,
@@ -31,11 +31,9 @@ export function PageHeader({
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Card({ className = "", ...props }: ComponentPropsWithoutRef<"section">) {
   return (
-    <section className={`rounded-lg border border-slate-200 bg-white shadow-sm ${className}`}>
-      {children}
-    </section>
+    <section {...props} className={`rounded-lg border border-slate-200 bg-white shadow-sm ${className}`} />
   );
 }
 

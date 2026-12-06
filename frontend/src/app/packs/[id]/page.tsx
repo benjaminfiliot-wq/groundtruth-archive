@@ -86,7 +86,7 @@ function PackView({ pack }: { pack: PackDetail }) {
             <EmptyState>L&apos;API n&apos;a renvoyé aucun cas pour ce pack.</EmptyState>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Tableau des cas" className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <caption className="sr-only">Cas du pack {pack.id}</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

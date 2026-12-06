@@ -1,5 +1,23 @@
 # Recette indépendante ASUS — 4–5 décembre 2026
 
+## Rejeu public du 6 décembre
+
+Vercel sert la version corrigée. Le parcours de 20 points passe. La vérification
+axe des cinq écrans ciblés à 390 px ne relève aucune violation. Les six réponses
+texte correspondent à leurs références et aucune n’a déclenché le contrôle de
+motifs téléphoniques. Les deux rapports portent l’empreinte de l’instantané et
+les trois routes d’écriture renvoient 405. L’atelier local sur ports jetables a
+validé une nouvelle campagne stub, son rapport et le replay K2.
+
+Le parcours élargi a parcouru 19 pages et activé 55 commandes à chacune des
+largeurs de 1440 et 390 px. Les 26 liens internes contrôlés répondent. À 390 px,
+axe relève cinq tableaux à défilement horizontal inaccessibles au clavier,
+sur K2 et les quatre fiches de pack. Le correctif ajoute le focus et un nom
+accessible à ces zones. Il est vérifié sur le build local.
+
+Les résultats qui suivent décrivent la recette historique, avant la promotion
+du correctif Vercel.
+
 ## Décision jury
 
 - **GO atelier local** : calcul stub réel dans une base neuve, rapport téléchargeable, puis replay distinct du BLOCK K2 enregistré. C’est le parcours à présenter maintenant. Le replay n’est pas une nouvelle génération K2.
