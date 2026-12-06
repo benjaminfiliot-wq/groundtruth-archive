@@ -114,4 +114,4 @@ Sur le mini-PC Ryzen 5 7430U avec 31 Go de RAM et sans GPU dédié, la bande pas
 - **Inspecter les écarts** dans le tableau de bord, revoir les cas ambigus et transmettre les alertes par webhook.
 - **Évaluer le détecteur** avec des mutations étiquetées. Le banc mesure la précision, le rappel, les faux positifs et le temps de détection.
 
-[Architecture et contrats](docs/ARCHITECTURE.md) · [Contribuer](CONTRIBUTING.md) · [Signaler une vulnérabilité](SECURITY.md)
+[Architecture et contrats](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Contribuer](CONTRIBUTING.md) · [Signaler une vulnérabilité](SECURITY.md)
