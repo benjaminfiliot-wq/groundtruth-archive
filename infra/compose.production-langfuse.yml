@@ -1,0 +1,22 @@
+# À ajouter au Compose de production pour exporter les traces déjà reçues par otel-collector.
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:${OTEL_COLLECTOR_CONTRIB_IMAGE_TAG:-0.166.0}
+    command:
+      - --config=/etc/otelcol/langfuse.yaml
+      - --config=/etc/otelcol/production.yaml
+    environment:
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?Renseigner LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?Renseigner LANGFUSE_SECRET_KEY}
+      LANGFUSE_OTLP_ENDPOINT: ${LANGFUSE_OTLP_ENDPOINT:-http://langfuse-web:3000/api/public/otel}
+    volumes: !override
+      - ./langfuse/otel-collector-langfuse.yaml:/etc/otelcol/langfuse.yaml:ro
+      - ./observability/otel-collector-production.yaml:/etc/otelcol/production.yaml:ro
+    networks: !override
+      groundtruth: {}
+      langfuse: {}
+
+networks:
+  langfuse:
+    external: true
+    name: ${LANGFUSE_DOCKER_NETWORK:-gt-langfuse_groundtruth}

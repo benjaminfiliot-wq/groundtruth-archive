@@ -1,0 +1,15 @@
+# Complète la configuration Langfuse sur le collecteur général de production.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      exporters: [debug, otlphttp/langfuse]

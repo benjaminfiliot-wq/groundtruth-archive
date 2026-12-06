@@ -205,6 +205,7 @@ services:
   langfuse-web:
     image: langfuse/langfuse:${LANGFUSE_IMAGE_TAG:-3.227.1}
     profiles: [langfuse]
+    restart: unless-stopped
     depends_on: &langfuse-depends-on
       langfuse-postgres:
         condition: service_healthy
@@ -265,11 +266,17 @@ services:
       AUTH_DISABLE_SIGNUP: ${LANGFUSE_DISABLE_SIGNUP:-false}
     ports:
       - "127.0.0.1:${LANGFUSE_PORT:-3010}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/public/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     networks: [groundtruth]
 
   langfuse-worker:
     image: langfuse/langfuse-worker:${LANGFUSE_IMAGE_TAG:-3.227.1}
     profiles: [langfuse]
+    restart: unless-stopped
     depends_on: *langfuse-depends-on
     environment: *langfuse-env
     networks: [groundtruth]
@@ -277,6 +284,7 @@ services:
   langfuse-postgres:
     image: postgres:${LANGFUSE_POSTGRES_IMAGE_TAG:-17.12-alpine3.24}
     profiles: [langfuse]
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${LANGFUSE_POSTGRES_USER:-langfuse}
       POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:-langfuse}
@@ -295,6 +303,7 @@ services:
   langfuse-clickhouse:
     image: clickhouse/clickhouse-server:${LANGFUSE_CLICKHOUSE_IMAGE_TAG:-26.3.77.6}
     profiles: [langfuse]
+    restart: unless-stopped
     user: "101:101"
     environment:
       CLICKHOUSE_DB: default
@@ -316,6 +325,7 @@ services:
   langfuse-minio:
     image: cgr.dev/chainguard/minio:latest@sha256:8cde9032435b9e5c99e2b19a72307e42ee733c8f7e00c918752a146564acae0e
     profiles: [langfuse]
+    restart: unless-stopped
     entrypoint: sh
     # crée le seau « langfuse » avant de lancer MinIO
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
@@ -338,6 +348,7 @@ services:
   langfuse-redis:
     image: redis:${LANGFUSE_REDIS_IMAGE_TAG:-7.4.12-alpine}
     profiles: [langfuse]
+    restart: unless-stopped
     command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_AUTH:-myredissecret}", "--maxmemory-policy", "noeviction"]
     environment:
       REDIS_PASSWORD: ${LANGFUSE_REDIS_AUTH:-myredissecret}
@@ -356,6 +367,7 @@ services:
   otel-langfuse:
     image: otel/opentelemetry-collector-contrib:${OTEL_COLLECTOR_CONTRIB_IMAGE_TAG:-0.166.0}
     profiles: [langfuse]
+    restart: unless-stopped
     command: ["--config=/etc/otelcol/config.yaml"]
     environment:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
@@ -366,7 +378,8 @@ services:
     ports:
       - "127.0.0.1:${OTEL_LANGFUSE_PORT:-4329}:4318"
     depends_on:
-      - langfuse-web
+      langfuse-web:
+        condition: service_healthy
     networks: [groundtruth]
 
   # Profil ops : surveillance de disponibilité (Uptime Kuma) et proxy inverse HTTPS local (Caddy).

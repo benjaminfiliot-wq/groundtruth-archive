@@ -423,6 +423,18 @@ Le workflow n8n d'alerte est branché sur un canal réel puis publié. Les sorti
 
 ## 14. État
 
+**Recette de reprise du 06/12, après la PR #56** — La configuration de
+production et le profil Langfuse déclarent `restart: unless-stopped` pour
+leurs services persistants. Le job Restic reste ponctuel et attend Postgres
+sur le réseau du projet. Le collecteur de production peut garder son
+journal debug et transmettre les mêmes traces à Langfuse via la surcharge
+dédiée. Le projet isolé `gt-reprise-44c63349` a redémarré les mêmes
+conteneurs, avec l’API lancée avant Postgres. Frontend, API et Grafana ont
+répondu 200 en HTTPS. Un récepteur de test a accepté la trace OTLP et
+l’instantané Restic `06ea3a14` a été restauré et vérifié.
+[Commandes et procédure
+d’application](EXPLOITATION.md#reprise-et-export-langfuse).
+
 **Audit du 06/12, base `835472c`** — GitHub Actions valide la CI et le parcours Chromium sur ce commit. Rejeu Windows : 321 réussites backend hors Ollama et hors PostgreSQL, un saut Restic couvert dans la CI, huit réussites PostgreSQL sur conteneur jetable et 111 réussites Vitest. Le build Next, ESLint, TypeScript, les définitions fictives et les quatre comparaisons stub passent. L’atelier jury isolé a créé la campagne PASS `77db5372a70f4c37b1b15ebbe2ce486a`. La recette publique vérifie six empreintes de contenu et trois refus HTTP 405. Cinq défauts de focus des tableaux à 390 px sont corrigés et vérifiés sur le build local.
 
 Après un premier relevé Caddy en 502 sur le frontend, l’API et Grafana, la remise en route des amonts a rétabli les sondes. La campagne K2 de production `509673b758b7442482d338c5429af0dc` a comparé dix paires et rendu BLOCK (80 % → 70 %, `archive` et `hors-ligne` critiques). Rapport HTTP 200, rejeu idempotent, avis de recette enregistré sur `archive`, routeur n8n 1681, notificateur 1682 et alerte haute 47. Prometheus comptabilise le BLOCK. L’API active exporte ses traces vers le collecteur général et la campagne n’apparaît pas dans Langfuse au relevé. Le job de sauvegarde arrêté a échoué sur la résolution de l’hôte `postgres`.
