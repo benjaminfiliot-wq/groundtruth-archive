@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  analystNote, benchmarkScenarios, campaignMarkdown, caseDefinition, caseOutputs,
+  benchmarkScenarios, campaignMarkdown, caseDefinition, caseOutputs,
   detectionSummary, evaluateScenario, percent, recordedBenchmark, recordedStubBenchmark, scenarios, supportScenario,
   type Scenario,
 } from "@/lib/demo-playground";
@@ -22,6 +22,20 @@ const statusText: Record<EngineCaseStatus, string> = {
   stable_pass: "Réussite stable", stable_fail: "Échec stable",
   regressed: "Régression", fixed: "Correction", error: "Erreur",
 };
+
+const statusColor: Record<EngineCaseStatus, string> = {
+  stable_pass: "bg-emerald-300", fixed: "bg-emerald-300", regressed: "bg-rose-300",
+  stable_fail: "bg-slate-400", error: "bg-amber-300",
+};
+
+const pendingColor = "border border-slate-400";
+const progressLegend = [
+  ["Cas réussi", statusColor.stable_pass],
+  ["Régression", statusColor.regressed],
+  ["Échec stable", statusColor.stable_fail],
+  ["Erreur", statusColor.error],
+  ["En attente", pendingColor],
+];
 
 const decisionText = {
   PASS: "Aucune régression détectée",
@@ -133,10 +147,18 @@ export function Playground({ recordedRunId, recordedDuration }: { recordedRunId:
                 <ol aria-label="État des cas" className="flex flex-wrap gap-2">
                   {result.verdict.cases.map((item, index) => {
                     const state = progress > index ? statusText[item.status] : "En attente";
-                    const color = progress <= index ? "bg-slate-400" : ["stable_pass", "fixed"].includes(item.status) ? "bg-emerald-300" : "bg-rose-300";
+                    const color = progress > index ? statusColor[item.status] : pendingColor;
                     return <li key={item.case_id} title={`${item.case_id} · ${state}`}><span aria-hidden="true" className={`block size-3 rounded-full ${color}`} /><span className="sr-only">{item.case_id} · {state}</span></li>;
                   })}
                 </ol>
+                <ul aria-label="Légende des états" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#b8d2c8]">
+                  {progressLegend.map(([label, color]) => (
+                    <li key={label} className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={`size-2.5 rounded-full ${color}`} />
+                      {label}
+                    </li>
+                  ))}
+                </ul>
                 <ol aria-label="Étapes rejouées des agents" className="flex flex-wrap gap-2 text-sm">
                   {stages.map((stage, index) => (
                     <li key={stage} className={`${inset} ${progress > scenario.cas.length + index ? "text-emerald-200" : "text-[#b8d2c8]"}`}>
@@ -218,6 +240,14 @@ function CampaignResult({ scenario, result, injected, recordedHref, recordedDura
   const { question, reference } = caseDefinition(scenario, item);
   const isInjected = injected.has(caseId);
   const outputs = caseOutputs(scenario, item, isInjected);
+  const detectionTime = injected.size === 0 ? scenario.temps_detection_s : undefined;
+  const campaignTime = injected.size === 0 ? recordedDuration : null;
+  const regressions = verdict.cases.filter(({ status }) => status === "regressed");
+  const criticalLabel = `${verdict.critical_regressed} cas critique${verdict.critical_regressed > 1 ? "s" : ""}`;
+  const checkNames = [...new Set(regressions.flatMap(({ case_id }) =>
+    injected.has(case_id) ? [] : scenario.cas.find((entry) => entry.case_id === case_id)?.failed_checks ?? [],
+  ))];
+  const showRawAnalysis = Boolean(scenario.analyse_agent) && injected.size === 0;
 
   function download() {
     const blob = new Blob([campaignMarkdown(scenario, verdict, injected)], { type: "text/markdown;charset=utf-8" });
@@ -231,25 +261,42 @@ function CampaignResult({ scenario, result, injected, recordedHref, recordedDura
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <strong className={`rounded-lg px-3 py-1 text-lg ${verdict.decision === "BLOCK" ? "bg-rose-200 text-rose-950" : verdict.decision === "WARN" ? "bg-amber-200 text-amber-950" : "bg-emerald-200 text-emerald-950"}`}>{verdict.decision}</strong>
-        <span className="font-medium">{decisionText[verdict.decision]}</span>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className={`${inset} border border-[#426052]`}>
+          <h3 className="font-semibold">Sans Groundtruth</h3>
+          <p className="mt-2 text-sm text-[#d3e7df]">
+            {verdict.critical_regressed
+              ? `Sans ce contrôle, le changement pourrait partir en production avec ${criticalLabel} en échec.`
+              : verdict.regressed
+                ? `Sans ce contrôle, ${verdict.regressed} cas en régression pourraient passer inaperçus.`
+                : "Le changement pourrait être publié sans résultat de comparaison."}
+          </p>
+        </div>
+        <div className={`${inset} border border-[#628779]`}>
+          <h3 className="font-semibold">Avec Groundtruth</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <strong className={`rounded-lg px-3 py-1 text-lg ${verdict.decision === "BLOCK" ? "bg-rose-200 text-rose-950" : verdict.decision === "WARN" ? "bg-amber-200 text-amber-950" : "bg-emerald-200 text-emerald-950"}`}>{verdict.decision}</strong>
+            <span className="text-sm font-medium">{decisionText[verdict.decision]}</span>
+          </div>
+          {detectionTime !== undefined && (
+            <p className="mt-2 text-sm text-[#d3e7df]">Temps de détection enregistré · {number.format(detectionTime)} s</p>
+          )}
+          {campaignTime !== null && (
+            <p className="mt-2 text-sm text-[#d3e7df]">Durée de la campagne enregistrée · {number.format(campaignTime)} s</p>
+          )}
+        </div>
       </div>
       {verdict.reasons.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{verdict.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
       <dl className="grid grid-cols-2 gap-2">
         <RateBar label="Réussite · avant" rate={verdict.baseline_pass_rate} />
         <RateBar label="Réussite · après" rate={verdict.candidate_pass_rate} decreased={verdict.delta < 0} />
       </dl>
-      <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Metric label="Cas en régression">{verdict.regressed}</Metric>
         <Metric label="Dont cas critiques">{verdict.critical_regressed}</Metric>
         <Metric label="McNemar · p-value">{pValue.format(verdict.p_value)}</Metric>
-        {!injected.size && scenario.temps_detection_s !== undefined
-          ? <Metric label="Temps de détection enregistré">{number.format(scenario.temps_detection_s)} s</Metric>
-          : !injected.size && recordedDuration !== null
-            ? <Metric label="Durée de la campagne enregistrée">{number.format(recordedDuration)} s</Metric>
-            : <Metric label="Calcul dans le navigateur">{number.format(computationMs)} ms</Metric>}
       </dl>
+      <p className="text-xs text-[#b8d2c8]">Calcul du verdict dans le navigateur · {number.format(computationMs)} ms</p>
       <div className="space-y-3 border-t border-[#426052] pt-4">
         <h3 className="text-lg font-semibold">Comparer les sorties par cas</h3>
         <label className="block text-sm" htmlFor="demo-case">Cas à inspecter</label>
@@ -267,9 +314,29 @@ function CampaignResult({ scenario, result, injected, recordedHref, recordedDura
             item.failed_checks?.length ? `Contrôles en échec · ${item.failed_checks.join(", ")}` : "Aucun détail de contrôle en échec disponible pour ce cas."}
         </p>
       </div>
-      <div className={inset}>
-        <h3 className="font-semibold">{scenario.analyse_agent && !injected.size ? "Analyse K2 enregistrée" : "Analyse du résultat"}</h3>
-        <p className="mt-2 whitespace-pre-wrap text-sm text-[#d3e7df]">{analystNote(scenario, verdict, injected.size > 0)}</p>
+      <div className={`${inset} space-y-3`}>
+        <div>
+          <h3 className="font-semibold">En clair</h3>
+          <p className="mt-1 text-sm text-[#d3e7df]">
+            Changement testé · {scenario.titre}.
+            {regressions.length ? ` ${regressions.length} cas en régression, dont ${verdict.critical_regressed} critiques.` : " Aucune régression détectée."}
+          </p>
+          {regressions.length > 0 && (
+            <p className="mt-1 text-sm text-[#d3e7df]">Cas concernés · {regressions.map(({ case_id }) => case_id).join(", ")}.</p>
+          )}
+          {checkNames.length > 0 && (
+            <p className="mt-1 text-sm text-[#d3e7df]">Contrôles en échec · {checkNames.join(", ")}.</p>
+          )}
+          {injected.size > 0 && (
+            <p className="mt-1 text-sm text-[#d3e7df]">Échecs forcés sur {injected.size} cas de la candidate.</p>
+          )}
+        </div>
+        {showRawAnalysis && (
+          <div>
+            <h4 className="font-semibold">Analyse brute de l’agent analyste (K2 0.9B, non retouchée)</h4>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-[#d3e7df]">{scenario.analyse_agent}</p>
+          </div>
+        )}
       </div>
       <Evidence verdict={verdict} pack={scenario.pack} />
       <p className="break-words text-xs text-[#b8d2c8]">Source · {scenario.provenance}</p>

@@ -98,8 +98,15 @@ try {
   await captureStep("02-choix-scenario", main.getByRole("heading", { name: /Choisissez un changement/ }));
   await launch.click();
   await main.getByText("✓ Garde-fou", { exact: true }).waitFor();
+  await main.getByRole("list", { name: "Légende des états" }).getByText("Échec stable", { exact: true }).waitFor();
   await captureStep("03-campagne-en-cours", main.getByRole("heading", { name: /Lancez Groundtruth/ }));
   await result.getByText("BLOCK", { exact: true }).waitFor();
+  await result.getByRole("heading", { name: "Sans Groundtruth" }).waitFor();
+  await result.getByRole("heading", { name: "Avec Groundtruth" }).waitFor();
+  await result.getByText(/2 cas critiques en échec/).waitFor();
+  await result.getByRole("heading", { name: "En clair" }).waitFor();
+  await result.getByText("Cas concernés · archive, hors-ligne.").waitFor();
+  await result.getByRole("heading", { name: /Analyse brute de l’agent analyste/ }).waitFor();
   await result.getByText("80 %", { exact: true }).waitFor();
   await result.getByText("70 %", { exact: true }).waitFor();
   await result.getByLabel("Cas à inspecter").selectOption("hors-ligne");
