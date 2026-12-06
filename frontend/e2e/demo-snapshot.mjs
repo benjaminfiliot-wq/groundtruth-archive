@@ -126,6 +126,15 @@ try {
   ]) {
     const summary = result.getByText(title, { exact: true });
     await summary.click();
+    if (name === "07-trace") {
+      const trace = summary.locator("..");
+      await trace.getByText("POST /runs", { exact: true }).waitFor();
+      assert.equal(await trace.getByText("chat ifm/k2-horizon:0.9b", { exact: true }).count(), 3);
+      await trace.getByText("embeddings qwen3-embedding:0.6b", { exact: true }).waitFor();
+      await trace.getByText(/Référence · cas archive/).click();
+      await trace.getByText("gen_ai.usage.input_tokens", { exact: true }).first().waitFor();
+      await checkAxe("Trace OpenTelemetry fictive");
+    }
     await captureStep(name, summary.locator(".."));
     await summary.click();
   }

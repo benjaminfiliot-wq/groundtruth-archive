@@ -8,6 +8,7 @@ import {
   type Scenario,
 } from "@/lib/demo-playground";
 import type { EngineCaseStatus, EngineVerdict } from "@/lib/verdict-engine";
+import traceExample from "@/lib/demo-trace-example.json";
 import styles from "./playground.module.css";
 
 const panel = "min-w-0 space-y-4 rounded-xl border border-emerald-950 bg-[#10241f] p-4 sm:p-6";
@@ -376,21 +377,7 @@ function Evidence({ verdict, pack }: { verdict: EngineVerdict; pack: string }) {
   const shouldAlert = verdict.decision !== "PASS";
   return (
     <div className="grid gap-2 lg:grid-cols-3">
-      <details className={inset}>
-        <summary className="cursor-pointer font-semibold">Trace · exemple fictif</summary>
-        <ul className="mt-3 break-words font-mono text-sm">
-          <li>groundtruth.campaign
-            <ul className="ml-1 mt-1 space-y-1 border-l border-[#628779] pl-3">
-              <li>target.prompt → réponse</li>
-              <li>langgraph.guardrail</li>
-              <li>langgraph.judge</li>
-              <li>engine.compare → {verdict.decision}</li>
-              {shouldAlert && <li>langgraph.analyst</li>}
-              <li>langgraph.reporter</li>
-            </ul>
-          </li>
-        </ul>
-      </details>
+      <TraceExample />
       <details className={inset}>
         <summary className="cursor-pointer font-semibold">Alerte n8n · exemple fictif</summary>
         <p className="mt-3 text-sm">{shouldAlert ? `${pack} · ${verdict.decision} · ${verdict.regressed} cas en régression` : "Aucune alerte pour cette campagne."}</p>
@@ -402,6 +389,56 @@ function Evidence({ verdict, pack }: { verdict: EngineVerdict; pack: string }) {
         <p className="mt-2 text-sm text-[#b8d2c8]">{decisionText[verdict.decision]} · code de sortie {verdict.decision === "BLOCK" ? 1 : 0}</p>
       </details>
     </div>
+  );
+}
+
+type TraceSpan = (typeof traceExample.spans)[number];
+const spanRoles: Record<string, string> = {
+  "00f067aa0ba902b7": "Référence · cas archive",
+  "53995c3f42cd8ad8": "Candidate · cas archive",
+  "a3ce929d0e0e4736": "Garde-fou",
+  "c5f1a0b2d3e4f607": "Agent analyste",
+};
+
+function TraceExample() {
+  const root = traceExample.spans.find(({ parent_span_id }) => parent_span_id === null)!;
+  const children = traceExample.spans.filter(({ parent_span_id }) => parent_span_id === root.span_id);
+  return (
+    <details className={`${inset} lg:col-span-3`}>
+      <summary className="cursor-pointer font-semibold">Trace · exemple fictif</summary>
+      <p className="mt-3 text-sm text-[#b8d2c8]">
+        Exemple OpenTelemetry du cas archive dans la campagne « Raccourcir la consigne système ».
+        Les durées et les comptes de jetons sont fictifs.
+      </p>
+      <ul className="mt-3">
+        <li>
+          <SpanDetails span={root} />
+          <ul className="ml-1 mt-3 space-y-3 border-l border-[#628779] pl-3">
+            {children.map((span) => <li key={span.span_id}><SpanDetails span={span} /></li>)}
+          </ul>
+        </li>
+      </ul>
+    </details>
+  );
+}
+
+function SpanDetails({ span }: { span: TraceSpan }) {
+  return (
+    <details className="min-w-0">
+      <summary className="cursor-pointer break-words text-sm">
+        <code>{span.name}</code>
+        {spanRoles[span.span_id] && <span> · {spanRoles[span.span_id]}</span>}
+        <span className="text-[#b8d2c8]"> · {number.format(span.duration_ms)} ms</span>
+      </summary>
+      <dl className="mt-2 space-y-1 break-all pl-3 font-mono text-xs text-[#d3e7df]">
+        {Object.entries(span.attributes).map(([key, value]) => (
+          <div className="grid gap-x-3 sm:grid-cols-2" key={key}>
+            <dt>{key}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 

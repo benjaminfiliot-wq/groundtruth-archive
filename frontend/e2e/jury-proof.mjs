@@ -51,6 +51,9 @@ try {
       await result.getByLabel("Cas à inspecter").focus();
       await page.keyboard.press("End");
       await result.getByText(/réel enregistré/).first().waitFor();
+      await result.getByText("Trace · exemple fictif", { exact: true }).press("Enter");
+      await result.locator("summary").filter({ hasText: /Référence · cas archive/ }).press("Enter");
+      await result.getByText("gen_ai.usage.input_tokens", { exact: true }).first().waitFor();
     }
     if (name === "banc-demo") {
       await page.getByRole("main").getByRole("button", { name: "Banc du détecteur", exact: true }).press("Enter");
