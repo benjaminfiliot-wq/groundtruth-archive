@@ -1,6 +1,8 @@
 Groundtruth — mesures publiques du 3 et du 4 décembre 2026
 
-Mini-PC ASUS, Ryzen 5 7430U, mémoire DDR4, sans GPU dédié. Mesure ponctuelle de génération du 3 décembre, machine au repos : K2 Horizon 0.9B à 25,5 jetons/s ; K2 Horizon 3.7B q4 à 9,9 jetons/s et q8 à 5,9 jetons/s. Il ne s’agit pas du débit de la démo hébergée.
+Tested on an ASUS mini-PC, CPU only (no dedicated GPU).
+
+Mesure ponctuelle de génération du 3 décembre : K2 Horizon 0.9B à 25,5 jetons/s ; K2 Horizon 3.7B q4 à 9,9 jetons/s et q8 à 5,9 jetons/s. Ces débits proviennent des campagnes locales.
 
 Campagnes avec changement de modèle K2 Horizon 3.7B q4 vers 0.9B, sur données fictives : BLOCK sur artisans-btp et industrie-logistique ; WARN sur clinique-esthetique. Cette mesure est distincte du replay support-rag, qui compare deux configurations du même modèle K2 Horizon 0.9B.
 

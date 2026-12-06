@@ -88,7 +88,7 @@ function Status({ status }: { status: K2Status }) {
           </div>
         )}
         <p className="mt-3 text-xs text-slate-500">
-          Le débit de référence est un relevé fixe (DDR4 sans GPU dédié), distinct du débit courant. Les débits observés
+          Le débit de référence est un relevé fixe (mémoire partagée, sans GPU dédié), distinct du débit courant. Les débits observés
           sont des moyennes cumulées depuis le démarrage de l&apos;API.
         </p>
       </section>

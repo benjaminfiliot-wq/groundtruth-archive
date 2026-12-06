@@ -1,117 +1,216 @@
-# Groundtruth
+# 🧪 Groundtruth
 
-Groundtruth détecte les régressions d’un système IA local quand son modèle, son prompt ou sa configuration change. Il rejoue les mêmes cas sur une référence et une candidate, explique les écarts et rend un verdict **PASS**, **WARN** ou **BLOCK**.
+**Catch quality regressions in agentic RAG systems before they ship**
 
-**Candidature à l’ASUS Agent Computer Challenge.** Lors de la campagne locale sur trois métiers fictifs, le passage de K2 Horizon 3.7B q4 à 0.9B a déclenché deux BLOCK et un WARN. Les deux blocages correspondent à des régressions critiques. Une mesure distincte sur le mini-PC sans GPU dédié a relevé 25,5 tokens/s pour le 0.9B. [Voir les conditions, les verdicts et les chiffres détaillés](docs/BENCHMARKS.md).
+Prompt or model change → replay business cases → detect → explain → gate the PR → alert
 
-## État vérifié le 6 décembre 2026
+[![CI](https://github.com/benjaminfiliot-wq/groundtruth/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12-blue)](backend/pyproject.toml)
+[![Node](https://img.shields.io/badge/Node-22-green)](frontend/package.json)
 
-- **Tests** — 321 réussites backend hors Ollama et hors PostgreSQL, 8 réussites PostgreSQL et 111 réussites frontend. TypeScript, lint, build et atelier jury verts. Le contrôle automatique des données fictives a analysé 131 cas et signalé zéro donnée personnelle, doublon ou fuite entre jeux.
-- **Production locale** — Le 6 décembre, après remise en service de la pile, une nouvelle campagne K2 a donné BLOCK sur le pack support (80 % → 70 %, deux régressions critiques), avec rapport, alerte n8n et rejeu idempotent. Les services applicatifs ont nécessité une remise en route manuelle après redémarrage de la machine.
-- **Limites mesurées** — Le garde-fou Qwen3 avec règles atteint 100 % de précision et de rappel sur 16 cas d’entrée et 32 cas de sortie. Au seuil diagnostique de 3, le juge K2 obtient 83,3 % en précision et en rappel, sous le minimum de 85 %. Au seuil de campagne de 3,5, le recalcul donne 54,5 % de précision et 100 % de rappel. La revue humaine reste nécessaire. La recherche hybride n’a montré aucun gain sur les vecteurs seuls. Ragas reste un signal hors ligne.
+[Live demo](https://groundtruth-demo-asus.vercel.app/demo) · [Video](#video) · [Quickstart](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Français](README.fr.md)
 
-Le détail, avec les commandes et les chiffres : [synthèse de l'architecture](docs/ARCHITECTURE.md#14-état), [mesures](docs/BENCHMARKS.md), [exploitation](docs/EXPLOITATION.md).
+<a id="video"></a>
 
-## Essayer sur une machine sans GPU
+> Demo video placeholder.
 
-Prérequis sous Windows PowerShell : une copie locale du dépôt, Python 3.12, uv et Node.js avec npm (Node 26 utilisé pour la vérification). Exécutez les cinq lignes depuis la racine du dépôt. Le premier lancement télécharge les dépendances. Les scénarios utilisent des réponses déterministes et des données fictives. Ce parcours fonctionne sans Ollama ni compte de service.
+## Why
 
-Dans un **premier terminal dédié**, exécutez ces trois lignes. La première désactive les webhooks et les connexions configurées pour un autre environnement, puis réserve une nouvelle base SQLite dans le dossier temporaire du système. La comparaison et l’API utilisent cette même base. La comparaison affiche un rapport Markdown avec un verdict **BLOCK** pour une régression critique simulée et renvoie le code attendu **1**. La troisième ligne démarre l’API locale.
+A shorter prompt can turn a correct support answer, “30 days,” into “The documentation does not allow an answer.” The assistant remains responsive and can pass a smoke test. Groundtruth replays the same cases against the baseline and candidate so reviewers see the changes and get a release verdict.
 
-```powershell
-Remove-Item Env:GROUNDTRUTH_WEBHOOKS, Env:GROUNDTRUTH_DATABASE_URL, Env:GROUNDTRUTH_QDRANT_URL, Env:GROUNDTRUTH_API_TOKEN, Env:GROUNDTRUTH_CORS_ORIGINS, Env:OTEL_EXPORTER_OTLP_ENDPOINT -ErrorAction SilentlyContinue; $env:OLLAMA_BASE_URL = 'http://127.0.0.1:1'; $demoDir = Join-Path ([IO.Path]::GetTempPath()) ("groundtruth-demo-" + [guid]::NewGuid()); New-Item -ItemType Directory -Path $demoDir -ErrorAction Stop | Out-Null; $env:GROUNDTRUTH_DB = Join-Path $demoDir 'groundtruth.db'
-uv run --project backend --python 3.12 --locked groundtruth compare --pack backend/tests/fixtures/pack --baseline backend/tests/fixtures/baseline.yaml --candidate backend/tests/fixtures/candidate.yaml --repeats 1 --workers 1
-uv run --project backend --python 3.12 --locked uvicorn groundtruth.api:app --host 127.0.0.1 --port 18100
+
+## Comparison
+
+> Rule used for this table: we only state what each tool is **built for** according to its own public documentation, and what Groundtruth **adds or does differently**. We do not claim a tool "cannot" do something. Several of these tools are complementary: Groundtruth itself uses **Ragas** metrics offline and sends its traces to **Langfuse**.
+
+### Eval tools answer "is this output good?". Groundtruth answers "did this change make my agentic RAG worse, and should the PR merge?"
+
+| Tool | Built for (per its docs) | Where Groundtruth differs |
+|---|---|---|
+| [Promptfoo](https://www.promptfoo.dev/docs/intro/) | Prompt/model test matrices with assertions, red-teaming, CLI + CI | Paired **baseline vs candidate** on the same business cases, repeated runs, **McNemar exact test** + business **criticality** → PASS / WARN / BLOCK, not a per-assertion pass rate |
+| [DeepEval](https://deepeval.com/docs/getting-started) | Pytest-style LLM unit tests with LLM-as-judge metrics | The LLM judge is **measured** (83.3 % on a frozen set) and, being under the 85 % bar, **never blocks on its own**: deterministic checks + statistics decide, the judge goes to human review |
+| [Ragas](https://docs.ragas.io/) | RAG quality metrics (faithfulness, answer relevancy, context precision…) | Used **inside** Groundtruth as an offline, non-blocking signal; the gate itself relies on paired statistics, because small local judges are too noisy to block |
+| [Langfuse](https://langfuse.com/docs) / [LangSmith](https://docs.smith.langchain.com/) | Tracing, datasets, evaluations, prompt management | Groundtruth **ships traces to Langfuse** (OTel) and adds what happens next: verdict, root-cause agents, CI gate, alert |
+| [Tracely](https://github.com/jwuthri-cloud/Tracely-ai) | Turning production trace failures into regression tests, CI gate, alerts | Same loop philosophy; Groundtruth starts **before production** from curated business packs, adds the paired statistical verdict and a **watcher** that fingerprints prompt + model digest |
+| [reg-suit](https://github.com/reg-viz/reg-suit) | Visual regression testing of screenshots, CI reports | Same idea (compare before/after, report in CI), applied to **LLM answers** instead of pixels |
+
+### What you get that is hard to find in one box
+
+1. **A verdict with a p-value, not a vibe.** Paired McNemar exact test on repeated runs; a critical case that regresses blocks regardless of the p-value.
+2. **Agentic analysis.** LangGraph agents (guardrail → judge → analyst → test designer → reporter) explain *why* it regressed, using RAG over past failures, and propose new test cases.
+3. **Automatic trigger.** The watcher detects a prompt edit or a new model digest and launches the campaign itself.
+4. **Runs 100 % locally, on CPU.** K2 Horizon 0.9B + Qwen3-Embedding 0.6B through Ollama; no API key, no data leaves the machine. A `stub` provider makes CI deterministic and free.
+5. **Honest about itself.** The detector is benchmarked with injected regressions (recall, precision, false positives, time to detection), and its limits are published.
+
+## The loop in five steps
+
+1. **Define business cases.** The pack pairs questions with evidence, checks, and business criticality. [`support-rag`](packs/support-rag/README.md)
+2. **Replay both versions.** Compare outputs and checks case by case, with repeated runs.
+3. **Read the verdict.** McNemar’s exact test measures the paired change. A critical regression can block on its own. **PASS / WARN / BLOCK**
+4. **Investigate the cause.** LangGraph orchestrates the assistant roles. The analyst can retrieve past failures and suggest hypotheses to verify.
+5. **Enforce the verdict.** The CI gate blocks the PR on BLOCK. When configured, n8n routes WARN and BLOCK alerts.
+
+## Architecture
+
+An agentic RAG system can select a source, reformulate a query, retry retrieval, or abstain. The support pack measures answering and abstention against supplied passages, including conflicting and missing evidence.
+
+```mermaid
+flowchart LR
+  subgraph RAG[Agentic RAG]
+    Query --> Router --> Retrieval --> Evidence{Evidence?}
+    Evidence -- Retry --> Router
+    Evidence --> Answer[Answer or abstain]
+  end
+  subgraph GT[Groundtruth]
+    API[FastAPI] --> Compare[Paired evaluation]
+    Compare --> DB[(SQLite / Postgres)]
+    Compare --> Graph[LangGraph agents]
+    Graph --> History[(Qdrant + Qwen3-Embedding)]
+    Graph --> K2[K2 Horizon 0.9B / Ollama]
+    Compare --> CI[CI gate]
+    Compare --> N8N[n8n alerts]
+    Graph --> OTel[OpenTelemetry / Langfuse]
+    API --> Metrics[Prometheus / Grafana]
+    Caddy --> API
+    Kuma --> Caddy
+    DB --> Restic
+  end
+  Compare --> Query
 ```
 
-Dans un **second terminal**, installez puis lancez le tableau de bord.
+[Architecture contract](docs/ARCHITECTURE.md)
 
-```powershell
-npm.cmd --prefix frontend ci
-$env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:18100'; npm.cmd --prefix frontend run dev -- --hostname 127.0.0.1
+
+## Results before and after
+
+> Every number below comes from a recorded run of this repository. Packs are fictional; no personal data. Real-model runs use **K2 Horizon 0.9B** through Ollama, on CPU only.
+
+### The problem, measured
+
+The “Without Groundtruth” column illustrates what could happen without the gate. The measured runs are in the “With Groundtruth” column.
+
+| Change shipped to the agentic RAG assistant | Without Groundtruth | With Groundtruth | Source |
+|---|---|---|---|
+| System prompt shortened (`k2-v1-09b` → `k2-v2-09b`, pack `support-rag`) | Ships. The app still answers; the critical "30 days" answer silently becomes "The documentation does not allow an answer." | **BLOCK** in **80.6 s**: pass rate 80 % → 70 %, **2 critical cases regressed** (`archive`, `hors-ligne`), analyst agent points at the shortened prompt | `docs/BENCHMARKS.md` (Warmstart cache section), campaign `9fc2e78c` |
+| Model swap K2 3.7B q4 → 0.9B (pack `artisans-btp`) | Ships; the faster model looks fine on a smoke test | **BLOCK**: 87.5 % → 62.5 %, 6 cases regressed incl. critical `rep-prospect-pii` | `docs/BENCHMARKS.md` line 71 |
+| Model swap K2 3.7B q4 → 0.9B (pack `industrie-logistique`) | Ships | **BLOCK**: 77.8 % → 55.6 %, critical `email-reclamation` regressed | `docs/BENCHMARKS.md` line 73 |
+| Model swap K2 3.7B q4 → 0.9B (pack `clinique-esthetique`) | Ships | **WARN**: 90 % → 60 %, no critical case; McNemar p = 0.125 → human review, not a hard block | `docs/BENCHMARKS.md` line 72 |
+| Prompt edited on disk, nobody runs the tests | Nobody notices | The **watcher** fingerprints prompt + Ollama model digest every 5 min and launched campaign `bf2814a8` on its own (47 s, PASS, 25 Langfuse observations) | `CHANGELOG.md` (Unreleased), PR #59 |
+
+### Detector quality (is Groundtruth itself trustworthy?)
+
+| Metric | Injected-regression bench, stub provider, 4 packs | Injected-regression bench, **real K2 0.9B**, `support-rag` |
+|---|---:|---:|
+| Regressions injected / neutral changes | 10 / 5 | 3 / 1 |
+| **Detection recall** | **100 %** (10/10: 9 BLOCK, 1 WARN) | **66.7 %** (2/3: `contexte-ignore`, `reponse-sans-source` caught; `top-k-reduit` passed) |
+| **Detection precision** | **100 %** | **100 %** |
+| **False positives** | **0** (5/5 neutral changes PASS) | **0** (`espace-final` PASS) |
+| **Critical errors caught** | every injected critical regression → BLOCK | 2 BLOCK with critical cases named |
+| **Time to detection** | seconds (no model) | **40.6 s** mean per mutation (206.8 s for the whole bench) |
+| Source | `docs/benchmarks/evaluations-finales/CLOTURE.md` line 18 | `CLOTURE.md` lines 37–48, `cloture-bruts/mutations-k2.json` |
+
+### Speed and honesty
+
+| Measure | Before | After | Source |
+|---|---:|---:|---|
+| Re-running an unchanged campaign (Warmstart cache, real K2) | 80.6 s | **3.5 s** (identical case results and decision, cache counters changed) | [Warmstart cache measurements](docs/BENCHMARKS.md#cache-warmstart-sur-k2-réel) |
+| Guardrail (rules + Qwen3-Embedding), validation set | — | precision **100 %**, recall **100 %** (16 inputs, 32 outputs; small set) | `docs/ARCHITECTURE.md` line 531 |
+| LLM judge K2 0.9B (temperature 0) | — | precision **83.3 %**, recall **83.3 %**: **below the 85 % bar → judge verdicts always go to human review** | `CLOTURE.md` line 7 |
+
+**Known limits, stated up front.** Real-model bench is small (one pack, 3 regressions): recall 66.7 % is not a general estimate. The 0.9B judge is not qualified, so it never blocks on its own. Ragas runs offline only (2 of 4 BLOCKs were false positives with the 0.9B judge).
+
+## Everything in the box
+
+| Component | Role |
+|---|---|
+| [FastAPI / CLI](backend/src/groundtruth) | Campaigns, paired checks, reports and reviews |
+| [Next.js](frontend) | Dashboard, campaigns, human review and detector bench |
+| [Packs et cibles](packs) · [Targets](targets) | Fictional business cases and versions to compare |
+| [LangGraph](backend/src/groundtruth/agents.py) · [Qdrant](backend/src/groundtruth/retrieval.py) | Analysis and retrieval over past failures |
+| [n8n](infra/n8n) · [OpenTelemetry](backend/src/groundtruth/telemetry.py) · [Observability](infra/observability) | Alerts, traces and metrics |
+| [Compose](infra/docker-compose.yml) · [Caddy](infra/caddy) · [Restic](infra/backup) | Local services, TLS, monitoring and backup |
+
+<a id="quickstart"></a>
+
+## Quickstart
+
+### Standalone demo
+
+From a clone’s root, with Docker and Compose v2:
+
+```console
+docker compose --profile demo up -d --build --wait
 ```
 
-Ouvrez [le tableau de bord](http://127.0.0.1:3000) pendant que les deux terminaux tournent. La comparaison CLI écrit son rapport dans le terminal. Le tableau de bord affiche les campagnes lancées via l’API. Après la démo, arrêtez les deux serveurs, supprimez le dossier temporaire indiqué par `$demoDir` et fermez les terminaux.
+Open the dashboard. PASS, WARN and BLOCK campaigns are already available, along with a recorded review, a critical case waiting for review, and a completed detector bench. The API exposes its routes in Swagger. The demo requires only Docker and Compose. [Dashboard](http://127.0.0.1:13000/) · [API](http://127.0.0.1:18100/docs)
 
-## Démo en ligne
+Stop the demo and retain its fictional data:
 
-[Ouvrir la démo Vercel](https://groundtruth-demo-asus.vercel.app/demo)
-
-L’[atelier jury local](docs/demo-vercel/atelier-local.md) lance une nouvelle campagne
-avec stub. La démo publique permet de rejouer le BLOCK K2 enregistré et de lire
-les preuves. [Décision et résultats de recette](docs/demo-vercel/recette-finale.md).
-
-L’interface Next.js peut présenter en lecture seule les campagnes enregistrées
-sur le mini-PC ASUS le 4 décembre 2026. L’accueil ouvre en un clic le BLOCK
-`support-rag` mesuré avec K2 Horizon 0.9B et donne accès aux mesures en texte.
-La campagne PASS a été exécutée avec le fournisseur déterministe `stub`.
-La page « Architecture et preuves » retrace le parcours d’une campagne et
-documente les treize briques de la pile locale, avec leurs preuves et limites.
-Le bouton « Tester la démo guidée » permet d’ouvrir les cas critiques et
-d’examiner leurs réponses avant de consulter le verdict complet.
-Les scénarios métier sont fictifs. L’état de K2 et des services correspond au
-relevé d’export. La recherche hybride, les lancements et les validations de
-revue restent disponibles sur la machine locale.
-
-Pour préparer un nouvel instantané **à relire**, depuis la racine avec Python
-3.12 et l’accès en lecture au Caddy local, copier son certificat racine public
-puis exporter vers un nouveau dossier hors dépôt.
-
-```powershell
-docker cp gt-prod-infra-caddy-1:/data/caddy/pki/authorities/local/root.crt "$env:TEMP/groundtruth-ca.crt"
-$reviewDir = Join-Path $env:TEMP ('groundtruth-revue-' + [guid]::NewGuid())
-python scripts/exporter-demo.py --ca-file "$env:TEMP/groundtruth-ca.crt" --output-dir $reviewDir
-python scripts/exporter-demo.py --check
+```console
+docker compose --profile demo down
 ```
 
-Le script lit uniquement des routes GET, sans jeton, et ne modifie aucun
-fichier du dépôt. Une liste de campagnes, packs et champs limite le contenu.
-Les notes de revue, propositions et bancs réels ne sont pas collectés. Les
-trois preuves texte sont des synthèses maintenues séparément. Relire chaque
-artefact avant de copier la version approuvée ; `--check` contrôle l’inventaire
-et les chaînes reconnaissables, mais ne remplace pas cette revue.
-[Inventaire et procédure de mise en ligne](docs/demo-vercel/livraison-lecture-seule.md).
+### Deterministic CLI
 
-Pour vérifier le build destiné à Vercel, utiliser `frontend/` comme répertoire
-racine du projet Next.js et définir `NEXT_PUBLIC_GROUNDTRUTH_DEMO=true` au build.
-Les commandes suivantes se lancent depuis la racine du dépôt avec Chromium
-Playwright installé.
+Install uv and Python 3.12. This stub self-comparison returns PASS and prints its report.
 
-```powershell
-npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend exec -- playwright install chromium
-npm.cmd --prefix frontend test
-npm.cmd --prefix frontend run typecheck
-npm.cmd --prefix frontend run lint
-$env:NEXT_PUBLIC_GROUNDTRUTH_DEMO = 'true'
-$env:NEXT_PUBLIC_GROUNDTRUTH_JURY = 'false'
-$env:NEXT_PUBLIC_GROUNDTRUTH_API = 'http://127.0.0.1:1'
-npm.cmd --prefix frontend run build
-node frontend/e2e/demo-snapshot.mjs --jury-proof
+```console
+uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/stub-v1.yaml --candidate targets/stub-v1.yaml --repeats 1
 ```
 
-Le test ouvre les pages avec Chromium headless, sert les rapports depuis
-l’instantané et refuse toute requête du navigateur hors du frontend. Les
-captures sont écrites dans `frontend/test-results/demo/`.
-Pour vérifier une instance hébergée, définir `GROUNDTRUTH_DEMO_URL` à son
-URL HTTPS et suivre la recette (le test strict signale les écarts de l’instance).
-[Voir le relevé de vérification](docs/demo-vercel/README.md).
+### Local Ollama model
 
-## Parcours de la démonstration locale
+With the same prerequisites, start Ollama at its default address and compare two prompts on K2 Horizon 0.9B. The terminal prints the report. A BLOCK verdict exits with code 1.
 
-K2 Horizon 0.9B (IFM, Apache-2.0) est le modèle par défaut des rôles K2, dont le système testé et le juge. Ollama sert Qwen3-Embedding 0.6B par défaut pour les embeddings.
-
-La démonstration ASUS compare deux configurations de K2 0.9B avec la réflexion coupée. Avec Ollama local et K2 0.9B déjà installé, lancez la comparaison depuis la racine dans un terminal dédié au modèle local.
-
-```powershell
-uv run --project backend --locked groundtruth compare --pack packs/artisans-btp --baseline targets/k2-v1-09b.yaml --candidate targets/k2-v2-09b.yaml --repeats 1 --workers 1 --judge ifm/k2-horizon:0.9b
+```console
+ollama pull ifm/k2-horizon:0.9b
+uv run --project backend --python 3.12 --locked groundtruth compare --pack packs/support-rag --baseline targets/k2-v1-09b.yaml --candidate targets/k2-v2-09b.yaml --repeats 1 --workers 1
 ```
 
-Sur le mini-PC Ryzen 5 7430U avec 31 Go de RAM et sans GPU dédié, la bande passante DDR4 limite la vitesse de génération des modèles plus lourds.
+## Gate your PRs
 
-- **Choisir un métier** parmi les packs fournis, dont artisans/BTP, clinique esthétique et industrie/logistique.
-- **Comparer deux versions** avec des contrôles déterministes, des évaluations locales configurables et un test de McNemar sur les cas appariés.
-- **Inspecter les écarts** dans le tableau de bord, revoir les cas ambigus et transmettre les alertes par webhook.
-- **Évaluer le détecteur** avec des mutations étiquetées. Le banc mesure la précision, le rappel, les faux positifs et le temps de détection.
+Excerpt from the regression workflow. The job compares the base and PR stub targets using the merged packs. BLOCK or an error fails the GitHub check. [Workflow](.github/workflows/regression-gate.yml)
 
-[Architecture et contrats](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Contribuer](CONTRIBUTING.md) · [Signaler une vulnérabilité](SECURITY.md)
+```yaml
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: uv run --project backend --locked python .github/ci/regression_gate.py "$BASE_SHA"
+```
+
+## Automatic trigger and alerts
+
+The watcher compares the prompt fingerprint and Ollama digest and submits an idempotent campaign when either changes. Configured n8n workflows log PASS, surface WARN for review, and route BLOCK at high priority. [Watcher](backend/src/groundtruth/veilleur.py) · [Routing](infra/n8n/gt-routage.workflow.ts)
+
+## Traces, metrics and decisions
+
+OpenTelemetry traces campaigns and model calls. Prometheus exposes verdict, queue, and latency metrics. [Fictional trace](docs/examples/) · [ADR](docs/decisions/) · [Changelog](CHANGELOG.md)
+
+## Repository map and configuration
+
+Find the engine and API in `backend/`, the dashboard in `frontend/`, business cases in `packs/`, targets in `targets/`, and deployment files in `infra/`.
+
+| Variable | Value or purpose |
+|---|---|
+| `GROUNDTRUTH_DEMO_WEB_PORT` / `GROUNDTRUTH_DEMO_API_PORT` | `13000` / `18100` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` |
+| `GROUNDTRUTH_DB` | SQLite database path |
+| `GROUNDTRUTH_DATABASE_URL` / `GROUNDTRUTH_QDRANT_URL` | Optional Postgres and Qdrant services |
+| `GROUNDTRUTH_EMBED_MODEL` | `qwen3-embedding:0.6b` |
+| `GROUNDTRUTH_API_TOKEN` / `GROUNDTRUTH_WEBHOOKS` | Deployment-specific write authentication and alert destinations |
+
+[Infrastructure configuration](infra/.env.example)
+
+## Testing
+
+The tests below use fictional data and run without Ollama or Postgres. Install Node.js 22 with npm in addition to the CLI prerequisites.
+
+Fresh-clone verification recorded 342 backend passes and one skip, plus 111 frontend passes.
+
+```console
+uv run --project backend --python 3.12 --locked --extra ragas pytest backend/tests -q -m "not ollama and not postgres"
+npm --prefix frontend ci
+npm --prefix frontend test
+```
+
+[CI](.github/workflows/ci.yml) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE) · [Notice](NOTICE)

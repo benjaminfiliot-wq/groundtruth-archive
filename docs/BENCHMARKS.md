@@ -7,13 +7,15 @@
 > - **Assistant n8n** : 7 questions sur 7 justes après la PR #45 (exécutions 797 à 805, compte rendu du chantier) ; le rejeu de 17 h 38 (4 sur 5) précède ce correctif.
 > - **Ragas** : signal hors ligne non bloquant, absent de l'image de production.
 
-Machine : mini-PC Windows 11 Pro, AMD Ryzen 5 7430U (6 cœurs / 12 fils), graphique intégré AMD Radeon (Vega, mémoire partagée), **aucun GPU dédié**, 2 × 16 Go DDR4 à 2 667 MT/s en double canal (≈ 42,7 Go/s théoriques). Ollama 0.40.19. Mesures du 03/12/2026.
+Tested on an ASUS mini-PC, CPU only (no dedicated GPU).
+
+Ollama 0.40.19. Mesures du 03/12/2026.
 
 Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 160 à 200 tokens générés, contexte 8 192, un seul client à la fois sauf mention contraire. « Lecture » = traitement du prompt, « écriture » = génération.
 
 | Configuration | Lecture (tok/s) | Écriture (tok/s) |
 |---|---|---|
-| K2 3.7B q8_0, processeur, en concurrence avec un 2e client, RAM saturée (5,8 Go libres) | 26 | 4,7 |
+| K2 3.7B q8_0, processeur, en concurrence avec un 2e client, sous charge | 26 | 4,7 |
 | K2 3.7B q8_0, processeur, seul | — | 7,1 |
 | K2 3.7B q8_0, graphique intégré (Vulkan), seul | — | 6,5 |
 | K2 3.7B **q4_K_M**, processeur, seul | 66,5 | **11,2** |
@@ -22,7 +24,7 @@ Méthode : `/api/generate`, prompt de 227 tokens (tri d'une demande d'urgence), 
 
 ## Lecture des résultats
 
-- La génération d'un modèle local est **limitée par la bande passante mémoire** : chaque token relit presque tous les poids. Avec ≈ 35-40 Go/s utiles et ≈ 3 Go de poids (3.7B en 4 bits), le plafond physique est d'environ 12 tokens/s ; on en mesure 11,2. En 8 bits (≈ 5 Go), le plafond tombe à ≈ 7. Le graphique intégré partage la même RAM : il accélère la lecture du prompt, pas l'écriture.
+La génération locale dépend notamment de la taille des poids et de la bande passante mémoire.
 - Atteindre 20 tokens/s ou plus avec K2 3.7B demande une mémoire plus rapide : une carte graphique dédiée (RTX 5060 Ti 16 Go ≈ 448 Go/s, RTX 5080 ≈ 960 Go/s, Radeon AI PRO R9700 32 Go ≈ 640 Go/s), soit 10 à 25 fois la bande passante de cette machine.
 - Sur cette machine, seul le modèle 0.9B dépasse 20 tokens/s, au prix de la qualité. Groundtruth sert justement à mesurer si un modèle plus petit ou plus compressé régresse (mutations `swap_model`).
 - Avec Claude Code comme agent, le prompt système fait ≈ 36 500 tokens : à 26 tokens/s de lecture il fallait plus de 20 minutes avant la première action ; à 70 tokens/s, environ 9 minutes. D'où un contexte de 65 536 tokens et la version 4 bits pour l'agent.
@@ -60,7 +62,7 @@ Les deux phases du garde-fou Qwen3 passent les seuils sur ce corpus. En sortie, 
 
 ## Campagne réelle q8 contre q4 (nuit du 03/12)
 
-Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM : 4 Go libres sur 31,4 Go, avec Ollama, Docker, les agents et les navigateurs ouverts. Les deux modèles ont depuis été retirés du catalogue actif. Le scénario historique reste consultable dans Git au commit `5206a06`, sous `targets/` et `scripts/campagne-k2.ps1`.
+Lancée avec `--repeats 3 --workers 1` sur les 3 packs. Le pack `artisans-btp` s'est arrêté au bout de 10 minutes sur « timed out » : un appel de K2 3.7B en 8 bits dépassait le délai fixe de 300 s de httpx (réponse longue à ~5 tokens/s). Le délai est désormais réglable (`GROUNDTRUTH_MODEL_TIMEOUT`, défaut 900 s). La suite de la campagne a été arrêtée par manque de RAM. Les deux modèles ont depuis été retirés du catalogue actif. Le scénario historique reste consultable dans Git au commit `5206a06`, sous `targets/` et `scripts/campagne-k2.ps1`.
 
 ## Campagne réelle K2 q4 contre 0.9B (03/12)
 
@@ -74,7 +76,7 @@ Le 3 décembre 2026, Groundtruth a comparé K2 Horizon 3.7B q4_K_M à K2 Horizon
 
 Les deux verdicts BLOCK sont déclenchés par une régression critique. Les rapports ne consignent ni la durée murale totale ni le débit de chaque campagne.
 
-Lors d'une mesure de génération distincte, sur la machine au repos, les débits relevés le 03/12 sont de **5,9 tok/s** pour le 3.7B q8, **9,9 tok/s** pour le 3.7B q4 et **25,5 tok/s** pour le 0.9B. L'équipe a retenu le **0.9B pour tous les rôles K2** de la démo, le 3.7B étant trop lent sur le mini-PC sans GPU dédié.
+Lors d'une mesure de génération distincte, sur la machine au repos, les débits relevés le 03/12 sont de **5,9 tok/s** pour le 3.7B q8, **9,9 tok/s** pour le 3.7B q4 et **25,5 tok/s** pour le 0.9B. L'équipe a retenu le **0.9B pour tous les rôles K2** de la démo, en raison du débit mesuré.
 
 ## Démonstration Hermes locale (03/12)
 
@@ -350,7 +352,7 @@ Les exécutions intégrées 208 et 210 du sous-workflow `VyXrSgRyFUvh5Mlk` ont l
 
 ## Répétition réelle de la démo
 
-Essai du 4 décembre 2026 sur un worktree neuf de `origin/main` à `d596d6f`. Au contrôle initial, environ 9,6 Gio de RAM étaient libres, l’API partagée signalait zéro campagne en file ou en cours et Claude Code avait réservé le créneau Ollama. L’API d’essai et son historique SQLite étaient isolés. Ollama et les services partagés sont restés en place.
+Essai du 4 décembre 2026 sur un worktree neuf de `origin/main` à `d596d6f`. Le créneau Ollama a été réservé avant le test. L’API d’essai et son historique SQLite étaient isolés. Ollama et les services partagés sont restés en place.
 
 Une seule soumission depuis Chromium, sur les 41 cas fictifs d’`artisans-btp`, avec une répétition, deux workers et le cache désactivé. Les deux cibles `k2-v1-09b` et `k2-v2-09b` utilisent `ifm/k2-horizon:0.9b` via Ollama local, empreinte `097d79b7541e112e5765d4aa0256defbbd487facf55b0da47d33965f12120ddf`. Réglages des requêtes `think: false`, `num_ctx: 32768`, `temperature: 0.6`, `seed: 7`, plafond de 512 tokens et délai de 120 s par appel. L’inventaire Ollama indiquait un contexte chargé de 65 536. Les agents LLM étaient coupés et le garde-fou déterministe restait actif. Sur le pack servi, les quatre contrôles `judge` étaient désactivés par l’absence de juge configuré. Le pack ne déclarait ni Ragas ni similarité sémantique.
 
