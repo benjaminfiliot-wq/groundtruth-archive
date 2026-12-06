@@ -1,0 +1,22 @@
+{
+  "_note": "Illustrative trace. The span names and attributes are the real schema emitted by backend/src/groundtruth/telemetry.py (OpenTelemetry GenAI conventions). Every id, timestamp, duration and token count is fictional; no hostname, user or secret.",
+  "trace_id": "0af7651916cd43dd8448eb211c80319c",
+  "resource": { "service.name": "groundtruth-api" },
+  "spans": [
+    { "span_id": "b7ad6b7169203331", "parent_span_id": null, "name": "POST /runs", "kind": "SERVER", "start": "2026-01-01T10:00:00.000Z", "duration_ms": 81240,
+      "attributes": { "http.request.method": "POST", "http.route": "/runs", "http.response.status_code": 202 } },
+    { "span_id": "00f067aa0ba902b7", "parent_span_id": "b7ad6b7169203331", "name": "chat ifm/k2-horizon:0.9b", "kind": "CLIENT", "start": "2026-01-01T10:00:00.412Z", "duration_ms": 3890,
+      "attributes": { "gen_ai.system": "ollama", "gen_ai.operation.name": "chat", "gen_ai.request.model": "ifm/k2-horizon:0.9b", "gen_ai.response.model": "ifm/k2-horizon:0.9b", "gen_ai.usage.input_tokens": 212, "gen_ai.usage.output_tokens": 18 },
+      "events": [], "_case": "archive (baseline k2-v1-09b, repeat 1) -> \"30 jours\"" },
+    { "span_id": "53995c3f42cd8ad8", "parent_span_id": "b7ad6b7169203331", "name": "chat ifm/k2-horizon:0.9b", "kind": "CLIENT", "start": "2026-01-01T10:00:04.330Z", "duration_ms": 3412,
+      "attributes": { "gen_ai.system": "ollama", "gen_ai.operation.name": "chat", "gen_ai.request.model": "ifm/k2-horizon:0.9b", "gen_ai.response.model": "ifm/k2-horizon:0.9b", "gen_ai.usage.input_tokens": 168, "gen_ai.usage.output_tokens": 12 },
+      "_case": "archive (candidate k2-v2-09b, repeat 1) -> \"La documentation fournie ne permet pas de répondre.\"" },
+    { "span_id": "a3ce929d0e0e4736", "parent_span_id": "b7ad6b7169203331", "name": "embeddings qwen3-embedding:0.6b", "kind": "CLIENT", "start": "2026-01-01T10:01:12.004Z", "duration_ms": 410,
+      "attributes": { "gen_ai.system": "ollama", "gen_ai.operation.name": "embeddings", "gen_ai.request.model": "qwen3-embedding:0.6b" },
+      "_case": "guardrail on the candidate outputs" },
+    { "span_id": "c5f1a0b2d3e4f607", "parent_span_id": "b7ad6b7169203331", "name": "chat ifm/k2-horizon:0.9b", "kind": "CLIENT", "start": "2026-01-01T10:01:13.120Z", "duration_ms": 6120,
+      "attributes": { "gen_ai.system": "ollama", "gen_ai.operation.name": "chat", "gen_ai.request.model": "ifm/k2-horizon:0.9b", "gen_ai.usage.input_tokens": 940, "gen_ai.usage.output_tokens": 121 },
+      "_case": "analyst agent: root cause of the BLOCK" }
+  ],
+  "verdict": { "decision": "BLOCK", "reasons": ["cas critique régressé : archive", "cas critique régressé : hors-ligne"], "baseline_pass_rate": 0.8, "candidate_pass_rate": 0.7, "regressed": 2, "fixed": 1, "p_value": 0.5 }
+}

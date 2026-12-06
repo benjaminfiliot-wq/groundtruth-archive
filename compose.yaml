@@ -1,0 +1,62 @@
+services:
+  demo-api:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: infra/docker/backend.Dockerfile
+    command: [".venv/bin/python", "/app/demo.py", "serve"]
+    environment:
+      GROUNDTRUTH_DB: /data/groundtruth.db
+      GROUNDTRUTH_AGENTS: "off"
+      GROUNDTRUTH_RERANKER: none
+      OLLAMA_BASE_URL: http://127.0.0.1:1
+      GROUNDTRUTH_CORS_ORIGINS: http://127.0.0.1:${GROUNDTRUTH_DEMO_WEB_PORT:-13000}
+    ports:
+      - "127.0.0.1:${GROUNDTRUTH_DEMO_API_PORT:-18100}:8000"
+    volumes:
+      - demo-data:/data
+      - ./packs/support-rag:/app/packs/support-rag:ro
+      - ./targets/stub-v1.yaml:/app/targets/stub-v1.yaml:ro
+      - ./infra/demo/seed.py:/app/demo.py:ro
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  demo-seed:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: infra/docker/backend.Dockerfile
+    command: [".venv/bin/python", "/app/demo.py", "seed", "http://demo-api:8000"]
+    volumes:
+      - ./infra/demo/seed.py:/app/demo.py:ro
+    depends_on:
+      demo-api:
+        condition: service_healthy
+
+  demo-web:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        NEXT_PUBLIC_GROUNDTRUTH_API: http://127.0.0.1:${GROUNDTRUTH_DEMO_API_PORT:-18100}
+        NEXT_PUBLIC_GROUNDTRUTH_JURY: "true"
+    environment:
+      GROUNDTRUTH_API_INTERNAL_URL: http://demo-api:8000
+      GROUNDTRUTH_WRITE_ORIGIN: http://127.0.0.1:${GROUNDTRUTH_DEMO_WEB_PORT:-13000}
+    ports:
+      - "127.0.0.1:${GROUNDTRUTH_DEMO_WEB_PORT:-13000}:3000"
+    depends_on:
+      demo-seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exitCode = 1 })"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  demo-data:

@@ -1,6 +1,6 @@
 # Préparation de la publication
 
-Audit du 3 décembre 2026 depuis `5206a06`, alors tête d’`origin/main`. Dépôt GitHub vérifié privé. La décision de publication et le choix de la licence du projet reviennent à Benjamin.
+Audit du 3 décembre 2026 depuis `5206a06`, alors tête d’`origin/main`. Dépôt GitHub vérifié privé. La décision de publication revient à Benjamin. Le code est sous licence Apache-2.0.
 
 ## Historique Git
 
@@ -36,7 +36,7 @@ Auditer à nouveau le miroir et convenir du remplacement des refs avec les contr
 
 ## Licences
 
-- **Code Groundtruth.** Aucun fichier `LICENSE` ni déclaration de licence racine dans la base auditée. Benjamin doit confirmer la licence du code et les droits des contributeurs avant d’ajouter le texte officiel.
+- **Code Groundtruth.** Voir le texte officiel dans [LICENSE](../LICENSE) et la mention de droits dans [NOTICE](../NOTICE).
 - **K2 Horizon 0.9B et Qwen3-Embedding 0.6B.** Les éditeurs indiquent Apache-2.0. IFM a confirmé que la mention de métadonnée « internal-only » était une erreur. Les poids sont chargés par Ollama et aucun poids n’est suivi dans la base. Pour distribuer des poids, reprendre les licences et mentions applicables à la révision exacte. [Confirmation d’IFM](https://huggingface.co/IFM/K2-Horizon-0.9B/discussions/3) · [Fiche GGUF de Qwen](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF)
 - **Dépendances.** Relevé du verrou npm (490 entrées, dont des variantes propres à certaines plateformes) et des métadonnées Python installées sous Windows avec l’extra Ragas (133 distributions, dont le projet). Le code source installe ces dépendances séparément. Pour une redistribution de binaires ou d’images, préparer les notices et vérifier les obligations au niveau du contenu distribué. Points à traiter : LGPL-3.0 pour `psycopg` et `psycopg-binary`, LGPL dans certaines variantes de `sharp/libvips`, MPL-2.0 pour `certifi`, `orjson` et certaines entrées npm, attribution CC-BY-4.0 pour `caniuse-lite`. Certaines métadonnées Python renvoient à des fichiers de licence, et `langchain-community` et `protobuf` demandent une vérification amont pour un inventaire de redistribution. Ce relevé couvre le parcours source du README. Les images des profils d’infrastructure facultatifs demandent leur propre inventaire avant redistribution.
 

@@ -10,9 +10,12 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY frontend/ .
 # Next.js intègre NEXT_PUBLIC_* au build : l'URL de l'API vue du navigateur se fixe ici
-# (docker-compose : build.args ; derrière Caddy : https://api.groundtruth.localhost:8443).
+# (build.args de Compose ; renseigner l'URL publique derrière le reverse proxy Caddy).
 ARG NEXT_PUBLIC_GROUNDTRUTH_API=http://127.0.0.1:8100
+ARG NEXT_PUBLIC_GROUNDTRUTH_JURY=false
 ENV NEXT_PUBLIC_GROUNDTRUTH_API=$NEXT_PUBLIC_GROUNDTRUTH_API
+ENV NEXT_PUBLIC_GROUNDTRUTH_JURY=$NEXT_PUBLIC_GROUNDTRUTH_JURY
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM node:22-slim AS run
@@ -20,6 +23,7 @@ ARG GT_SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.revision=$GT_SOURCE_REVISION
 WORKDIR /app
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app/public ./public
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/node_modules ./node_modules

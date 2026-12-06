@@ -10,6 +10,7 @@ on:
       - "packs/**"
       - "targets/**"
       - ".github/**"
+      - "compose.yaml"
   pull_request:
     paths:
       - "backend/**"
@@ -18,11 +19,44 @@ on:
       - "packs/**"
       - "targets/**"
       - ".github/**"
+      - "compose.yaml"
 
 permissions:
   contents: read
 
 jobs:
+  demo:
+    name: Démo Compose (HTTP et graine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Démarrer la démo autonome
+        run: docker compose --profile demo up -d --build --wait
+      - name: Vérifier les sondes et la relance de la graine
+        run: |
+          set -euo pipefail
+          docker compose --profile demo run --rm --no-deps demo-seed
+          curl --fail --silent --show-error http://127.0.0.1:13000/ -o /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:13000/reviews -o /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:13000/benchmark -o /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:18100/health |
+            jq -e '.status == "ok" and .ollama == false'
+          curl --fail --silent --show-error http://127.0.0.1:18100/runs |
+            jq -e 'map(select(.status == "done") | .decision) | sort == ["BLOCK", "PASS", "WARN"]'
+          curl --fail --silent --show-error http://127.0.0.1:18100/reviews |
+            jq -e 'length == 1 and .[0].case_id == "corbeille"'
+          curl --fail --silent --show-error http://127.0.0.1:18100/reviews/queue |
+            jq -e 'length == 1 and .[0].case_id == "archive"'
+          curl --fail --silent --show-error http://127.0.0.1:18100/benchmarks |
+            jq -e 'length == 1 and .[0].status == "done"'
+      - name: Afficher les journaux en cas d'échec
+        if: failure()
+        run: docker compose --profile demo logs
+      - name: Supprimer les services et les données de test
+        if: always()
+        run: docker compose --profile demo down -v
+
   backend:
     name: Backend (uv sync + pytest, fournisseur stub)
     runs-on: ubuntu-latest

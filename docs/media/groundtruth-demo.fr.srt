@@ -1,0 +1,187 @@
+1
+00:00:00,600 --> 00:00:03,161
+Un assistant documentaire répond à un client :
+
+2
+00:00:03,161 --> 00:00:05,777
+un projet archivé se restaure pendant 30 jours.
+
+3
+00:00:05,777 --> 00:00:06,445
+C'est juste.
+
+4
+00:00:07,005 --> 00:00:09,554
+Puis on raccourcit sa consigne. Même question :
+
+5
+00:00:09,554 --> 00:00:11,615
+il s'abstient, à tort. Rien ne plante.
+
+6
+00:00:11,615 --> 00:00:13,405
+C'est une régression silencieuse.
+
+7
+00:00:14,655 --> 00:00:16,910
+Le système protégé est un RAG agentique :
+
+8
+00:00:16,910 --> 00:00:19,276
+il route la question, décide quoi chercher,
+
+9
+00:00:19,276 --> 00:00:22,356
+reformule, retente, et s'abstient plutôt que d'inventer.
+
+10
+00:00:23,116 --> 00:00:25,912
+Chaque changement de prompt ou de modèle peut fausser l'une
+
+11
+00:00:25,912 --> 00:00:28,044
+de ces décisions, sans aucune erreur visible.
+
+12
+00:00:29,094 --> 00:00:31,321
+Groundtruth le teste à chaque changement.
+
+13
+00:00:31,321 --> 00:00:34,145
+Il rejoue des cas de test métier, écrits à l'avance,
+
+14
+00:00:34,145 --> 00:00:36,155
+sur la référence et sur la candidate.
+
+15
+00:00:36,715 --> 00:00:40,008
+Le test de McNemar mesure si la baisse peut venir du hasard.
+
+16
+00:00:40,008 --> 00:00:43,355
+Puis la criticité tranche : un seul cas critique qui régresse
+
+17
+00:00:43,355 --> 00:00:44,288
+suffit à bloquer.
+
+18
+00:00:45,048 --> 00:00:47,483
+Une équipe d'agents LangGraph prend le relais :
+
+19
+00:00:47,483 --> 00:00:50,125
+le garde-fou, le juge, l'analyste et le rapporteur.
+
+20
+00:00:50,585 --> 00:00:52,808
+La porte CI fait échouer la pull request,
+
+21
+00:00:52,808 --> 00:00:54,489
+et l'alerte part vers l'équipe.
+
+22
+00:00:55,149 --> 00:00:57,042
+Et le veilleur lance tout cela seul,
+
+23
+00:00:57,042 --> 00:00:59,565
+dès que le prompt ou le digest du modèle change.
+
+24
+00:01:01,215 --> 00:01:03,781
+Essayez-le dans la démo. On choisit un scénario,
+
+25
+00:01:03,781 --> 00:01:05,332
+puis on lance la comparaison.
+
+26
+00:01:08,192 --> 00:01:11,094
+Verdict : BLOCK. Deux cas critiques ont régressé :
+
+27
+00:01:11,094 --> 00:01:14,635
+« archive » et « hors-ligne ». Le score passe de 80 % à 70 %.
+
+28
+00:01:15,695 --> 00:01:17,870
+Puis l'avant-après, côte à côte : 30 jours,
+
+29
+00:01:17,870 --> 00:01:20,602
+puis l'abstention, et la cause pointée par l'analyste.
+
+30
+00:01:22,852 --> 00:01:25,736
+Le détecteur est lui-même mesuré. Sur 10 régressions
+
+31
+00:01:25,736 --> 00:01:28,953
+injectées, les 10 sont détectées, sans aucun faux positif.
+
+32
+00:01:29,513 --> 00:01:32,952
+Avec K2 réel : précision 100 %, rappel 2 sur 3,
+
+33
+00:01:32,952 --> 00:01:35,294
+40,6 s en moyenne par détection.
+
+34
+00:01:35,854 --> 00:01:41,285
+Un vrai changement de modèle, de 3.7B à 0.9B :
+
+35
+00:01:41,285 --> 00:01:44,473
+de 87,5 % à 62,5 %. Bloqué.
+
+36
+00:01:45,233 --> 00:01:49,311
+Le juge K2 atteint 83,3 %, sous le seuil de 85 % :
+
+37
+00:01:49,311 --> 00:01:52,166
+la revue humaine reste obligatoire.
+
+38
+00:01:52,926 --> 00:01:56,670
+Sans Groundtruth, la consigne raccourcie part en production,
+
+39
+00:01:56,670 --> 00:01:59,603
+en silence. Avec Groundtruth : BLOCK en 89,5 s,
+
+40
+00:01:59,603 --> 00:02:01,225
+deux cas critiques nommés.
+
+41
+00:02:03,075 --> 00:02:05,664
+Pour l'essayer : une seule commande Docker Compose.
+
+42
+00:02:05,664 --> 00:02:07,491
+L'application s'ouvre, déjà remplie.
+
+43
+00:02:08,651 --> 00:02:10,728
+Ajoutez la porte de régression à votre CI,
+
+44
+00:02:10,728 --> 00:02:12,064
+ou ouvrez la démo en ligne.
+
+45
+00:02:13,314 --> 00:02:16,343
+Groundtruth. Voir les régressions avant vos utilisateurs.
+
+46
+00:02:16,603 --> 00:02:20,066
+Sous licence Apache-2.0. Testé sur un mini-PC ASUS,
+
+47
+00:02:20,066 --> 00:02:21,424
+sur processeur seul.
